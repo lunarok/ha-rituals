@@ -158,3 +158,28 @@ async def test_calendar_summarizes_the_program(hass: HomeAssistant,
                  if e["summary"] == "Workout")
     # 2 sets × (12 reps × 4 s) chained, 2 sets × (15 × 4 s + 90 s): ~10 min.
     assert event["description"] == "1 blocks, 2 exercises, about 10 min\nTo do"
+
+
+async def test_level_variants(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """A harder variant brings its own rep range; the proposal restarts at its min."""
+    workout = device(hass, entry, "Workout")
+    program = {"name": "Push", "blocks": [{"id": "A", "exercises": [
+        {"id": "pushup", "name": "Push-up", "sets": 2, "reps": {"min": 8, "max": 15},
+         "progression": {"sessions_at_top": 1},
+         "load": {"type": "level", "levels": [
+             "Knees", {"name": "Floor", "reps": {"min": 5, "max": 10},
+                       "instructions": "Chest to the floor."}]}}]}]}
+    await call(hass, "import_program", {"ritual": workout, "program": program})
+    pushup = hass.states.get("sensor.workout_push_up")
+    assert pushup.state == "Knees" and pushup.attributes["reps_max"] == 15
+    result = await call(hass, "log_session", {"ritual": workout, "exercises": [
+        {"exercise": "pushup", "reps": [15, 15]}]})
+    assert result["proposals"] == [
+        {"exercise": "pushup", "name": "Push-up", "from": "Knees", "to": "Floor", "reps": 5}]
+    await call(hass, "accept_progression", {"ritual": workout, "exercise": "pushup"})
+    pushup = hass.states.get("sensor.workout_push_up")
+    assert pushup.state == "Floor"
+    assert (pushup.attributes["reps_min"], pushup.attributes["reps_max"]) == (5, 10)
+    export = await call(hass, "export", {"config_entry_id": entry.entry_id})
+    levels = next(iter(export["programs"].values()))["blocks"][0]["exercises"][0]["load"]["levels"]
+    assert levels[0] == "Knees" and levels[1]["name"] == "Floor"

@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, timedelta
 from typing import Any
 
+from .levels import level_names
 from .model import Occurrence
 from .schedule import completion_rate, week_start
 
@@ -50,7 +51,7 @@ def load_series(exercise: Mapping[str, Any], state: Mapping[str, Any] | None,
     """
     load = exercise.get("load", {})
     kind = load.get("type")
-    levels = list(load.get("levels", []))
+    levels = level_names(load)
     points = []
     for entry in (state or {}).get("history", []):
         day = entry.get("date")

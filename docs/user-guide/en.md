@@ -188,6 +188,28 @@ unilateral exercise: the guided mode asks for left and right, and the
 progression follows the weaker side. Fixed reps (`"reps": {"min": 12,
 "max": 12}`) are allowed.
 
+### Harder variants
+
+A `level` load can move to a **harder variant** of the exercise (knee
+push-ups, then push-ups). A level is then an object with its own `reps`,
+`instructions` and `media`; each one is optional and replaces the
+exercise's own while that level is the current load. Plain names and
+variants can be mixed, so existing programs keep working.
+
+```json
+{"id": "pushups", "name": "Push-ups", "sets": 3, "reps": {"min": 8, "max": 15},
+ "load": {"type": "level", "levels": [
+   "Knee push-ups",
+   {"name": "Push-ups", "reps": {"min": 5, "max": 10},
+    "instructions": "Body straight, chest to the floor."}]}}
+```
+
+The progression follows the rep range of the current level, and the
+proposal says to start the next level again from its own min (here 5). The
+guided mode shows the reps, instructions and media of the current level. In
+the editor, the button next to a level opens its details; leave a field
+empty to keep the exercise's own.
+
 ### Editing the program
 
 In the panel, **Sessions** tab, *Program* opens the editor (*Create the

@@ -36,6 +36,8 @@ const EDITOR_STYLES = `
   .ed .ferr { font-size: .8em; color: var(--error-color); }
   .ed .ferr:empty { display: none; }
   .ed .lvl { display: flex; gap: 4px; align-items: center; margin: 4px 0; }
+  .ed .lvl button[data-on] { color: var(--primary-color); }
+  .ed .lvl-body { margin: 0 0 8px 12px; padding-left: 8px; border-left: 2px solid var(--divider-color); }
   .ed .seg { display: inline-flex; gap: 2px; }
   .ed .seg button { padding: 4px 10px; font-size: .85em; }
   .ed .seg button.on { background: var(--primary-color); color: var(--text-primary-color, #fff); }
@@ -48,6 +50,23 @@ const EDITOR_STYLES = `
 `;
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+/** Name of a level: a plain name or a variant object {name, reps, instructions, media}. */
+const lname = (level) => (level && typeof level === "object" ? level.name ?? "" : level ?? "");
+
+/** Set or clear one detail of a level; a level left with only its name becomes a plain name again. */
+function setLevelField(levels, i, field, value) {
+  const level = typeof levels[i] === "object" && levels[i] ? levels[i] : { name: levels[i] };
+  if (field === "reps.min" || field === "reps.max") {
+    const key = field.slice(5);
+    const reps = { ...(level.reps || {}) };
+    if (value === undefined) delete reps[key];
+    else reps[key] = value;
+    if (Object.keys(reps).length) level.reps = reps;
+    else delete level.reps;
+  } else if (value === undefined) delete level[field];
+  else level[field] = value;
+  levels[i] = Object.keys(level).length === 1 ? level.name : level;
+}
 
 /** Defaults the editor needs on a program loaded from JSON. */
 function normalize(program) {
@@ -167,7 +186,7 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
     if (load.type === "bodyweight") return t("bodyweight");
     if (load.type === "time") return current != null ? `${current} ${t("seconds")}` : t("load_time");
     if (load.type === "weight") return `${current ?? 0} ${load.unit || "kg"}`;
-    return current ?? (load.levels || [])[0] ?? "";
+    return current ?? lname((load.levels || [])[0]);
   };
   const summary = (block, ex, e) => {
     const reps = ex.reps.min === ex.reps.max ? ex.reps.min : `${ex.reps.min}–${ex.reps.max}`;
@@ -187,16 +206,34 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
     }
     if (load.type === "level") {
       const levels = load.levels || [];
+      const open = info(ex).levels || new Set();
+      const names = levels.map(lname);
       return `<div class="f">${t("levels")}</div>
-        ${levels.map((level, i) => `<div class="lvl">
-          <input data-level="${i}" value="${esc(level)}" aria-label="${t("levels")} ${i + 1}">
+        <div class="help">${t("levels_help")}</div>
+        ${levels.map((level, i) => {
+          const variant = typeof level === "object" && level ? level : {};
+          const lp = `${p}.levels[${i}]`;
+          const details = open.has(i) ? `<div class="lvl-body">
+            <div class="row">
+              ${field(t("reps_min"), `${lp}.reps`, num(`data-lv="${i}" data-lf="reps.min" data-type="opt-int"`, variant.reps?.min))}
+              ${field(t("reps_max"), `${lp}.reps.max`, num(`data-lv="${i}" data-lf="reps.max" data-type="opt-int"`, variant.reps?.max))}
+            </div>
+            <div class="help">${t("level_inherit_help")}</div>
+            <label class="f">${t("instructions")}<textarea class="md-src" data-lv="${i}" data-lf="instructions" data-type="opt-str">${esc(variant.instructions || "")}</textarea>
+              <span class="help">${t("markdown_help")}</span><span class="ferr" data-err="${lp}.instructions"></span></label>
+            <div class="row">${field(t("media_url"), `${lp}.media`, `<input type="url" data-lv="${i}" data-lf="media" data-type="opt-str" value="${esc(variant.media || "")}">`)}</div>
+            </div>` : "";
+          return `<div class="lvl">
+          <input data-level="${i}" value="${esc(lname(level))}" aria-label="${t("levels")} ${i + 1}">
+          ${iconButton(`data-act="lvl-details" data-i="${i}" ${Object.keys(variant).length > 1 ? "data-on" : ""}`, "mdi:tune-variant", t("level_details"))}
           ${iconButton(`data-act="lvl-up" data-i="${i}"`, "mdi:arrow-up", t("move_up"), i === 0)}
           ${iconButton(`data-act="lvl-down" data-i="${i}"`, "mdi:arrow-down", t("move_down"), i === levels.length - 1)}
           ${iconButton(`data-act="lvl-del" data-i="${i}"`, "mdi:delete-outline", t("remove"))}
-        </div>`).join("")}
+        </div><span class="ferr" data-err="${lp}"></span><span class="ferr" data-err="${lp}.name"></span>${details}`;
+        }).join("")}
         <span class="ferr" data-err="${p}.levels"></span>
         <div class="row"><button data-act="lvl-add">${t("add_level")}</button>
-        ${field(t("start_level"), `${p}.start`, select(`data-f="load.start"`, levels.map((l) => [l, esc(l)]), load.start ?? levels[0]))}</div>`;
+        ${field(t("start_level"), `${p}.start`, select(`data-f="load.start"`, names.map((l) => [l, esc(l)]), load.start ?? names[0]))}</div>`;
     }
     if (load.type === "time") {
       return `<div class="row">${field(t("step_seconds"), `${p}.step`, num(`data-f="load.step" data-type="int"`, load.step ?? 5), t("time_help"))}</div>`;
@@ -394,9 +431,14 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
     } else if (el.dataset.level !== undefined) {
       const { ex } = where(el);
       const levels = ex.load.levels;
-      const old = levels[Number(el.dataset.level)];
-      levels[Number(el.dataset.level)] = el.value;
+      const i = Number(el.dataset.level);
+      const old = lname(levels[i]);
+      if (typeof levels[i] === "object" && levels[i]) levels[i].name = el.value;
+      else levels[i] = el.value;
       if (ex.load.start === old) ex.load.start = el.value;
+    } else if (el.dataset.lv !== undefined) {
+      const { ex } = where(el);
+      setLevelField(ex.load.levels, Number(el.dataset.lv), el.dataset.lf, value(el));
     } else if (el.dataset.f && !el.matches("select")) {
       const { ex } = where(el);
       const f = el.dataset.f;
@@ -491,12 +533,20 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
     else if (act.startsWith("lvl-")) {
       const levels = ex.load.levels = ex.load.levels || [];
       const i = Number(button.dataset.i);
+      const m = info(ex);
+      m.levels = m.levels || new Set();
+      if (act === "lvl-details") {
+        m.levels.has(i) ? m.levels.delete(i) : m.levels.add(i);
+        render();
+        return;
+      }
+      m.levels.clear(); // positions change: fold the details
       if (act === "lvl-add") levels.push(t("level_default", { index: levels.length + 1 }));
       else if (act === "lvl-up") move(levels, i, i - 1);
       else if (act === "lvl-down") move(levels, i, i + 1);
       else if (act === "lvl-del") {
         const [gone] = levels.splice(i, 1);
-        if (ex.load.start === gone) ex.load.start = levels[0];
+        if (ex.load.start === lname(gone)) ex.load.start = lname(levels[0]);
       }
     }
     render();

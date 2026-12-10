@@ -55,6 +55,7 @@ from .const import (
 from .engine import program as prog
 from .engine import schedule
 from .engine import stock as stock_engine
+from .engine.levels import level_names
 from .engine.model import (
     CLOSED_OK_STATES,
     WEEKDAYS,
@@ -469,6 +470,9 @@ class RitualsManager:
             pending = 0
             for exercise_id, reps in logged.items():
                 exercise = prog.find_exercise(program, exercise_id)
+                if exercise:
+                    exercise = prog.current_exercise(exercise, self._programs["exercises"].get(
+                        occ.ritual_id, {}).get(exercise_id))
                 if exercise and reps and min(reps) >= exercise["reps"]["max"]:
                     at_top += 1
             for exercise in prog.exercises(program):
@@ -805,7 +809,7 @@ class RitualsManager:
         """Set the current load of an exercise by hand."""
         exercise = self._require_exercise(ritual_id, exercise_id)
         spec = exercise["load"]
-        if spec["type"] == "level" and load not in spec["levels"]:
+        if spec["type"] == "level" and load not in level_names(spec):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="invalid_load",

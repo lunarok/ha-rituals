@@ -212,6 +212,7 @@ class ExerciseSensor(RitualEntity, SensorEntity):
             return
         self._attr_available = True
         state = self.manager.exercise_state(self.ritual_id, self.exercise_id)
+        exercise = prog.current_exercise(exercise, state)
         history = state.get("history", [])
         last = history[-1] if history else None
         if self._kind == "bodyweight":

@@ -22,6 +22,7 @@ from .const import CONF_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES, DOMAIN
 from .engine import program as prog
 from .engine import schedule
 from .engine import stats as stats_engine
+from .engine.levels import level_names
 from .engine.model import Occurrence, QuotaPeriod
 from .engine.texts import LANGUAGES
 from .frontend import DATA_FRONTEND
@@ -480,7 +481,7 @@ async def ws_stats(hass, connection, msg):
             load = exercise["load"]
             exercises.append({
                 "id": exercise["id"], "name": exercise["name"], "type": load["type"],
-                "unit": load.get("unit"), "levels": load.get("levels"),
+                "unit": load.get("unit"), "levels": level_names(load),
                 "current": state.get("load"),
                 "points": stats_engine.load_series(exercise, state, starts[0]),
             })

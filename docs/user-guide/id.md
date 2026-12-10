@@ -194,6 +194,28 @@ latihan satu sisi: mode terpandu meminta kiri dan kanan, dan progresi
 mengikuti sisi yang lebih lemah. Repetisi tetap (`"reps": {"min": 12,
 "max": 12}`) diterima.
 
+### Variasi yang lebih sulit
+
+Beban `level` dapat naik ke **variasi yang lebih sulit** dari latihan
+(push-up dengan lutut, lalu push-up). Tingkat kemudian berupa objek dengan
+`reps`, `instructions`, dan `media` sendiri; masing-masing opsional dan
+menggantikan milik latihan selama tingkat itu menjadi beban saat ini. Nama
+biasa dan variasi bisa dicampur, jadi program yang ada tetap berlaku.
+
+```json
+{"id": "pushups", "name": "Push-ups", "sets": 3, "reps": {"min": 8, "max": 15},
+ "load": {"type": "level", "levels": [
+   "Knee push-ups",
+   {"name": "Push-ups", "reps": {"min": 5, "max": 10},
+    "instructions": "Body straight, chest to the floor."}]}}
+```
+
+Progresi mengikuti rentang repetisi tingkat saat ini, dan usulan meminta
+memulai tingkat berikutnya dari minimumnya sendiri (di sini 5). Mode
+terpandu menampilkan repetisi, instruksi, dan media tingkat saat ini. Di
+editor, tombol di samping tingkat membuka detailnya; kosongkan kolom untuk
+memakai milik latihan.
+
 ### Mengubah program
 
 Di panel, tab **Sesi**, *Program* membuka editor (*Buat program* untuk sesi

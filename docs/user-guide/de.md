@@ -205,6 +205,28 @@ Zirkel kommt die Pause nach der letzten Übung der Runde), und
 und rechts ab, und die Steigerung folgt der schwächeren Seite. Feste
 Wiederholungen (`"reps": {"min": 12, "max": 12}`) sind erlaubt.
 
+### Schwerere Varianten
+
+Eine `level`-Last kann zu einer **schwereren Variante** der Übung wechseln
+(Knie-Liegestütze, dann Liegestütze). Eine Stufe ist dann ein Objekt mit
+eigenen `reps`, `instructions` und `media`; jedes ist optional und ersetzt
+das der Übung, solange diese Stufe die aktuelle Last ist. Einfache Namen und
+Varianten lassen sich mischen, bestehende Programme bleiben gültig.
+
+```json
+{"id": "pushups", "name": "Push-ups", "sets": 3, "reps": {"min": 8, "max": 15},
+ "load": {"type": "level", "levels": [
+   "Knee push-ups",
+   {"name": "Push-ups", "reps": {"min": 5, "max": 10},
+    "instructions": "Body straight, chest to the floor."}]}}
+```
+
+Die Progression folgt dem Wiederholungsbereich der aktuellen Stufe, und der
+Vorschlag sagt, mit der nächsten Stufe bei deren Minimum neu zu beginnen
+(hier 5). Der geführte Modus zeigt Wiederholungen, Anleitung und Medien der
+aktuellen Stufe. Im Editor öffnet die Schaltfläche neben einer Stufe deren
+Details; ein leeres Feld übernimmt das der Übung.
+
 ### Programm bearbeiten
 
 Im Panel, Reiter **Trainings**, öffnet *Programm* den Editor (*Programm

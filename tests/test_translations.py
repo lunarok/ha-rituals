@@ -139,6 +139,15 @@ def test_panel_keys_used_by_the_scripts_exist() -> None:
     assert used <= set(reference), used - set(reference)
 
 
+def test_program_error_codes_have_a_panel_text() -> None:
+    """The editor shows ``err_<code>`` under the field for each program error."""
+    source = (INTEGRATION / "engine" / "program.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r"Issue\([^,]+, \"([a-z_]+)\"", source))
+    assert "level_keys" in codes
+    missing = {code for code in codes if f"err_{code}" not in load_panel(REFERENCE)}
+    assert not missing, missing
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_calendar_texts(language: str) -> None:
     reference = CALENDAR_TEXTS[REFERENCE]

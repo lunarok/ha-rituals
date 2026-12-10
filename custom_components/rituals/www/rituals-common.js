@@ -380,6 +380,18 @@ function countdown(dialog, total, t, display = "[data-timer]", control = "[data-
   dialog.addEventListener("close", () => handle && clearInterval(handle));
 }
 
+/** The exercise as done at its current level: a level variant's reps, instructions and media win. */
+export function atLevel(exercise, level) {
+  const load = exercise.load || {};
+  if (load.type !== "level") return exercise;
+  const name = level ?? load.start;
+  const variant = (load.levels || []).find((l) => l && typeof l === "object" && l.name === name);
+  if (!variant) return exercise;
+  const out = { ...exercise };
+  for (const key of ["reps", "instructions", "media"]) if (variant[key] != null) out[key] = variant[key];
+  return out;
+}
+
 function loadLabel(exercise, state, t) {
   const load = exercise.load || {};
   if (load.type === "bodyweight") return t("bodyweight");
@@ -439,8 +451,12 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   const logged = {};
   const skipped = new Set();
   let index = Math.max(0, exercises.findIndex((e) => e.id === exerciseId));
-  for (const ex of exercises) {
-    const last = (data.exercises[ex.id]?.history || []).slice(-1)[0];
+  for (const base of exercises) {
+    const state = data.exercises[base.id] || {};
+    const ex = atLevel(base, state.load);
+    // A new level is a new variant: start from its min, not from the last level's reps.
+    const last = (state.history || []).slice(-1)
+      .filter((h) => base.load?.type !== "level" || h.load === state.load)[0];
     logged[ex.id] = Array.from({ length: ex.sets }, (_, i) => {
       const value = (last && last.reps[i]) ?? ex.reps.min;
       if (!ex.per_side) return value;
@@ -452,8 +468,8 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
         <span class="value">${value}</span>
         <button data-step="1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>+</button>`;
   const render = () => {
-    const ex = exercises[index];
-    const state = data.exercises[ex.id] || {};
+    const state = data.exercises[exercises[index].id] || {};
+    const ex = atLevel(exercises[index], state.load);
     const history = state.history || [];
     const last = history.slice(-1)[0];
     const unit = ex.load?.type === "time" ? t("seconds") : t("reps");

@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from .levels import effective, level_names
+
 Exercise = dict[str, Any]
 
 
@@ -20,7 +22,7 @@ def next_load(load: dict[str, Any], current: Any) -> Any | None:
         step = load.get("step") or 0
         return None if not step else round(float(current or 0) + step, 3)
     if kind == "level":
-        levels: list[str] = load.get("levels") or []
+        levels = level_names(load)
         if current not in levels:
             return levels[0] if levels else None
         index = levels.index(current)
@@ -56,10 +58,15 @@ def should_progress(exercise: Exercise, sessions: Sequence[Sequence[int]]) -> bo
 
 def proposal(exercise: Exercise, current_load: Any,
              sessions: Sequence[Sequence[int]]) -> dict[str, Any] | None:
-    """Return ``{"from": ..., "to": ..., "reps": min}`` or None."""
-    if not should_progress(exercise, sessions):
+    """Return ``{"from": ..., "to": ..., "reps": min}`` or None.
+
+    With level variants, the rep range is the current level's, and ``reps``
+    is the bottom of the next level's range (where to start again).
+    """
+    if not should_progress(effective(exercise, current_load), sessions):
         return None
     target = next_load(exercise.get("load") or {}, current_load)
     if target is None:
         return None
-    return {"from": current_load, "to": target, "reps": exercise["reps"]["min"]}
+    return {"from": current_load, "to": target,
+            "reps": effective(exercise, target)["reps"]["min"]}
