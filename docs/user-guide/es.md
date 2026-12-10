@@ -241,3 +241,15 @@ Perfume Genie* (`rituals_perfume_genie`); ambas pueden instalarse a la vez.
 **¿Qué pasa con mi historial?** Las ocurrencias se conservan un año por
 defecto (*Conservar el historial de ocurrencias* en las opciones); las
 sesiones de entrenamiento se conservarán siempre.
+
+**¿Puede Assist responder preguntas sobre mi día?** Sí: expón
+`calendar.rituals_<persona>` a Assist. Cada evento lleva la dosis, las
+instrucciones y el enlace del ritual (y un resumen para una sesión con
+programa), y luego su estado («Pendiente», «Hecho a las 08:12»…); las
+referencias solo llevan sus instrucciones. Un ritual *N veces por semana*
+aparece como un evento por día a su hora de recordatorio: los días en que se
+hizo, y luego hoy y los días restantes mientras no se alcance el objetivo.
+
+**El panel o la tarjeta se quedan en blanco tras una actualización.** Recarga
+la página (en la app complementaria, vacía su caché). Desde la 0.1.0-beta.6
+ya no hace falta: cada versión sirve sus archivos en una dirección nueva.

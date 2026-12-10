@@ -232,3 +232,15 @@ side.
 **What happens to my history?** Occurrences are kept one year by default
 (*Keep occurrence history* in the options); workout sessions will always be
 kept.
+
+**Can Assist answer questions about my day?** Yes: expose
+`calendar.rituals_<person>` to Assist. Each event carries the ritual's dose,
+instructions, link (and a summary for a session with a program), then its
+state ("To do", "Done at 08:12"…); landmarks carry their instructions only.
+A *N times a week* ritual shows as one event per day at its reminder time:
+the days it was done, then today and the days left while the target is not
+reached.
+
+**The panel or the card stays blank after an update.** Reload the page (on
+the companion app, clear its cache). From 0.1.0-beta.6 on, this is no longer
+needed: every release serves its files under a new address.

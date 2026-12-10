@@ -245,3 +245,16 @@ nebeneinander installiert werden.
 **Was passiert mit meinem Verlauf?** Vorkommen werden standardmäßig ein Jahr
 aufbewahrt (*Verlauf der Vorkommen aufbewahren* in den Optionen);
 Trainingseinheiten werden immer aufbewahrt.
+
+**Kann Assist Fragen zu meinem Tag beantworten?** Ja: Stellen Sie
+`calendar.rituals_<person>` für Assist bereit. Jedes Ereignis enthält Dosis,
+Anleitung und Link des Rituals (und eine Zusammenfassung bei einem Training
+mit Programm), dann seinen Zustand („Offen“, „Erledigt um 08:12“…);
+Orientierungspunkte enthalten nur ihre Anleitung. Ein Ritual *N-mal pro
+Woche* erscheint als ein Ereignis pro Tag zu seiner Erinnerungszeit: die
+Tage, an denen es erledigt wurde, dann heute und die verbleibenden Tage,
+solange das Ziel nicht erreicht ist.
+
+**Panel oder Karte bleiben nach einem Update leer.** Laden Sie die Seite neu
+(in der Companion-App den Cache leeren). Ab 0.1.0-beta.6 ist das nicht mehr
+nötig: Jede Version stellt ihre Dateien unter einer neuen Adresse bereit.

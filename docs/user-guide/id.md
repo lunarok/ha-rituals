@@ -237,3 +237,15 @@ berdampingan.
 **Bagaimana dengan riwayat saya?** Kejadian disimpan satu tahun secara
 bawaan (*Simpan riwayat kejadian* di opsi); sesi latihan akan selalu
 disimpan.
+
+**Bisakah Assist menjawab pertanyaan tentang hari saya?** Bisa: ekspos
+`calendar.rituals_<orang>` ke Assist. Setiap acara memuat dosis, instruksi,
+dan tautan ritual (serta ringkasan untuk sesi latihan dengan program), lalu
+statusnya ("Belum dikerjakan", "Selesai pukul 08:12"…); penanda hanya memuat
+instruksinya. Ritual *N kali seminggu* tampil sebagai satu acara per hari
+pada waktu pengingatnya: hari-hari saat ritual dikerjakan, lalu hari ini dan
+sisa hari selama target belum tercapai.
+
+**Panel atau kartu kosong setelah pembaruan.** Muat ulang halaman (di aplikasi
+pendamping, kosongkan cache-nya). Mulai 0.1.0-beta.6 hal ini tidak perlu
+lagi: setiap versi menyajikan berkasnya di alamat baru.
