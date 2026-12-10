@@ -199,6 +199,9 @@ class RitualsNotifier:
             line += f" ({texts[key].format(count=occ.count, target=occ.target)})"
         if cfg.dose:
             line += f" — {cfg.dose}"
+        stock = self.manager.stock(occ.ritual_id)
+        if stock and stock["low"] and stock["days_left"] is not None:
+            line += f" ({texts['stock_low'].format(days=int(stock['days_left']))})"
         if item.followup:
             line += f" ({texts['followup']})"
         elif not item.current and not occ.quota:

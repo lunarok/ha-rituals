@@ -104,6 +104,25 @@ Dengan pemantauan *mati* dan profil *Tidak ada*, ritual hanyalah sebuah
 **penanda**: tampil di kalender dan, samar, di panel, tetapi tidak pernah
 dinotifikasi, tidak pernah ada di daftar tugas, dan tidak pernah dihitung.
 
+## Stok konsumsi
+
+Sebuah konsumsi dapat memantau **stok**-nya: di detail ritual, isi *Stok per
+konsumsi* (1 kapsul, 2 tetes, 0,5 untuk setengah tablet…), opsional satuannya
+dan *Peringatan stok* (bawaan 7 hari). Kosongkan *Stok per konsumsi* agar
+stok tidak dipantau.
+
+- Isi stok sekali di panel (dialog ritual, *Stok*: *Tambah* kotak baru atau
+  *Tetapkan ke* setelah dihitung) atau dengan `rituals.restock`.
+- Setiap konsumsi yang ditandai selesai memakai *Stok per konsumsi*;
+  membatalkannya mengembalikannya. Selama stok belum diisi, tidak ada yang
+  dikurangi.
+- Sisa hari mengikuti ritme (dua konsumsi per hari habis dua kali lebih
+  cepat). Saat mencapai batas peringatan, baris ritual menandainya di panel
+  dan di notifikasi, dan event `rituals_stock_low` dipicu sekali, untuk
+  otomasi Anda sendiri (daftar belanja, pesan…).
+- Sensor *Stok* ritual memberi jumlahnya, dengan atribut `days_left` dan
+  `low`.
+
 ## Notifikasi
 
 Rituals menyimpan **paling banyak satu notifikasi** per orang di ponsel.
@@ -269,6 +288,7 @@ hide_closed: false      # optional
 | `sensor.rituals_<orang>_week` | persentase penyelesaian minggu ini, dengan kuota mingguan dan ringkasan per ritual dan per sesi |
 | `sensor.rituals_<orang>_last_week` | sama untuk minggu sebelumnya, tetap: berguna untuk ringkasan hari Senin |
 | per ritual | jatuh tempo berikutnya, rentetan, sakelar *Aktif* untuk menjedanya |
+| per konsumsi dengan stok | sisa stok, sisa hari, rendah |
 | per latihan | beban saat ini, sejak kapan, kenaikan yang diusulkan |
 
 ## Layanan
@@ -282,6 +302,7 @@ hide_closed: false      # optional
 | `rituals.log_session` | mencatat sesi |
 | `rituals.accept_progression` | menerima atau menolak langkah yang diusulkan |
 | `rituals.set_load` | mengatur beban secara manual |
+| `rituals.restock` | menambah atau menetapkan stok sebuah konsumsi |
 | `rituals.export` | mengekspor riwayat (JSON atau CSV) |
 
 Setiap layanan menargetkan sebuah kejadian (`occurrence_id`, uid item

@@ -164,5 +164,12 @@
   "err_time_step": "Bilangan bulat detik, 1 atau lebih.",
   "err_progression": "Aturan ganda atau tidak ada, sesi 1 atau lebih.",
   "err_per_side": "Ya atau tidak.",
-  "err_json": "JSON tidak valid."
+  "err_json": "JSON tidak valid.",
+  "stock": "Stok",
+  "stock_unknown": "Stok belum diisi.",
+  "stock_quantity": "Sisa {quantity}",
+  "stock_left": "Sisa {quantity} · sekitar {days} hari",
+  "stock_quantity_label": "Jumlah",
+  "restock_add": "Tambah",
+  "restock_set": "Tetapkan ke"
 }

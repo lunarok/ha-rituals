@@ -36,7 +36,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for command in (
         ws_persons, ws_strings, ws_today, ws_week, ws_history, ws_subscribe,
         ws_action, ws_session, ws_log_session, ws_decide, ws_import_program,
-        ws_validate_program, ws_set_load, ws_export,
+        ws_validate_program, ws_set_load, ws_restock, ws_export,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -115,6 +115,7 @@ def occurrence_dict(manager: RitualsManager, occ: Occurrence) -> dict[str, Any]:
         "duration": cfg.duration,
         "link": cfg.link,
         "has_program": manager.program(occ.ritual_id) is not None,
+        "stock": manager.stock(occ.ritual_id),
         "snooze_minutes": _snooze_minutes(manager),
         "hint": _hint(occ, now),
         "marker": cfg.is_marker,
@@ -433,6 +434,21 @@ async def ws_set_load(hass, connection, msg):
     manager = _manager(hass, connection, msg["entry_id"])
     manager.async_set_load(msg["ritual_id"], msg["exercise"], msg["load"])
     return _session_dict(manager, msg["ritual_id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "rituals/restock", vol.Required("entry_id"): str,
+     vol.Required("ritual_id"): str,
+     vol.Required("quantity"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+     vol.Optional("mode", default="add"): vol.In(["add", "set"])}
+)
+@websocket_api.async_response
+@_wrap
+async def ws_restock(hass, connection, msg):
+    """Add to or set the stock of an intake."""
+    manager = _manager(hass, connection, msg["entry_id"])
+    manager.async_restock(msg["ritual_id"], msg["quantity"], msg["mode"])
+    return {"stock": manager.stock(msg["ritual_id"])}
 
 
 @websocket_api.websocket_command(

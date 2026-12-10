@@ -43,6 +43,9 @@ from .const import (
     CONF_RETENTION_DAYS,
     CONF_RHYTHM,
     CONF_SNOOZE_MINUTES,
+    CONF_STOCK_ALERT_DAYS,
+    CONF_STOCK_PER_TAKE,
+    CONF_STOCK_UNIT,
     CONF_TARGET,
     CONF_TIMES,
     CONF_TRACK,
@@ -339,7 +342,8 @@ class RitualSubentryFlow(ConfigSubentryFlow):
         """Type-specific details."""
         kind = RitualKind(self._data[CONF_KIND])
         if user_input is not None:
-            for key in (CONF_DOSE, CONF_DURATION, CONF_LINK, CONF_INSTRUCTIONS):
+            for key in (CONF_DOSE, CONF_DURATION, CONF_LINK, CONF_INSTRUCTIONS,
+                        CONF_STOCK_PER_TAKE, CONF_STOCK_UNIT, CONF_STOCK_ALERT_DAYS):
                 self._data.pop(key, None)
             self._data.update(user_input)
             return self._finish()
@@ -347,6 +351,16 @@ class RitualSubentryFlow(ConfigSubentryFlow):
         fields: dict[Any, Any] = {}
         if kind is RitualKind.INTAKE:
             fields[vol.Optional(CONF_DOSE)] = selector.TextSelector()
+            # Stock: leave "per take" empty not to follow it.
+            fields[vol.Optional(CONF_STOCK_PER_TAKE)] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=1000, step="any",
+                                              mode=selector.NumberSelectorMode.BOX)
+            )
+            fields[vol.Optional(CONF_STOCK_UNIT)] = selector.TextSelector()
+            fields[vol.Optional(CONF_STOCK_ALERT_DAYS, default=7)] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=90, step=1, unit_of_measurement="d",
+                                              mode=selector.NumberSelectorMode.BOX)
+            )
         if kind is RitualKind.ACTIVITY:
             fields[vol.Optional(CONF_DURATION)] = selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=240, step=1,

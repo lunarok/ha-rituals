@@ -92,10 +92,16 @@
             "dose": "Menge / Dosis",
             "instructions": "Hinweise",
             "duration": "Dauer",
-            "link": "Link (geführtes Audio, Video…)"
+            "link": "Link (geführtes Audio, Video…)",
+            "stock_per_take": "Vorrat pro Einnahme",
+            "stock_unit": "Vorratseinheit",
+            "stock_alert_days": "Vorratswarnung"
           },
           "data_description": {
-            "instructions": "Markdown möglich: **fett**, *kursiv*, Listen, Links, ### Überschriften, > Zitate."
+            "instructions": "Markdown möglich: **fett**, *kursiv*, Listen, Links, ### Überschriften, > Zitate.",
+            "stock_per_take": "Menge, die bei jeder Einnahme vom Vorrat abgeht (1 Kapsel, 2 Tropfen…). Leer lassen, um den Vorrat nicht zu verfolgen.",
+            "stock_unit": "Optional: Kapseln, Tropfen, ml…",
+            "stock_alert_days": "Warnen, wenn der Vorrat nur noch so viele Tage reicht."
           }
         }
       },
@@ -142,6 +148,12 @@
         "fri": "Freitag",
         "sat": "Samstag",
         "sun": "Sonntag"
+      }
+    },
+    "stock_mode": {
+      "options": {
+        "add": "Hinzufügen",
+        "set": "Festlegen"
       }
     }
   },
@@ -225,6 +237,9 @@
             "name": "Ende des Zeitraums"
           }
         }
+      },
+      "stock": {
+        "name": "Vorrat"
       }
     },
     "switch": {
@@ -271,6 +286,9 @@
     },
     "invalid_load": {
       "message": "Ungültige Last für {exercise}."
+    },
+    "no_stock": {
+      "message": "Der Vorrat von {ritual} wird nicht verfolgt: *Vorrat pro Einnahme* im Ritual angeben."
     }
   },
   "services": {
@@ -415,6 +433,24 @@
         "format": {
           "name": "Format",
           "description": "JSON (alles) oder CSV (eine Zeile pro Einheit und Vorkommen)."
+        }
+      }
+    },
+    "restock": {
+      "name": "Auffüllen",
+      "description": "Zum Vorrat einer Einnahme hinzufügen (neue Packung) oder ihn festlegen (nach dem Zählen).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Einnahme-Ritual (sein Gerät)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "In der Vorratseinheit."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Zum aktuellen Vorrat hinzufügen oder ihn festlegen."
         }
       }
     }

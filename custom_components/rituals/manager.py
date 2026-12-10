@@ -37,6 +37,9 @@ from .const import (
     CONF_PROFILE,
     CONF_RETENTION_DAYS,
     CONF_RHYTHM,
+    CONF_STOCK_ALERT_DAYS,
+    CONF_STOCK_PER_TAKE,
+    CONF_STOCK_UNIT,
     CONF_TARGET,
     CONF_TIMES,
     CONF_TRACK,
@@ -45,11 +48,13 @@ from .const import (
     DEFAULT_PROFILE,
     DEFAULT_RETENTION_DAYS,
     DOMAIN,
+    EVENT_STOCK_LOW,
     STORAGE_VERSION,
     SUBENTRY_RITUAL,
 )
 from .engine import program as prog
 from .engine import schedule
+from .engine import stock as stock_engine
 from .engine.model import (
     CLOSED_OK_STATES,
     WEEKDAYS,
@@ -114,6 +119,14 @@ class RitualConfig:
     created_at: datetime | None = None
     escalate: bool = False
     anchors: list[Anchor] = field(default_factory=list)
+    stock_per_take: float | None = None  # intake: None = stock not followed
+    stock_unit: str | None = None
+    stock_alert_days: int = stock_engine.DEFAULT_ALERT_DAYS
+
+    @property
+    def has_stock(self) -> bool:
+        """An intake whose stock is followed."""
+        return self.kind is RitualKind.INTAKE and bool(self.stock_per_take)
 
     @property
     def is_marker(self) -> bool:
@@ -157,6 +170,11 @@ class RitualConfig:
                     if data.get(CONF_ANCHOR_FALLBACK) else None,
                 )
             ] if data.get(CONF_ANCHOR_ENTITY) else [],
+            stock_per_take=float(data[CONF_STOCK_PER_TAKE])
+            if data.get(CONF_STOCK_PER_TAKE) else None,
+            stock_unit=data.get(CONF_STOCK_UNIT) or None,
+            stock_alert_days=int(data.get(CONF_STOCK_ALERT_DAYS)
+                                 or stock_engine.DEFAULT_ALERT_DAYS),
         )
 
 
@@ -172,7 +190,8 @@ class RitualsManager:
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._data: dict[str, Any] = {
-            "records": {}, "enabled": {}, "started": {}, "pauses": {}}
+            "records": {}, "enabled": {}, "started": {}, "pauses": {},
+            "stock": {}}
         # Programs and session history: never purged.
         self._programs_store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.programs"
@@ -193,7 +212,7 @@ class RitualsManager:
         """Load stored data and start the refresh timer."""
         if stored := await self._store.async_load():
             self._data = {"records": {}, "enabled": {}, "started": {}, "pauses": {},
-                          **stored}
+                          "stock": {}, **stored}
         self._migrate_start()
         if stored := await self._programs_store.async_load():
             self._programs = {"programs": {}, "exercises": {}, **stored}
@@ -292,7 +311,7 @@ class RitualsManager:
             day = self._day_of(occ_id)
             if ritual_id not in self.rituals or (day and day < limit):
                 records.pop(occ_id)
-        for key in ("enabled", "started", "pauses"):
+        for key in ("enabled", "started", "pauses", "stock"):
             stored: dict[str, Any] = self._data[key]
             for ritual_id in list(stored):
                 if ritual_id not in self.rituals:
@@ -546,12 +565,73 @@ class RitualsManager:
         occ = self.find(occ_id)
         self._write(occ, schedule.complete(occ, dt_util.now(), partial=partial,
                                            detail=detail))
+        self._consume(occ)
 
     @callback
     def async_reopen(self, occ_id: str) -> None:
         """Undo a completion."""
         occ = self.find(occ_id)
         self._write(occ, schedule.reopen(occ, dt_util.now()))
+        self._consume(occ)
+
+    # -- stock of intakes ---------------------------------------------------
+
+    def stock(self, ritual_id: str) -> dict[str, Any] | None:
+        """Stock status of an intake (None if its stock is not followed)."""
+        cfg = self.rituals[ritual_id]
+        if not cfg.has_stock:
+            return None
+        per_day = stock_engine.takes_per_day(cfg.rhythm, len(cfg.anchors))
+        return {
+            **stock_engine.status(self._data["stock"].get(ritual_id),
+                                  cfg.stock_per_take or 0, per_day, cfg.stock_alert_days),
+            "unit": cfg.stock_unit,
+        }
+
+    def _consume(self, before: Occurrence) -> None:
+        """Take from (or give back to) the stock what a done / undo changed."""
+        cfg = self.rituals[before.ritual_id]
+        state = self._data["stock"].get(before.ritual_id)
+        if not cfg.has_stock or state is None:
+            return
+        delta = stock_engine.takes(self.find(before.id)) - stock_engine.takes(before)
+        if not delta:
+            return
+        was_low = (self.stock(before.ritual_id) or {}).get("low")
+        state["quantity"] = round(float(state["quantity"]) - delta * (cfg.stock_per_take or 0), 3)
+        self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+        self._notify_listeners()
+        status = self.stock(before.ritual_id) or {}
+        if status.get("low") and not was_low:
+            self.hass.bus.async_fire(EVENT_STOCK_LOW, {
+                "config_entry_id": self.entry.entry_id,
+                "person": self.person_entity_id,
+                "ritual_id": before.ritual_id,
+                "ritual": cfg.name,
+                "quantity": status["quantity"],
+                "unit": cfg.stock_unit,
+                "days_left": status["days_left"],
+            })
+
+    @callback
+    def async_restock(self, ritual_id: str, quantity: float, mode: str = "add") -> None:
+        """Add to the stock (a new box) or set it (a count)."""
+        cfg = self.rituals.get(ritual_id)
+        if cfg is None:
+            raise ServiceValidationError(translation_domain=DOMAIN,
+                                         translation_key="unknown_ritual")
+        if not cfg.has_stock:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="no_stock",
+                translation_placeholders={"ritual": cfg.name},
+            )
+        stocks: dict[str, Any] = self._data["stock"]
+        current = float((stocks.get(ritual_id) or {}).get("quantity") or 0)
+        value = current + quantity if mode == "add" else quantity
+        stocks[ritual_id] = {"quantity": round(max(0.0, value), 3),
+                             "since": dt_util.now().date().isoformat()}
+        self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+        self._notify_listeners()
 
     @callback
     def async_skip(self, occ_id: str) -> None:
@@ -753,4 +833,6 @@ class RitualsManager:
             "programs": self._programs["programs"],
             "exercises": self._programs["exercises"],
             "occurrences": self.records,
+            "stock": {rid: status for rid in self.rituals
+                      if (status := self.stock(rid)) is not None},
         }

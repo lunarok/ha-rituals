@@ -43,6 +43,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant,
         rituals[ritual_id] = {
             "config": async_redact_data(dict(subentry.data), REDACT),
             "enabled": manager.is_enabled(ritual_id),
+            "stock": manager.stock(ritual_id),
             "program": None if program is None else {
                 "blocks": len(program.get("blocks", [])),
                 "exercises": len(list(prog.exercises(program))),

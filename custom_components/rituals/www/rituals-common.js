@@ -116,6 +116,9 @@ export class RitualsApi {
   validateProgram(entry_id, ritual_id, program) {
     return this.ws("validate_program", { entry_id, ritual_id, program });
   }
+  restock(entry_id, ritual_id, quantity, mode) {
+    return this.ws("restock", { entry_id, ritual_id, quantity, mode });
+  }
   setLoad(entry_id, ritual_id, exercise, load) {
     return this.ws("set_load", { entry_id, ritual_id, exercise, load });
   }
@@ -195,6 +198,9 @@ export const STYLES = `
     border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; }
   svg.spark { width: 100%; height: 48px; }
   .md ha-markdown { display: block; }
+  .stock input { font: inherit; padding: 8px; border-radius: 8px; box-sizing: border-box;
+    border: 1px solid var(--divider-color); background: var(--secondary-background-color);
+    color: var(--primary-text-color); }
   .update { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin: 8px 0;
     border-radius: 12px; background: rgba(var(--rgb-primary-color, 3,169,244), .12); }
   .update span { flex: 1; }
@@ -220,6 +226,7 @@ export function itemRow(item, t, { compact = false } = {}) {
   if (item.marker) sub.push(t("landmark"));
   else if (!item.tracked) sub.push(t("reminder_only"));
   if (item.tight) sub.push(`<span class="tight-note">${t("tight", { left: item.left, days: item.days_left })}</span>`);
+  if (item.stock?.low) sub.push(`<span class="tight-note">${stockText(item.stock, t)}</span>`);
   const state = item.done_today ? "done" : item.state;
   // A session with a program: "Done" opens the guided mode to log the sets.
   const guided = item.kind === "session" && item.has_program;
@@ -242,6 +249,26 @@ export function itemRow(item, t, { compact = false } = {}) {
     ${state !== "pending" && item.tracked ? `<span class="chip ${state}">${t(`state_${state}`)}</span>` : ""}
     <div class="actions">${buttons}</div>
   </div>`;
+}
+
+/** "24 capsules · 12 days left", or "unknown". */
+export function stockText(stock, t) {
+  if (stock.quantity === null || stock.quantity === undefined) return t("stock_unknown");
+  const quantity = `${Number(stock.quantity)}${stock.unit ? ` ${stock.unit}` : ""}`;
+  return stock.days_left === null || stock.days_left === undefined
+    ? t("stock_quantity", { quantity })
+    : t("stock_left", { quantity, days: Math.floor(stock.days_left) });
+}
+
+function stockBlock(stock, t) {
+  return `<div class="block stock"><h3>${t("stock")}</h3>
+    <div data-stock-text class="${stock.low ? "tight-note" : ""}">${stockText(stock, t)}</div>
+    <div class="actions" style="margin-top:8px;align-items:center">
+      <input type="number" min="0" step="any" inputmode="decimal" data-stock-qty
+        aria-label="${t("stock_quantity_label")}" placeholder="${t("stock_quantity_label")}" style="width:7em">
+      <button data-restock="add">${t("restock_add")}</button>
+      <button data-restock="set">${t("restock_set")}</button>
+    </div></div>`;
 }
 
 export function makeDialog(root, title) {
@@ -271,11 +298,32 @@ export function openItemDialog(root, { api, entryId, item, t, onChange }) {
   if (item.dose) parts.push(`<div class="block"><h3>${esc(item.dose)}</h3></div>`);
   if (item.instructions) parts.push(mdSlot(item.instructions));
   if (item.link) parts.push(`<div class="block"><a href="${esc(item.link)}" target="_blank" rel="noopener">${t("open_link")}</a></div>`);
+  if (item.stock) parts.push(stockBlock(item.stock, t));
   if (item.duration) parts.push(`<div class="timer" data-timer>${String(item.duration).padStart(2, "0")}:00</div>
     <div class="actions" style="justify-content:center"><button data-timer-btn>${t("timer_start", { minutes: item.duration })}</button></div>`);
   body.innerHTML = parts.join("");
   renderMarkdown(body);
   if (item.duration) countdown(dialog, item.duration * 60, t);
+  body.addEventListener("click", async (ev) => {
+    const button = ev.target.closest("[data-restock]");
+    if (!button) return;
+    const input = body.querySelector("[data-stock-qty]");
+    const quantity = Number(input.value);
+    if (input.value === "" || !(quantity >= 0)) { input.focus(); return; }
+    button.disabled = true;
+    try {
+      const { stock } = await api.restock(entryId, item.ritual_id, quantity, button.dataset.restock);
+      const shown = body.querySelector("[data-stock-text]");
+      shown.innerHTML = stockText(stock, t);
+      shown.className = stock.low ? "tight-note" : "";
+      input.value = "";
+      onChange && onChange();
+    } catch (err) {
+      body.querySelector("[data-stock-text]").innerHTML = `<span class="error">${t("error", { message: esc(err.message || err.code) })}</span>`;
+    } finally {
+      button.disabled = false;
+    }
+  });
   const foot = dialog.querySelector(".foot");
   const open = item.state === "pending" || item.state === "snoozed";
   if (item.tracked && open && !item.done_today) {

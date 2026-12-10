@@ -92,10 +92,16 @@
             "dose": "Jumlah / dosis",
             "instructions": "Petunjuk",
             "duration": "Durasi",
-            "link": "Tautan (audio terpandu, video…)"
+            "link": "Tautan (audio terpandu, video…)",
+            "stock_per_take": "Stok per konsumsi",
+            "stock_unit": "Satuan stok",
+            "stock_alert_days": "Peringatan stok"
           },
           "data_description": {
-            "instructions": "Markdown didukung: **tebal**, *miring*, daftar, tautan, ### judul, > kutipan."
+            "instructions": "Markdown didukung: **tebal**, *miring*, daftar, tautan, ### judul, > kutipan.",
+            "stock_per_take": "Jumlah yang diambil dari stok setiap konsumsi (1 kapsul, 2 tetes…). Kosongkan agar stok tidak dipantau.",
+            "stock_unit": "Opsional: kapsul, tetes, ml…",
+            "stock_alert_days": "Beri tahu saat stok hanya cukup untuk sekian hari atau kurang."
           }
         }
       },
@@ -142,6 +148,12 @@
         "fri": "Jumat",
         "sat": "Sabtu",
         "sun": "Minggu"
+      }
+    },
+    "stock_mode": {
+      "options": {
+        "add": "Tambah",
+        "set": "Tetapkan"
       }
     }
   },
@@ -225,6 +237,9 @@
             "name": "Akhir periode"
           }
         }
+      },
+      "stock": {
+        "name": "Stok"
       }
     },
     "switch": {
@@ -271,6 +286,9 @@
     },
     "invalid_load": {
       "message": "Beban tidak valid untuk {exercise}."
+    },
+    "no_stock": {
+      "message": "Stok {ritual} tidak dipantau: isi *Stok per konsumsi* pada ritual."
     }
   },
   "services": {
@@ -415,6 +433,24 @@
         "format": {
           "name": "Format",
           "description": "JSON (semua) atau CSV (satu baris per sesi dan kejadian)."
+        }
+      }
+    },
+    "restock": {
+      "name": "Isi ulang stok",
+      "description": "Tambahkan ke stok sebuah konsumsi (kotak baru) atau tetapkan (setelah dihitung).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual konsumsi (perangkatnya)."
+        },
+        "quantity": {
+          "name": "Jumlah",
+          "description": "Dalam satuan stok."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Tambahkan ke stok saat ini, atau tetapkan."
         }
       }
     }

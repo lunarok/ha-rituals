@@ -92,10 +92,16 @@
             "dose": "Quantity / dose",
             "instructions": "Instructions",
             "duration": "Duration",
-            "link": "Link (guided audio, video…)"
+            "link": "Link (guided audio, video…)",
+            "stock_per_take": "Stock used per take",
+            "stock_unit": "Stock unit",
+            "stock_alert_days": "Stock alert"
           },
           "data_description": {
-            "instructions": "Markdown accepted: **bold**, *italic*, lists, links, ### headings, > quotes."
+            "instructions": "Markdown accepted: **bold**, *italic*, lists, links, ### headings, > quotes.",
+            "stock_per_take": "Quantity taken from the stock at each take (1 capsule, 2 drops…). Leave empty not to follow the stock.",
+            "stock_unit": "Optional: capsules, drops, ml…",
+            "stock_alert_days": "Warn when the stock lasts this many days or fewer."
           }
         }
       },
@@ -142,6 +148,12 @@
         "fri": "Friday",
         "sat": "Saturday",
         "sun": "Sunday"
+      }
+    },
+    "stock_mode": {
+      "options": {
+        "add": "Add",
+        "set": "Set"
       }
     }
   },
@@ -225,6 +237,9 @@
             "name": "Period end"
           }
         }
+      },
+      "stock": {
+        "name": "Stock"
       }
     },
     "switch": {
@@ -271,6 +286,9 @@
     },
     "invalid_load": {
       "message": "Invalid load for {exercise}."
+    },
+    "no_stock": {
+      "message": "The stock of {ritual} is not followed: set *Stock used per take* in the ritual."
     }
   },
   "services": {
@@ -415,6 +433,24 @@
         "format": {
           "name": "Format",
           "description": "JSON (everything) or CSV (one row per session and occurrence)."
+        }
+      }
+    },
+    "restock": {
+      "name": "Restock",
+      "description": "Add to the stock of an intake (a new box) or set it (after counting).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Intake ritual (its device)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "In the stock unit."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Add to the current stock, or set it."
         }
       }
     }

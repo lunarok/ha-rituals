@@ -164,5 +164,12 @@
   "err_time_step": "Nombre entier de secondes, 1 ou plus.",
   "err_progression": "Règle double ou aucune, séances 1 ou plus.",
   "err_per_side": "Oui ou non.",
-  "err_json": "JSON invalide."
+  "err_json": "JSON invalide.",
+  "stock": "Stock",
+  "stock_unknown": "Stock pas encore renseigné.",
+  "stock_quantity": "Reste {quantity}",
+  "stock_left": "Reste {quantity} · environ {days} jours",
+  "stock_quantity_label": "Quantité",
+  "restock_add": "Ajouter",
+  "restock_set": "Fixer à"
 }
