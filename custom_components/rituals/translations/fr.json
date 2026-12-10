@@ -1,0 +1,263 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une personne",
+        "description": "Chaque personne a ses rituels, ses rappels et son historique.",
+        "data": {
+          "person": "Personne"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Cette personne est déjà configurée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Rappels et historique",
+        "data": {
+          "notify_service": "Service de notification",
+          "quiet_start": "Début des horaires calmes",
+          "quiet_end": "Fin des horaires calmes",
+          "group_window": "Fenêtre de regroupement",
+          "insistent_delays": "Relances du profil insistant (minutes)",
+          "hide_on_lockscreen": "Masquer le détail sur l'écran verrouillé",
+          "retention_days": "Conservation de l'historique des occurrences"
+        },
+        "data_description": {
+          "notify_service": "Service de l'app compagnon utilisé pour la notification groupée unique.",
+          "group_window": "Les rappels dus dans cette fenêtre partent dans la même notification.",
+          "insistent_delays": "Délais après l'heure prévue, séparés par des virgules, ex. 15, 45.",
+          "hide_on_lockscreen": "Titre générique sur l'écran verrouillé ; détail une fois déverrouillé.",
+          "retention_days": "Les occurrences plus anciennes sont purgées. Les séances sont toujours conservées."
+        }
+      }
+    },
+    "error": {
+      "invalid_delays": "Saisissez des nombres positifs séparés par des virgules."
+    }
+  },
+  "config_subentries": {
+    "ritual": {
+      "initiate_flow": {
+        "user": "Ajouter un rituel",
+        "reconfigure": "Modifier le rituel"
+      },
+      "entry_type": "Rituel",
+      "step": {
+        "user": {
+          "title": "Rituel",
+          "data": {
+            "name": "Nom",
+            "kind": "Type",
+            "rhythm": "Rythme",
+            "profile": "Profil de relance",
+            "track": "Suivre la réalisation"
+          },
+          "data_description": {
+            "profile": "Aucun : compté sans notification. Nuit : listé sans son.",
+            "track": "Désactivé : simple rappel, rien à cocher et non compté. Activé : une occurrence sautée compte comme ratée."
+          }
+        },
+        "schedule": {
+          "title": "Horaires",
+          "data": {
+            "times": "Heures",
+            "weekdays": "Jours",
+            "target": "Nombre de fois",
+            "hint_time": "Heure du rappel"
+          },
+          "data_description": {
+            "times": "Une heure par ligne, HH:MM. Facultatif pour N fois par jour (heures de rappel).",
+            "hint_time": "Rappel tant que le quota de la semaine n'est pas atteint, les jours pas encore faits."
+          }
+        },
+        "details": {
+          "title": "Détails",
+          "data": {
+            "dose": "Quantité / dose",
+            "instructions": "Consigne",
+            "duration": "Durée",
+            "link": "Lien (audio guidé, vidéo…)"
+          }
+        }
+      },
+      "error": {
+        "invalid_time": "Saisissez au moins une heure valide (HH:MM).",
+        "no_weekday": "Choisissez au moins un jour.",
+        "nothing_to_do": "Sans rappel ni suivi, ce rituel ne ferait rien."
+      },
+      "abort": {
+        "reconfigure_successful": "Rituel mis à jour."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "intake": "Prise",
+        "session": "Séance",
+        "activity": "Activité"
+      }
+    },
+    "rhythm": {
+      "options": {
+        "daily": "Tous les jours",
+        "weekdays": "Certains jours de la semaine",
+        "weekly_quota": "N fois par semaine (souple)",
+        "daily_quota": "N fois par jour (sans horaire fixe)"
+      }
+    },
+    "profile": {
+      "options": {
+        "none": "Aucun",
+        "simple": "Simple",
+        "insistent": "Insistant",
+        "night": "Nuit (silencieux)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Lundi",
+        "tue": "Mardi",
+        "wed": "Mercredi",
+        "thu": "Jeudi",
+        "fri": "Vendredi",
+        "sat": "Samedi",
+        "sun": "Dimanche"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Calendrier"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Aujourd'hui",
+        "state_attributes": {
+          "pending": {
+            "name": "À faire"
+          },
+          "done": {
+            "name": "Fait"
+          },
+          "skipped": {
+            "name": "Sauté"
+          },
+          "total": {
+            "name": "Total"
+          }
+        }
+      },
+      "week": {
+        "name": "Cette semaine",
+        "state_attributes": {
+          "quotas": {
+            "name": "Quotas hebdomadaires"
+          },
+          "missed": {
+            "name": "Manqués"
+          }
+        }
+      },
+      "next_due": {
+        "name": "Prochaine"
+      },
+      "streak": {
+        "name": "Série"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Actif"
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Aujourd'hui"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_occurrence": {
+      "message": "Occurrence inconnue : {occurrence}."
+    },
+    "unknown_ritual": {
+      "message": "Rituel inconnu."
+    },
+    "unknown_person": {
+      "message": "Personne inconnue."
+    },
+    "nothing_due": {
+      "message": "Rien n'est dû pour le moment."
+    },
+    "no_target": {
+      "message": "Indiquez une personne, un rituel ou une occurrence."
+    }
+  },
+  "services": {
+    "complete": {
+      "name": "Valider",
+      "description": "Marque une occurrence comme faite.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Personne",
+          "description": "Tout ce qui est dû maintenant pour cette personne."
+        },
+        "ritual": {
+          "name": "Rituel",
+          "description": "L'occurrence en cours de ce rituel."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Identifiant exact (uid de l'élément de liste)."
+        }
+      }
+    },
+    "skip": {
+      "name": "Sauter",
+      "description": "Saute une occurrence (exclue des taux de réalisation).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Personne",
+          "description": "Tout ce qui est dû maintenant pour cette personne."
+        },
+        "ritual": {
+          "name": "Rituel",
+          "description": "L'occurrence en cours de ce rituel."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Identifiant exact (uid de l'élément de liste)."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Reporter",
+      "description": "Reporte le rappel d'une occurrence.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Personne",
+          "description": "Tout ce qui est dû maintenant pour cette personne."
+        },
+        "ritual": {
+          "name": "Rituel",
+          "description": "L'occurrence en cours de ce rituel."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Identifiant exact (uid de l'élément de liste)."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Durée du report."
+        }
+      }
+    }
+  }
+}

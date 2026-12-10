@@ -1,0 +1,14 @@
+{
+  "domain": "rituals",
+  "name": "Rituals",
+  "after_dependencies": ["mobile_app", "notify"],
+  "codeowners": ["@lunarok"],
+  "config_flow": true,
+  "dependencies": ["person"],
+  "documentation": "https://github.com/lunarok/ha-rituals",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/lunarok/ha-rituals/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
