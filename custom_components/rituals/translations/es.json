@@ -172,6 +172,9 @@
       },
       "streak": {
         "name": "Racha"
+      },
+      "exercise": {
+        "name": "{exercise}"
       }
     },
     "switch": {
@@ -200,6 +203,24 @@
     },
     "no_target": {
       "message": "Indica una persona, un ritual o una ocurrencia."
+    },
+    "not_a_session": {
+      "message": "{ritual} no es una sesión de entrenamiento."
+    },
+    "no_program": {
+      "message": "{ritual} aún no tiene programa: importa uno primero."
+    },
+    "unknown_exercise": {
+      "message": "Ejercicio desconocido: {exercise}."
+    },
+    "invalid_program": {
+      "message": "Programa no válido: {errors}"
+    },
+    "no_proposal": {
+      "message": "No hay progresión propuesta para {exercise}."
+    },
+    "invalid_load": {
+      "message": "Carga no válida para {exercise}."
     }
   },
   "services": {
@@ -258,6 +279,92 @@
         "minutes": {
           "name": "Minutos",
           "description": "Duración del aplazamiento."
+        }
+      }
+    },
+    "import_program": {
+      "name": "Importar un programa",
+      "description": "Importa o sustituye el programa de un ritual de sesión (JSON).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual de sesión (su dispositivo)."
+        },
+        "program": {
+          "name": "Programa",
+          "description": "Programa en JSON (objeto o texto)."
+        }
+      }
+    },
+    "log_session": {
+      "name": "Registrar una sesión",
+      "description": "Registra una sesión y marca la ocurrencia como hecha (parcial si faltan series).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual de sesión (su dispositivo)."
+        },
+        "exercises": {
+          "name": "Ejercicios",
+          "description": "Elementos con exercise, reps (un número por serie) y load opcional."
+        },
+        "occurrence_id": {
+          "name": "Ocurrencia",
+          "description": "Ocurrencia que completar (por defecto: la actual)."
+        }
+      }
+    },
+    "accept_progression": {
+      "name": "Responder a una progresión",
+      "description": "Acepta o rechaza el siguiente escalón de carga propuesto para un ejercicio.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual de sesión (su dispositivo)."
+        },
+        "exercise": {
+          "name": "Ejercicio",
+          "description": "Identificador del ejercicio en el programa."
+        },
+        "accept": {
+          "name": "Aceptar",
+          "description": "Desactivado para rechazar: se volverá a proponer más tarde."
+        }
+      }
+    },
+    "set_load": {
+      "name": "Fijar una carga",
+      "description": "Fija a mano la carga actual de un ejercicio.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual de sesión (su dispositivo)."
+        },
+        "exercise": {
+          "name": "Ejercicio",
+          "description": "Identificador del ejercicio en el programa."
+        },
+        "load": {
+          "name": "Carga",
+          "description": "Peso, nombre del nivel o segundos."
+        },
+        "since": {
+          "name": "Desde",
+          "description": "Fecha en que se alcanzó la carga (por defecto: hoy)."
+        }
+      }
+    },
+    "export": {
+      "name": "Exportar",
+      "description": "Exporta los programas, el historial de sesiones y las ocurrencias de una persona.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Persona",
+          "description": "Persona que exportar."
+        },
+        "format": {
+          "name": "Formato",
+          "description": "JSON (todo) o CSV (una fila por sesión y por ocurrencia)."
         }
       }
     }

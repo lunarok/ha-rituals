@@ -1,7 +1,8 @@
 # Rituals: panduan pengguna
 
-> **Status:** versi 0.1 (beta). Program latihan, panel samping, dan kartu
-> dasbor hadir di versi berikutnya. Panduan ini diperbarui di setiap rilis.
+> **Status:** versi 0.1 (beta). Panel samping dan kartu dasbor hadir di
+> versi berikutnya; sementara itu, sesi dicatat lewat layanan. Panduan ini
+> diperbarui di setiap rilis.
 
 ## Apa yang dilakukan integrasi ini
 
@@ -96,6 +97,47 @@ Pengingat yang jatuh pada **jam tenang** ditunda hingga akhir jam tenang,
 digabung dalam satu notifikasi. *Sembunyikan detail di layar kunci* membuat
 notifikasi menjadi privat di Android: isinya tampil setelah ponsel dibuka.
 
+## Sesi latihan
+
+### Program
+
+Ritual berjenis *sesi latihan* mengikuti sebuah **program**: dokumen JSON
+berisi blok (tunggal, superset, sirkuit) latihan. Setiap latihan memiliki
+jumlah set, rentang repetisi, dan beban. Impor dengan `rituals.import_program`
+(target: perangkat ritual); impor ulang akan menggantinya dan menyimpan
+riwayat latihan yang masih ada.
+
+```json
+{"name": "Full body A", "rest_seconds": 90, "blocks": [
+  {"id": "A", "type": "superset", "exercises": [
+    {"id": "squat", "name": "Squat", "sets": 4, "reps": {"min": 8, "max": 15},
+     "load": {"type": "weight", "unit": "kg", "step": 2.5, "start": 20}}]}]}
+```
+
+| Jenis beban | Pengaturan | Kenaikan |
+|---|---|---|
+| `weight` | satuan (kg atau lb), langkah, awal | + langkah |
+| `level` | daftar tingkat berurutan, awal | tingkat berikutnya |
+| `bodyweight` | tidak ada | hanya repetisi |
+| `time` | langkah dalam detik, awal | + langkah (repetisi berupa detik) |
+
+### Mencatat sesi
+
+`rituals.log_session` mencatat repetisi setiap set (dan beban, jika berubah)
+lalu menandai sesi selesai; sesi menjadi *sebagian* jika ada set yang kurang.
+Setiap latihan memiliki sensor: beban saat ini, sejak kapan, sesi terakhir,
+dan apakah kenaikan diusulkan.
+
+### Progresi ganda
+
+Setiap latihan memiliki rentang repetisi [min, max]. Saat **semua set**
+mencapai max selama `sessions_at_top` sesi berturut-turut (bawaan 2), Rituals
+**mengusulkan** langkah berikutnya (beban + langkah atau tingkat berikutnya)
+dan memulai lagi dari min. Usulan tidak pernah diterapkan sendiri: jawab
+dengan `rituals.accept_progression`. Usulan yang ditolak akan muncul lagi
+setelah jumlah sesi yang sama. `rituals.set_load` mengatur beban secara
+manual. Riwayat tidak pernah dihapus.
+
 ## Entitas
 
 | Entitas | Isi |
@@ -105,6 +147,7 @@ notifikasi menjadi privat di Android: isinya tampil setelah ponsel dibuka.
 | `sensor.rituals_<orang>_today` | persentase penyelesaian hari ini, dengan daftar yang belum dan sudah selesai |
 | `sensor.rituals_<orang>_week` | persentase penyelesaian minggu ini, dengan kuota mingguan |
 | per ritual | jatuh tempo berikutnya, rentetan, sakelar *Aktif* untuk menjedanya |
+| per latihan | beban saat ini, sejak kapan, kenaikan yang diusulkan |
 
 ## Layanan
 
@@ -113,6 +156,11 @@ notifikasi menjadi privat di Android: isinya tampil setelah ponsel dibuka.
 | `rituals.complete` | menandai selesai |
 | `rituals.skip` | melewati |
 | `rituals.snooze` | menunda pengingat (menit) |
+| `rituals.import_program` | mengimpor program latihan |
+| `rituals.log_session` | mencatat sesi |
+| `rituals.accept_progression` | menerima atau menolak langkah yang diusulkan |
+| `rituals.set_load` | mengatur beban secara manual |
+| `rituals.export` | mengekspor riwayat (JSON atau CSV) |
 
 Setiap layanan menargetkan sebuah kejadian (`occurrence_id`, uid item
 daftar tugas), sebuah ritual (perangkatnya: kejadian saat ini), atau

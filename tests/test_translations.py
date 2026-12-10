@@ -90,3 +90,11 @@ def test_notification_texts(language: str) -> None:
     for key, value in texts.items():
         assert value.strip(), f"{language}: {key} is empty"
         assert set(PLACEHOLDER.findall(value)) == set(PLACEHOLDER.findall(reference[key]))
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_braces_are_only_placeholders(language: str) -> None:
+    """A stray brace breaks the frontend's message formatting."""
+    for key, value in flatten(load(language)).items():
+        rest = PLACEHOLDER.sub("", value)
+        assert "{" not in rest and "}" not in rest, f"{language}: stray brace in {key}"

@@ -172,6 +172,9 @@
       },
       "streak": {
         "name": "Streak"
+      },
+      "exercise": {
+        "name": "{exercise}"
       }
     },
     "switch": {
@@ -200,6 +203,24 @@
     },
     "no_target": {
       "message": "Specify a person, a ritual or an occurrence."
+    },
+    "not_a_session": {
+      "message": "{ritual} is not a workout session."
+    },
+    "no_program": {
+      "message": "{ritual} has no program yet: import one first."
+    },
+    "unknown_exercise": {
+      "message": "Unknown exercise: {exercise}."
+    },
+    "invalid_program": {
+      "message": "Invalid program: {errors}"
+    },
+    "no_proposal": {
+      "message": "No progression is proposed for {exercise}."
+    },
+    "invalid_load": {
+      "message": "Invalid load for {exercise}."
     }
   },
   "services": {
@@ -258,6 +279,92 @@
         "minutes": {
           "name": "Minutes",
           "description": "Snooze duration."
+        }
+      }
+    },
+    "import_program": {
+      "name": "Import a program",
+      "description": "Import or replace the workout program of a session ritual (JSON).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Session ritual (its device)."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Program as JSON (object or text)."
+        }
+      }
+    },
+    "log_session": {
+      "name": "Log a session",
+      "description": "Record a workout session and mark the occurrence done (partial if sets are missing).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Session ritual (its device)."
+        },
+        "exercises": {
+          "name": "Exercises",
+          "description": "Items with exercise, reps (one number per set) and optional load."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Occurrence to complete (default: the current one)."
+        }
+      }
+    },
+    "accept_progression": {
+      "name": "Answer a progression",
+      "description": "Accept or refuse the next load step proposed for an exercise.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Session ritual (its device)."
+        },
+        "exercise": {
+          "name": "Exercise",
+          "description": "Exercise id in the program."
+        },
+        "accept": {
+          "name": "Accept",
+          "description": "Off to refuse: it is proposed again later."
+        }
+      }
+    },
+    "set_load": {
+      "name": "Set a load",
+      "description": "Set the current load of an exercise by hand.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Session ritual (its device)."
+        },
+        "exercise": {
+          "name": "Exercise",
+          "description": "Exercise id in the program."
+        },
+        "load": {
+          "name": "Load",
+          "description": "Weight, level name or seconds."
+        },
+        "since": {
+          "name": "Since",
+          "description": "Date the load was reached (default: today)."
+        }
+      }
+    },
+    "export": {
+      "name": "Export",
+      "description": "Export programs, session history and occurrences of a person.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "Person to export."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON (everything) or CSV (one row per session and occurrence)."
         }
       }
     }

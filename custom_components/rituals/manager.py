@@ -39,6 +39,7 @@ from .const import (
     STORAGE_VERSION,
     SUBENTRY_RITUAL,
 )
+from .engine import program as prog
 from .engine import schedule
 from .engine.model import (
     WEEKDAYS,
@@ -116,6 +117,11 @@ class RitualsManager:
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._data: dict[str, Any] = {"records": {}, "enabled": {}}
+        # Programs and session history: never purged.
+        self._programs_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.programs"
+        )
+        self._programs: dict[str, Any] = {"programs": {}, "exercises": {}}
         self._listeners: list[Callable[[], None]] = []
         self._unsub_timer: CALLBACK_TYPE | None = None
         self.rituals: dict[str, RitualConfig] = {
@@ -130,6 +136,8 @@ class RitualsManager:
         """Load stored data and start the refresh timer."""
         if stored := await self._store.async_load():
             self._data = {"records": {}, "enabled": {}, **stored}
+        if stored := await self._programs_store.async_load():
+            self._programs = {"programs": {}, "exercises": {}, **stored}
         self._purge()
         self._schedule_refresh()
 
@@ -139,6 +147,7 @@ class RitualsManager:
             self._unsub_timer()
             self._unsub_timer = None
         await self._store.async_save(self._data)
+        await self._programs_store.async_save(self._programs)
 
     def _purge(self) -> None:
         keep_days = int(self.entry.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS))
@@ -353,3 +362,157 @@ class RitualsManager:
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
         self._notify_listeners()
         self._schedule_refresh()
+
+    # -- workout sessions ---------------------------------------------------
+
+    def _session_ritual(self, ritual_id: str) -> RitualConfig:
+        cfg = self.rituals.get(ritual_id)
+        if cfg is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="unknown_ritual"
+            )
+        if cfg.kind is not RitualKind.SESSION:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_a_session",
+                translation_placeholders={"ritual": cfg.name},
+            )
+        return cfg
+
+    def program(self, ritual_id: str) -> dict[str, Any] | None:
+        """Program of a session ritual, if imported."""
+        return self._programs["programs"].get(ritual_id)
+
+    def _require_program(self, ritual_id: str) -> dict[str, Any]:
+        cfg = self._session_ritual(ritual_id)
+        if (program := self.program(ritual_id)) is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_program",
+                translation_placeholders={"ritual": cfg.name},
+            )
+        return program
+
+    def _require_exercise(self, ritual_id: str, exercise_id: str) -> dict[str, Any]:
+        exercise = prog.find_exercise(self._require_program(ritual_id), exercise_id)
+        if exercise is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_exercise",
+                translation_placeholders={"exercise": exercise_id},
+            )
+        return exercise
+
+    def exercise_state(self, ritual_id: str, exercise_id: str) -> dict[str, Any]:
+        """State of an exercise (created on first use)."""
+        exercise = self._require_exercise(ritual_id, exercise_id)
+        states = self._programs["exercises"].setdefault(ritual_id, {})
+        if exercise_id not in states:
+            states[exercise_id] = prog.initial_state(exercise, dt_util.now().date())
+        return states[exercise_id]
+
+    def _save_programs(self) -> None:
+        self._programs_store.async_delay_save(lambda: self._programs, SAVE_DELAY)
+        self._notify_listeners()
+
+    @callback
+    def async_import_program(self, ritual_id: str, data: Any) -> dict[str, Any]:
+        """Validate and store a program; keep the state of known exercises."""
+        self._session_ritual(ritual_id)
+        try:
+            program = prog.validate_program(data)
+        except prog.ProgramError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_program",
+                translation_placeholders={"errors": "; ".join(err.errors)},
+            ) from err
+        self._programs["programs"][ritual_id] = program
+        for exercise in prog.exercises(program):
+            self.exercise_state(ritual_id, exercise["id"])
+        self._save_programs()
+        return program
+
+    @callback
+    def async_log_session(
+        self,
+        ritual_id: str,
+        logged: list[dict[str, Any]],
+        occurrence_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Record a session, complete its occurrence, return new proposals."""
+        program = self._require_program(ritual_id)
+        today = dt_util.now().date()
+        proposals: list[dict[str, Any]] = []
+        by_id: dict[str, list[int]] = {}
+        for item in logged:
+            exercise = self._require_exercise(ritual_id, item["exercise"])
+            state = self.exercise_state(ritual_id, exercise["id"])
+            reps = [int(r) for r in item["reps"]]
+            by_id[exercise["id"]] = reps
+            if new := prog.record_session(exercise, state, today, reps, item.get("load")):
+                proposals.append({"exercise": exercise["id"], "name": exercise["name"], **new})
+        occ = (
+            self.find(occurrence_id)
+            if occurrence_id
+            else self.current_for_ritual(ritual_id)
+        )
+        if occ is not None and occ.is_open:
+            self.records[occ.id] = schedule.complete(
+                occ, dt_util.now(), partial=prog.is_partial(program, by_id),
+                detail={"exercises": by_id},
+            )
+            self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+            self._schedule_refresh()
+        self._save_programs()
+        return proposals
+
+    @callback
+    def async_decide(self, ritual_id: str, exercise_id: str, accept: bool) -> dict | None:
+        """Accept or refuse the pending proposal of an exercise."""
+        state = self.exercise_state(ritual_id, exercise_id)
+        decided = prog.decide(state, dt_util.now().date(), accept)
+        if decided is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_proposal",
+                translation_placeholders={"exercise": exercise_id},
+            )
+        self._save_programs()
+        return decided
+
+    @callback
+    def async_set_load(self, ritual_id: str, exercise_id: str, load: Any,
+                       since: date | None = None) -> None:
+        """Set the current load of an exercise by hand."""
+        exercise = self._require_exercise(ritual_id, exercise_id)
+        spec = exercise["load"]
+        if spec["type"] == "level" and load not in spec["levels"]:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_load",
+                translation_placeholders={"exercise": exercise_id},
+            )
+        if spec["type"] in ("weight", "time"):
+            try:
+                load = float(load) if spec["type"] == "weight" else int(load)
+            except (TypeError, ValueError) as err:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_load",
+                    translation_placeholders={"exercise": exercise_id},
+                ) from err
+        prog.set_load(self.exercise_state(ritual_id, exercise_id),
+                      dt_util.now().date(), load, since)
+        self._save_programs()
+
+    def export(self) -> dict[str, Any]:
+        """Programs, exercise histories and occurrence records."""
+        names = {rid: cfg.name for rid, cfg in self.rituals.items()}
+        return {
+            "person": self.person_entity_id,
+            "rituals": names,
+            "programs": self._programs["programs"],
+            "exercises": self._programs["exercises"],
+            "occurrences": self.records,
+        }

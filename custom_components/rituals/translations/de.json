@@ -172,6 +172,9 @@
       },
       "streak": {
         "name": "Serie"
+      },
+      "exercise": {
+        "name": "{exercise}"
       }
     },
     "switch": {
@@ -200,6 +203,24 @@
     },
     "no_target": {
       "message": "Geben Sie eine Person, ein Ritual oder ein Vorkommen an."
+    },
+    "not_a_session": {
+      "message": "{ritual} ist keine Trainingseinheit."
+    },
+    "no_program": {
+      "message": "{ritual} hat noch kein Programm: importieren Sie zuerst eines."
+    },
+    "unknown_exercise": {
+      "message": "Unbekannte Übung: {exercise}."
+    },
+    "invalid_program": {
+      "message": "Ungültiges Programm: {errors}"
+    },
+    "no_proposal": {
+      "message": "Für {exercise} ist keine Steigerung vorgeschlagen."
+    },
+    "invalid_load": {
+      "message": "Ungültige Last für {exercise}."
     }
   },
   "services": {
@@ -258,6 +279,92 @@
         "minutes": {
           "name": "Minuten",
           "description": "Dauer des Aufschubs."
+        }
+      }
+    },
+    "import_program": {
+      "name": "Programm importieren",
+      "description": "Importiert oder ersetzt das Trainingsprogramm eines Trainingsrituals (JSON).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Trainingsritual (sein Gerät)."
+        },
+        "program": {
+          "name": "Programm",
+          "description": "Programm als JSON (Objekt oder Text)."
+        }
+      }
+    },
+    "log_session": {
+      "name": "Einheit erfassen",
+      "description": "Erfasst eine Trainingseinheit und markiert das Vorkommen als erledigt (teilweise, wenn Sätze fehlen).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Trainingsritual (sein Gerät)."
+        },
+        "exercises": {
+          "name": "Übungen",
+          "description": "Einträge mit exercise, reps (eine Zahl pro Satz) und optional load."
+        },
+        "occurrence_id": {
+          "name": "Vorkommen",
+          "description": "Zu erledigendes Vorkommen (standardmäßig das aktuelle)."
+        }
+      }
+    },
+    "accept_progression": {
+      "name": "Steigerung beantworten",
+      "description": "Nimmt die vorgeschlagene nächste Laststufe einer Übung an oder lehnt sie ab.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Trainingsritual (sein Gerät)."
+        },
+        "exercise": {
+          "name": "Übung",
+          "description": "Kennung der Übung im Programm."
+        },
+        "accept": {
+          "name": "Annehmen",
+          "description": "Aus zum Ablehnen: sie wird später erneut vorgeschlagen."
+        }
+      }
+    },
+    "set_load": {
+      "name": "Last festlegen",
+      "description": "Legt die aktuelle Last einer Übung von Hand fest.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Trainingsritual (sein Gerät)."
+        },
+        "exercise": {
+          "name": "Übung",
+          "description": "Kennung der Übung im Programm."
+        },
+        "load": {
+          "name": "Last",
+          "description": "Gewicht, Name der Stufe oder Sekunden."
+        },
+        "since": {
+          "name": "Seit",
+          "description": "Datum, an dem die Last erreicht wurde (standardmäßig heute)."
+        }
+      }
+    },
+    "export": {
+      "name": "Exportieren",
+      "description": "Exportiert Programme, Trainingsverlauf und Vorkommen einer Person.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "Zu exportierende Person."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON (alles) oder CSV (eine Zeile pro Einheit und Vorkommen)."
         }
       }
     }

@@ -1,8 +1,8 @@
 # Rituals : guide d'utilisation
 
-> **État :** version 0.1 (bêta). Les programmes de séance, le panneau
-> latéral et la carte de tableau de bord arrivent dans les versions
-> suivantes. Ce guide est mis à jour à chaque version.
+> **État :** version 0.1 (bêta). Le panneau latéral et la carte de tableau
+> de bord arrivent dans les versions suivantes ; d'ici là, les séances
+> s'enregistrent par les services. Ce guide est mis à jour à chaque version.
 
 ## Ce que fait l'intégration
 
@@ -99,6 +99,47 @@ leur fin, regroupés dans une seule notification. *Masquer le détail sur
 l'écran verrouillé* rend la notification privée sur Android : le contenu
 s'affiche une fois le téléphone déverrouillé.
 
+## Séances
+
+### Programme
+
+Un rituel de type *séance* suit un **programme** : un document JSON avec des
+blocs (simple, superset, circuit) d'exercices. Chaque exercice a un nombre de
+séries, une plage de répétitions et une charge. Importez-le avec
+`rituals.import_program` (cible : l'appareil du rituel) ; un nouvel import le
+remplace et garde l'historique des exercices toujours présents.
+
+```json
+{"name": "Full body A", "rest_seconds": 90, "blocks": [
+  {"id": "A", "type": "superset", "exercises": [
+    {"id": "squat", "name": "Squat", "sets": 4, "reps": {"min": 8, "max": 15},
+     "load": {"type": "weight", "unit": "kg", "step": 2.5, "start": 20}}]}]}
+```
+
+| Type de charge | Réglages | Progression |
+|---|---|---|
+| `weight` | unité (kg ou lb), cran, départ | + cran |
+| `level` | liste ordonnée de niveaux, départ | niveau suivant |
+| `bodyweight` | aucun | répétitions seulement |
+| `time` | cran en secondes, départ | + cran (les répétitions sont des secondes) |
+
+### Enregistrer une séance
+
+`rituals.log_session` enregistre les répétitions de chaque série (et la
+charge, si elle a changé) et marque la séance faite ; elle est *partielle*
+s'il manque des séries. Chaque exercice a un capteur : charge actuelle,
+depuis quand, dernière séance et progression proposée ou non.
+
+### Double progression
+
+Chaque exercice a une plage de répétitions [min, max]. Quand **toutes les
+séries** atteignent max pendant `sessions_at_top` séances de suite (2 par
+défaut), Rituals **propose** le cran suivant (charge + cran ou niveau
+suivant) et de repartir de min. Ce n'est jamais appliqué tout seul :
+répondez avec `rituals.accept_progression`. Une proposition refusée revient
+après le même nombre de séances. `rituals.set_load` fixe une charge à la
+main. L'historique n'est jamais purgé.
+
 ## Entités
 
 | Entité | Contenu |
@@ -108,6 +149,7 @@ s'affiche une fois le téléphone déverrouillé.
 | `sensor.rituals_<personne>_today` | taux de réalisation du jour, avec les listes à faire et faites |
 | `sensor.rituals_<personne>_week` | taux de réalisation de la semaine, avec les quotas hebdomadaires |
 | par rituel | prochaine échéance, série, interrupteur *Actif* pour le mettre en pause |
+| par exercice | charge actuelle, depuis quand, progression proposée |
 
 ## Services
 
@@ -116,6 +158,11 @@ s'affiche une fois le téléphone déverrouillé.
 | `rituals.complete` | marque comme fait |
 | `rituals.skip` | saute |
 | `rituals.snooze` | reporte le rappel (minutes) |
+| `rituals.import_program` | importe un programme de séance |
+| `rituals.log_session` | enregistre une séance |
+| `rituals.accept_progression` | accepte ou refuse un cran proposé |
+| `rituals.set_load` | fixe une charge à la main |
+| `rituals.export` | exporte l'historique (JSON ou CSV) |
 
 Chaque service cible une occurrence (`occurrence_id`, l'uid de l'élément de
 liste), un rituel (son appareil : l'occurrence en cours) ou une personne

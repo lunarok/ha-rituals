@@ -172,6 +172,9 @@
       },
       "streak": {
         "name": "Beruntun"
+      },
+      "exercise": {
+        "name": "{exercise}"
       }
     },
     "switch": {
@@ -200,6 +203,24 @@
     },
     "no_target": {
       "message": "Tentukan orang, ritual, atau kejadian."
+    },
+    "not_a_session": {
+      "message": "{ritual} bukan sesi latihan."
+    },
+    "no_program": {
+      "message": "{ritual} belum memiliki program: impor dulu."
+    },
+    "unknown_exercise": {
+      "message": "Latihan tidak dikenal: {exercise}."
+    },
+    "invalid_program": {
+      "message": "Program tidak valid: {errors}"
+    },
+    "no_proposal": {
+      "message": "Tidak ada kenaikan yang diusulkan untuk {exercise}."
+    },
+    "invalid_load": {
+      "message": "Beban tidak valid untuk {exercise}."
     }
   },
   "services": {
@@ -258,6 +279,92 @@
         "minutes": {
           "name": "Menit",
           "description": "Lama penundaan."
+        }
+      }
+    },
+    "import_program": {
+      "name": "Impor program",
+      "description": "Impor atau ganti program latihan dari ritual sesi (JSON).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual sesi (perangkatnya)."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Program dalam JSON (objek atau teks)."
+        }
+      }
+    },
+    "log_session": {
+      "name": "Catat sesi",
+      "description": "Catat sesi latihan dan tandai kejadian selesai (sebagian jika ada set yang kurang).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual sesi (perangkatnya)."
+        },
+        "exercises": {
+          "name": "Latihan",
+          "description": "Item berisi exercise, reps (satu angka per set), dan load opsional."
+        },
+        "occurrence_id": {
+          "name": "Kejadian",
+          "description": "Kejadian yang diselesaikan (bawaan: yang sedang berjalan)."
+        }
+      }
+    },
+    "accept_progression": {
+      "name": "Tanggapi kenaikan",
+      "description": "Terima atau tolak tingkat beban berikutnya yang diusulkan untuk sebuah latihan.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual sesi (perangkatnya)."
+        },
+        "exercise": {
+          "name": "Latihan",
+          "description": "ID latihan dalam program."
+        },
+        "accept": {
+          "name": "Terima",
+          "description": "Matikan untuk menolak: akan diusulkan lagi nanti."
+        }
+      }
+    },
+    "set_load": {
+      "name": "Atur beban",
+      "description": "Atur beban saat ini dari sebuah latihan secara manual.",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual sesi (perangkatnya)."
+        },
+        "exercise": {
+          "name": "Latihan",
+          "description": "ID latihan dalam program."
+        },
+        "load": {
+          "name": "Beban",
+          "description": "Berat, nama tingkat, atau detik."
+        },
+        "since": {
+          "name": "Sejak",
+          "description": "Tanggal beban tercapai (bawaan: hari ini)."
+        }
+      }
+    },
+    "export": {
+      "name": "Ekspor",
+      "description": "Ekspor program, riwayat sesi, dan kejadian seseorang.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Orang",
+          "description": "Orang yang diekspor."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON (semua) atau CSV (satu baris per sesi dan kejadian)."
         }
       }
     }

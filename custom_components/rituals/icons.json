@@ -1,23 +1,65 @@
 {
   "entity": {
-    "calendar": { "calendar": { "default": "mdi:calendar-heart" } },
+    "calendar": {
+      "calendar": {
+        "default": "mdi:calendar-heart"
+      }
+    },
     "sensor": {
-      "today": { "default": "mdi:sun-clock" },
-      "week": { "default": "mdi:calendar-week" },
-      "next_due": { "default": "mdi:bell-ring-outline" },
-      "streak": { "default": "mdi:fire" }
+      "today": {
+        "default": "mdi:sun-clock"
+      },
+      "week": {
+        "default": "mdi:calendar-week"
+      },
+      "next_due": {
+        "default": "mdi:bell-ring-outline"
+      },
+      "streak": {
+        "default": "mdi:fire"
+      },
+      "exercise": {
+        "default": "mdi:dumbbell"
+      }
     },
     "switch": {
       "enabled": {
         "default": "mdi:play-circle-outline",
-        "state": { "off": "mdi:pause-circle-outline" }
+        "state": {
+          "off": "mdi:pause-circle-outline"
+        }
       }
     },
-    "todo": { "today": { "default": "mdi:format-list-checks" } }
+    "todo": {
+      "today": {
+        "default": "mdi:format-list-checks"
+      }
+    }
   },
   "services": {
-    "complete": { "service": "mdi:check-circle-outline" },
-    "skip": { "service": "mdi:debug-step-over" },
-    "snooze": { "service": "mdi:alarm-snooze" }
+    "complete": {
+      "service": "mdi:check-circle-outline"
+    },
+    "skip": {
+      "service": "mdi:debug-step-over"
+    },
+    "snooze": {
+      "service": "mdi:alarm-snooze"
+    },
+    "import_program": {
+      "service": "mdi:file-import-outline"
+    },
+    "log_session": {
+      "service": "mdi:weight-lifter"
+    },
+    "accept_progression": {
+      "service": "mdi:trending-up"
+    },
+    "set_load": {
+      "service": "mdi:weight"
+    },
+    "export": {
+      "service": "mdi:file-export-outline"
+    }
   }
 }

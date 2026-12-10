@@ -1,8 +1,8 @@
 # Rituals: guía de uso
 
-> **Estado:** versión 0.1 (beta). Los programas de entrenamiento, el panel
-> lateral y la tarjeta del panel de control llegarán en versiones
-> posteriores. Esta guía se actualiza con cada versión.
+> **Estado:** versión 0.1 (beta). El panel lateral y la tarjeta del panel
+> de control llegarán en versiones posteriores; mientras tanto, las sesiones
+> se registran con servicios. Esta guía se actualiza con cada versión.
 
 ## Qué hace la integración
 
@@ -100,6 +100,48 @@ final, agrupados en una notificación. *Ocultar el detalle en la pantalla de
 bloqueo* hace que la notificación sea privada en Android: el contenido se
 muestra al desbloquear el teléfono.
 
+## Sesiones de entrenamiento
+
+### Programa
+
+Un ritual de tipo *sesión de entrenamiento* sigue un **programa**: un
+documento JSON con bloques (simple, superserie, circuito) de ejercicios. Cada
+ejercicio tiene un número de series, un rango de repeticiones y una carga.
+Impórtalo con `rituals.import_program` (destino: el dispositivo del ritual);
+importarlo de nuevo lo sustituye y conserva el historial de los ejercicios
+que siguen presentes.
+
+```json
+{"name": "Full body A", "rest_seconds": 90, "blocks": [
+  {"id": "A", "type": "superset", "exercises": [
+    {"id": "squat", "name": "Squat", "sets": 4, "reps": {"min": 8, "max": 15},
+     "load": {"type": "weight", "unit": "kg", "step": 2.5, "start": 20}}]}]}
+```
+
+| Tipo de carga | Ajustes | Progresión |
+|---|---|---|
+| `weight` | unidad (kg o lb), escalón, inicio | + escalón |
+| `level` | lista ordenada de niveles, inicio | nivel siguiente |
+| `bodyweight` | ninguno | solo repeticiones |
+| `time` | escalón en segundos, inicio | + escalón (las repeticiones son segundos) |
+
+### Registrar una sesión
+
+`rituals.log_session` registra las repeticiones de cada serie (y la carga, si
+cambió) y marca la sesión como hecha; es *parcial* si faltan series. Cada
+ejercicio tiene un sensor: carga actual, desde cuándo, última sesión y si hay
+una progresión propuesta.
+
+### Doble progresión
+
+Cada ejercicio tiene un rango de repeticiones [min, max]. Cuando **todas las
+series** alcanzan max durante `sessions_at_top` sesiones seguidas (2 por
+defecto), Rituals **propone** el siguiente escalón (carga + escalón o nivel
+siguiente) y volver a empezar desde min. Nunca se aplica solo: responde con
+`rituals.accept_progression`. Una propuesta rechazada vuelve tras el mismo
+número de sesiones. `rituals.set_load` fija una carga a mano. El historial
+nunca se borra.
+
 ## Entidades
 
 | Entidad | Contenido |
@@ -109,6 +151,7 @@ muestra al desbloquear el teléfono.
 | `sensor.rituals_<persona>_today` | tasa de realización del día, con las listas de pendientes y hechos |
 | `sensor.rituals_<persona>_week` | tasa de realización de la semana, con las cuotas semanales |
 | por ritual | próximo vencimiento, racha, interruptor *Activo* para pausarlo |
+| por ejercicio | carga actual, desde cuándo, progresión propuesta |
 
 ## Servicios
 
@@ -117,6 +160,11 @@ muestra al desbloquear el teléfono.
 | `rituals.complete` | marca como hecho |
 | `rituals.skip` | omite |
 | `rituals.snooze` | pospone el recordatorio (minutos) |
+| `rituals.import_program` | importa un programa de entrenamiento |
+| `rituals.log_session` | registra una sesión |
+| `rituals.accept_progression` | acepta o rechaza un escalón propuesto |
+| `rituals.set_load` | fija una carga a mano |
+| `rituals.export` | exporta el historial (JSON o CSV) |
 
 Cada servicio apunta a una ocurrencia (`occurrence_id`, el uid del elemento
 de la lista), a un ritual (su dispositivo: la ocurrencia actual) o a una
