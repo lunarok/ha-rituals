@@ -44,6 +44,12 @@ CONF_DOSE: Final = "dose"
 CONF_INSTRUCTIONS: Final = "instructions"
 CONF_DURATION: Final = "duration"
 CONF_LINK: Final = "link"
+CONF_CREATED_AT: Final = "created_at"  # set at creation, not editable
+CONF_ESCALATE: Final = "escalate"
+CONF_ANCHOR_ENTITY: Final = "anchor_entity"
+CONF_ANCHOR_ATTRIBUTE: Final = "anchor_attribute"
+CONF_ANCHOR_OFFSET: Final = "anchor_offset"
+CONF_ANCHOR_FALLBACK: Final = "anchor_fallback"
 
 PROFILES: Final = ("none", "simple", "insistent", "night")
 DEFAULT_PROFILE: Final = "simple"

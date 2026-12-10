@@ -38,12 +38,12 @@ async def entry(hass: HomeAssistant, freezer: FrozenDateTimeFactory,
         subentries_data=[
             ConfigSubentryData(
                 subentry_type="ritual", title="Vitamin D", unique_id=None,
-                data={"name": "Vitamin D", "kind": "intake", "rhythm": "daily",
+                data={"created_at": "2026-01-01T00:00:00+01:00", "name": "Vitamin D", "kind": "intake", "rhythm": "daily",
                       "times": ["08:00"], "profile": "simple", "dose": "1 drop"},
             ),
             ConfigSubentryData(
                 subentry_type="ritual", title="Gym", unique_id=None,
-                data={"name": "Gym", "kind": "session", "rhythm": "weekly_quota",
+                data={"created_at": "2026-01-01T00:00:00+01:00", "name": "Gym", "kind": "session", "rhythm": "weekly_quota",
                       "target": 2, "profile": "none"},
             ),
         ],

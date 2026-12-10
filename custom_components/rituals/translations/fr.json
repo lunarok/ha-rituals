@@ -59,7 +59,7 @@
             "track": "Suivre la réalisation"
           },
           "data_description": {
-            "profile": "Aucun : compté sans notification. Nuit : listé sans son.",
+            "profile": "Aucun : sans notification. Non suivi + Aucun : simple repère dans le calendrier et le panneau. Nuit : listé sans son.",
             "track": "Désactivé : simple rappel, rien à cocher et non compté. Activé : une occurrence sautée compte comme ratée."
           }
         },
@@ -69,11 +69,21 @@
             "times": "Heures",
             "weekdays": "Jours",
             "target": "Nombre de fois",
-            "hint_time": "Heure du rappel"
+            "hint_time": "Heure du rappel",
+            "anchor_entity": "Entité d'ancrage",
+            "anchor_attribute": "Attribut de l'ancrage",
+            "anchor_offset": "Décalage par rapport à l'ancrage",
+            "anchor_fallback": "Heure de repli",
+            "escalate": "Insister quand la semaine devient serrée"
           },
           "data_description": {
-            "times": "Une heure par ligne, HH:MM. Facultatif pour N fois par jour (heures de rappel).",
-            "hint_time": "Rappel tant que le quota de la semaine n'est pas atteint, les jours pas encore faits."
+            "times": "Une heure par ligne, HH:MM. Facultatif avec une entité d'ancrage, et pour N fois par jour (heures de rappel).",
+            "hint_time": "Rappel tant que le quota de la semaine n'est pas atteint, les jours pas encore faits.",
+            "anchor_entity": "Entité qui contient un horodatage : capteur horodatage, ou sun.sun avec un attribut comme next_rising. Le rituel a lieu à cette heure-là, plus le décalage.",
+            "anchor_attribute": "Attribut qui contient l'horodatage, par exemple next_rising. Vide : l'état.",
+            "anchor_offset": "En minutes, négatif pour avant.",
+            "anchor_fallback": "Utilisée quand l'entité n'a pas d'horodatage. Vide : pas d'occurrence ce jour-là.",
+            "escalate": "Quand les jours restants après aujourd'hui ne dépassent pas les fois restantes, les rappels passent au profil insistant."
           }
         },
         "details": {
@@ -89,7 +99,7 @@
       "error": {
         "invalid_time": "Saisissez au moins une heure valide (HH:MM).",
         "no_weekday": "Choisissez au moins un jour.",
-        "nothing_to_do": "Sans rappel ni suivi, ce rituel ne ferait rien."
+        "no_time": "Saisissez au moins une heure valide (HH:MM) ou une entité d'ancrage."
       },
       "abort": {
         "reconfigure_successful": "Rituel mis à jour."
@@ -164,17 +174,54 @@
           },
           "missed": {
             "name": "Manqués"
+          },
+          "rituals": {
+            "name": "Rituels"
+          },
+          "sessions": {
+            "name": "Séances"
+          },
+          "period_start": {
+            "name": "Début de période"
+          },
+          "period_end": {
+            "name": "Fin de période"
           }
         }
       },
       "next_due": {
-        "name": "Prochaine"
+        "name": "Prochaine",
+        "state_attributes": {
+          "anchors": {
+            "name": "Ancrages"
+          }
+        }
       },
       "streak": {
         "name": "Série"
       },
       "exercise": {
         "name": "{exercise}"
+      },
+      "last_week": {
+        "name": "Semaine dernière",
+        "state_attributes": {
+          "missed": {
+            "name": "Manqués"
+          },
+          "rituals": {
+            "name": "Rituels"
+          },
+          "sessions": {
+            "name": "Séances"
+          },
+          "period_start": {
+            "name": "Début de période"
+          },
+          "period_end": {
+            "name": "Fin de période"
+          }
+        }
       }
     },
     "switch": {
@@ -306,7 +353,7 @@
         },
         "exercises": {
           "name": "Exercices",
-          "description": "Éléments avec exercise, reps (un nombre par série) et load facultatif."
+          "description": "Éléments avec exercise, reps (un nombre par série, ou [gauche, droite] pour un exercice par côté) et load facultatif."
         },
         "occurrence_id": {
           "name": "Occurrence",

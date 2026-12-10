@@ -16,10 +16,17 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ANCHOR_ATTRIBUTE,
+    CONF_ANCHOR_ENTITY,
+    CONF_ANCHOR_FALLBACK,
+    CONF_ANCHOR_OFFSET,
+    CONF_CREATED_AT,
     CONF_DOSE,
     CONF_DURATION,
+    CONF_ESCALATE,
     CONF_GROUP_WINDOW,
     CONF_HIDE_LOCKSCREEN,
     CONF_HINT_TIME,
@@ -65,6 +72,10 @@ def _select(options: list[str] | tuple[str, ...], key: str, *,
             else selector.SelectSelectorMode.LIST,
         )
     )
+
+
+ANCHOR_KEYS = (CONF_ANCHOR_ENTITY, CONF_ANCHOR_ATTRIBUTE, CONF_ANCHOR_OFFSET,
+               CONF_ANCHOR_FALLBACK)
 
 
 def _valid_times(values: list[str]) -> list[str] | None:
@@ -218,11 +229,9 @@ class RitualSubentryFlow(ConfigSubentryFlow):
         """Name, type, rhythm and reminder profile."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            if not user_input[CONF_TRACK] and user_input[CONF_PROFILE] == "none":
-                errors["base"] = "nothing_to_do"
-            else:
-                self._data.update(user_input)
-                return await self.async_step_schedule()
+            # Not tracked + no reminder is allowed: a plain calendar landmark.
+            self._data.update(user_input)
+            return await self.async_step_schedule()
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME): selector.TextSelector(),
@@ -253,6 +262,11 @@ class RitualSubentryFlow(ConfigSubentryFlow):
         rhythm = RhythmKind(self._data[CONF_RHYTHM])
         errors: dict[str, str] = {}
         if user_input is not None:
+            anchored = bool(user_input.get(CONF_ANCHOR_ENTITY))
+            if anchored and user_input.get(CONF_ANCHOR_FALLBACK):
+                user_input[CONF_ANCHOR_FALLBACK] = user_input[CONF_ANCHOR_FALLBACK][:5]
+            if CONF_ANCHOR_OFFSET in user_input:
+                user_input[CONF_ANCHOR_OFFSET] = int(user_input[CONF_ANCHOR_OFFSET])
             if rhythm is RhythmKind.WEEKLY_QUOTA:
                 user_input[CONF_TARGET] = int(user_input[CONF_TARGET])
                 user_input.setdefault(CONF_TIMES, [])
@@ -265,14 +279,17 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                     user_input[CONF_TIMES] = times
             else:
                 times = _valid_times(user_input.get(CONF_TIMES) or [])
-                if not times:
+                if times is None:
                     errors[CONF_TIMES] = "invalid_time"
+                elif not times and not anchored:
+                    errors["base"] = "no_time"
                 else:
                     user_input[CONF_TIMES] = times
                 if rhythm is RhythmKind.WEEKDAYS and not user_input.get(CONF_WEEKDAYS):
                     errors[CONF_WEEKDAYS] = "no_weekday"
             if not errors:
-                for key in (CONF_TIMES, CONF_WEEKDAYS, CONF_TARGET, CONF_HINT_TIME):
+                for key in (CONF_TIMES, CONF_WEEKDAYS, CONF_TARGET, CONF_HINT_TIME,
+                            CONF_ESCALATE, *ANCHOR_KEYS):
                     self._data.pop(key, None)
                 self._data.update(user_input)
                 return await self.async_step_details()
@@ -286,6 +303,7 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                                               mode=selector.NumberSelectorMode.BOX)
             )
             fields[vol.Required(CONF_HINT_TIME, default="17:00:00")] = selector.TimeSelector()
+            fields[vol.Required(CONF_ESCALATE, default=False)] = selector.BooleanSelector()
         elif rhythm is RhythmKind.DAILY_QUOTA:
             fields[vol.Required(CONF_TARGET, default=3)] = selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=50, step=1,
@@ -295,9 +313,17 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                 selector.TextSelectorConfig(multiple=True)
             )
         else:
-            fields[vol.Required(CONF_TIMES)] = selector.TextSelector(
+            fields[vol.Optional(CONF_TIMES)] = selector.TextSelector(
                 selector.TextSelectorConfig(multiple=True)
             )
+            fields[vol.Optional(CONF_ANCHOR_ENTITY)] = selector.EntitySelector()
+            fields[vol.Optional(CONF_ANCHOR_ATTRIBUTE)] = selector.TextSelector()
+            fields[vol.Optional(CONF_ANCHOR_OFFSET, default=0)] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=-720, max=720, step=1,
+                                              unit_of_measurement="min",
+                                              mode=selector.NumberSelectorMode.BOX)
+            )
+            fields[vol.Optional(CONF_ANCHOR_FALLBACK)] = selector.TimeSelector()
         schema = vol.Schema(fields)
         return self.async_show_form(
             step_id="schedule",
@@ -347,4 +373,6 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                 title=title,
                 data=self._data,
             )
+        # Nothing exists before the creation: no past "to do" nor "missed".
+        self._data[CONF_CREATED_AT] = dt_util.now().isoformat()
         return self.async_create_entry(title=title, data=self._data)

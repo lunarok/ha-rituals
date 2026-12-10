@@ -83,7 +83,8 @@ class Notification:
 
 def _profile(occ: Occurrence, ritual_profiles: Mapping[str, str],
              profiles: Mapping[str, Profile]) -> Profile:
-    key = ritual_profiles.get(occ.ritual_id, "simple")
+    # A weekly quota running out of days escalates to the insistent profile.
+    key = "insistent" if occ.tight else ritual_profiles.get(occ.ritual_id, "simple")
     return profiles.get(key) or DEFAULT_PROFILES["simple"]
 
 

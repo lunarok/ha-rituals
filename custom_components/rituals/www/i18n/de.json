@@ -71,5 +71,12 @@
   "no_sessions": "Kein Trainingsritual. Fügen Sie in den Integrationseinstellungen eines vom Typ Trainingseinheit hinzu.",
   "no_program_short": "Noch kein Programm.",
   "program_help": "Bearbeiten Sie das JSON unten und importieren Sie es erneut, oder laden Sie eine Datei. Der Verlauf bleibt pro Übungs-ID erhalten.",
-  "open_panel": "Rituale öffnen"
+  "open_panel": "Rituale öffnen",
+  "around": "gegen {time}",
+  "landmark": "Orientierungspunkt",
+  "tight": "noch {left} in {days} Tagen",
+  "per_side": "pro Seite",
+  "left": "L",
+  "right": "R",
+  "chained": "Ohne Pause mit der nächsten Übung weitermachen."
 }

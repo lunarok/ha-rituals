@@ -59,7 +59,7 @@
             "track": "Track completion"
           },
           "data_description": {
-            "profile": "None: tracked without notification. Night: listed silently.",
+            "profile": "None: no notification. Not tracked + None: a plain landmark in the calendar and the panel. Night: listed silently.",
             "track": "Off: reminder only, nothing to tick and not counted. On: a skipped occurrence counts as not done."
           }
         },
@@ -69,11 +69,21 @@
             "times": "Times",
             "weekdays": "Days",
             "target": "Number of times",
-            "hint_time": "Reminder time"
+            "hint_time": "Reminder time",
+            "anchor_entity": "Anchor entity",
+            "anchor_attribute": "Anchor attribute",
+            "anchor_offset": "Offset from the anchor",
+            "anchor_fallback": "Fallback time",
+            "escalate": "Insist when the week gets tight"
           },
           "data_description": {
-            "times": "One time per line, HH:MM. Optional for N times a day (reminder times).",
-            "hint_time": "Reminder while the weekly quota is not reached, on days not done yet."
+            "times": "One time per line, HH:MM. Optional with an anchor entity, and for N times a day (reminder times).",
+            "hint_time": "Reminder while the weekly quota is not reached, on days not done yet.",
+            "anchor_entity": "Entity holding a timestamp: a timestamp sensor, or sun.sun with an attribute such as next_rising. The ritual happens at that time of day, plus the offset.",
+            "anchor_attribute": "Attribute holding the timestamp, e.g. next_rising. Empty: the state.",
+            "anchor_offset": "Minutes, negative for before.",
+            "anchor_fallback": "Used when the entity has no timestamp. Empty: no occurrence that day.",
+            "escalate": "When the days left after today are not more than the times left, reminders use the insistent profile."
           }
         },
         "details": {
@@ -89,7 +99,7 @@
       "error": {
         "invalid_time": "Enter at least one valid time (HH:MM).",
         "no_weekday": "Pick at least one day.",
-        "nothing_to_do": "With no reminder and no tracking, this ritual would do nothing."
+        "no_time": "Enter at least one valid time (HH:MM) or an anchor entity."
       },
       "abort": {
         "reconfigure_successful": "Ritual updated."
@@ -164,17 +174,54 @@
           },
           "missed": {
             "name": "Missed"
+          },
+          "rituals": {
+            "name": "Rituals"
+          },
+          "sessions": {
+            "name": "Sessions"
+          },
+          "period_start": {
+            "name": "Period start"
+          },
+          "period_end": {
+            "name": "Period end"
           }
         }
       },
       "next_due": {
-        "name": "Next"
+        "name": "Next",
+        "state_attributes": {
+          "anchors": {
+            "name": "Anchors"
+          }
+        }
       },
       "streak": {
         "name": "Streak"
       },
       "exercise": {
         "name": "{exercise}"
+      },
+      "last_week": {
+        "name": "Last week",
+        "state_attributes": {
+          "missed": {
+            "name": "Missed"
+          },
+          "rituals": {
+            "name": "Rituals"
+          },
+          "sessions": {
+            "name": "Sessions"
+          },
+          "period_start": {
+            "name": "Period start"
+          },
+          "period_end": {
+            "name": "Period end"
+          }
+        }
       }
     },
     "switch": {
@@ -306,7 +353,7 @@
         },
         "exercises": {
           "name": "Exercises",
-          "description": "Items with exercise, reps (one number per set) and optional load."
+          "description": "Items with exercise, reps (one number per set, or [left, right] for a per-side exercise) and optional load."
         },
         "occurrence_id": {
           "name": "Occurrence",

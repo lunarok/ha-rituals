@@ -101,3 +101,22 @@ def test_pure_reminder_shown_once_without_followups():
     assert next_wakeup(day_occs, profiles, DEFAULT_PROFILES, at(8, 5)) is None
     n = build_notification(day_occs, profiles, DEFAULT_PROFILES, at(8, 30), since=at(8, 5))
     assert n.empty
+
+
+def test_tight_week_escalates_to_insistent():
+    friday = date(2026, 3, 6)
+    quota = Ritual("Q", "Q", RitualKind.ACTIVITY,
+                   Rhythm(RhythmKind.WEEKLY_QUOTA, target=3, hint_time=time(17)),
+                   escalate=True)
+    records = {schedule.quota_id("Q", friday): {"count": 1}}
+    occ = schedule.occurrences_for_day([quota], records, friday, at(17, day=friday))[0]
+    assert occ.tight
+    profiles = {"Q": "simple"}
+    assert next_wakeup([occ], profiles, DEFAULT_PROFILES, at(17, day=friday)) == at(
+        17, 15, day=friday)
+    later = build_notification([occ], profiles, DEFAULT_PROFILES, at(17, 16, day=friday))
+    assert names(later) == [("Q", True)]
+    # 2 of 3 on Friday: still some slack, simple profile, no follow-up.
+    records = {schedule.quota_id("Q", friday): {"count": 2}}
+    calm = schedule.occurrences_for_day([quota], records, friday, at(17, day=friday))[0]
+    assert next_wakeup([calm], profiles, DEFAULT_PROFILES, at(17, day=friday)) is None

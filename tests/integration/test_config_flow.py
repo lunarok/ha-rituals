@@ -4,6 +4,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 DOMAIN = "rituals"
 
@@ -39,12 +40,6 @@ async def test_person_and_ritual_flow(hass: HomeAssistant) -> None:
     )
     flow = await hass.config_entries.subentries.async_configure(
         flow["flow_id"],
-        {"name": "Stretching", "kind": "activity", "rhythm": "weekdays", "profile": "none",
-         "track": False},
-    )
-    assert flow["errors"] == {"base": "nothing_to_do"}
-    flow = await hass.config_entries.subentries.async_configure(
-        flow["flow_id"],
         {"name": "Stretching", "kind": "activity", "rhythm": "weekdays", "profile": "insistent",
          "track": True},
     )
@@ -53,6 +48,10 @@ async def test_person_and_ritual_flow(hass: HomeAssistant) -> None:
         flow["flow_id"], {"weekdays": ["mon", "thu"], "times": ["25:00"]}
     )
     assert flow["errors"] == {"times": "invalid_time"}
+    flow = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {"weekdays": ["mon", "thu"]}
+    )
+    assert flow["errors"] == {"base": "no_time"}
     flow = await hass.config_entries.subentries.async_configure(
         flow["flow_id"], {"weekdays": ["mon", "thu"], "times": ["7:30", "18:00"]}
     )
@@ -64,6 +63,7 @@ async def test_person_and_ritual_flow(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     sub = next(iter(entry.subentries.values()))
     assert sub.data["times"] == ["07:30", "18:00"]
+    assert sub.data["created_at"].startswith(str(dt_util.now().date()))
     assert len(hass.states.async_all("switch")) == 1
 
     # Options.
@@ -80,3 +80,40 @@ async def test_person_and_ritual_flow(hass: HomeAssistant) -> None:
          "retention_days": 365},
     )
     assert opts["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_landmark_and_anchor(hass: HomeAssistant) -> None:
+    """Not tracked + no reminder is accepted; times can follow an entity."""
+    assert await async_setup_component(
+        hass, "person", {"person": [{"id": "alex", "name": "Alex"}]}
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"person": "person.alex"}
+    )
+    entry = result["result"]
+    await hass.async_block_till_done()
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "ritual"), context={"source": config_entries.SOURCE_USER}
+    )
+    flow = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"],
+        {"name": "Landmark", "kind": "activity", "rhythm": "daily", "profile": "none",
+         "track": False},
+    )
+    assert flow["step_id"] == "schedule"
+    flow = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"],
+        {"anchor_entity": "sensor.wake_up", "anchor_offset": -10.0,
+         "anchor_fallback": "07:00:00"},
+    )
+    assert flow["step_id"] == "details"
+    flow = await hass.config_entries.subentries.async_configure(flow["flow_id"], {})
+    assert flow["type"] is FlowResultType.CREATE_ENTRY
+    sub = next(iter(entry.subentries.values()))
+    assert sub.data["anchor_entity"] == "sensor.wake_up"
+    assert sub.data["anchor_offset"] == -10
+    assert sub.data["anchor_fallback"] == "07:00"
+    assert sub.data["times"] == []

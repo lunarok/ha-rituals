@@ -59,7 +59,7 @@
             "track": "Erledigung verfolgen"
           },
           "data_description": {
-            "profile": "Keine: gezählt ohne Benachrichtigung. Nacht: ohne Ton aufgeführt.",
+            "profile": "Keine: ohne Benachrichtigung. Nicht verfolgt + Keine: nur ein Orientierungspunkt im Kalender und im Panel. Nacht: ohne Ton aufgeführt.",
             "track": "Aus: nur Erinnerung, nichts abzuhaken und nicht gezählt. Ein: ein übersprungenes Vorkommen zählt als nicht erledigt."
           }
         },
@@ -69,11 +69,21 @@
             "times": "Uhrzeiten",
             "weekdays": "Tage",
             "target": "Anzahl",
-            "hint_time": "Erinnerungszeit"
+            "hint_time": "Erinnerungszeit",
+            "anchor_entity": "Anker-Entität",
+            "anchor_attribute": "Anker-Attribut",
+            "anchor_offset": "Versatz zum Anker",
+            "anchor_fallback": "Ersatzuhrzeit",
+            "escalate": "Nachdrücklich erinnern, wenn die Woche knapp wird"
           },
           "data_description": {
-            "times": "Eine Uhrzeit pro Zeile, HH:MM. Bei N-mal täglich optional (Erinnerungszeiten).",
-            "hint_time": "Erinnerung, solange das Wochenziel nicht erreicht ist, an Tagen ohne Erledigung."
+            "times": "Eine Uhrzeit pro Zeile, HH:MM. Optional mit einer Anker-Entität und bei N-mal täglich (Erinnerungszeiten).",
+            "hint_time": "Erinnerung, solange das Wochenziel nicht erreicht ist, an Tagen ohne Erledigung.",
+            "anchor_entity": "Entität mit einem Zeitstempel: ein Zeitstempel-Sensor oder sun.sun mit einem Attribut wie next_rising. Das Ritual findet zu dieser Tageszeit statt, plus Versatz.",
+            "anchor_attribute": "Attribut mit dem Zeitstempel, z. B. next_rising. Leer: der Zustand.",
+            "anchor_offset": "Minuten, negativ für davor.",
+            "anchor_fallback": "Wird verwendet, wenn die Entität keinen Zeitstempel hat. Leer: an diesem Tag kein Vorkommen.",
+            "escalate": "Wenn die verbleibenden Tage nach heute nicht mehr sind als die verbleibenden Male, nutzen die Erinnerungen das Profil Nachdrücklich."
           }
         },
         "details": {
@@ -89,7 +99,7 @@
       "error": {
         "invalid_time": "Geben Sie mindestens eine gültige Uhrzeit ein (HH:MM).",
         "no_weekday": "Wählen Sie mindestens einen Tag.",
-        "nothing_to_do": "Ohne Erinnerung und ohne Verfolgung würde dieses Ritual nichts tun."
+        "no_time": "Geben Sie mindestens eine gültige Uhrzeit (HH:MM) oder eine Anker-Entität ein."
       },
       "abort": {
         "reconfigure_successful": "Ritual aktualisiert."
@@ -164,17 +174,54 @@
           },
           "missed": {
             "name": "Verpasst"
+          },
+          "rituals": {
+            "name": "Rituale"
+          },
+          "sessions": {
+            "name": "Trainings"
+          },
+          "period_start": {
+            "name": "Beginn des Zeitraums"
+          },
+          "period_end": {
+            "name": "Ende des Zeitraums"
           }
         }
       },
       "next_due": {
-        "name": "Nächste"
+        "name": "Nächste",
+        "state_attributes": {
+          "anchors": {
+            "name": "Anker"
+          }
+        }
       },
       "streak": {
         "name": "Serie"
       },
       "exercise": {
         "name": "{exercise}"
+      },
+      "last_week": {
+        "name": "Letzte Woche",
+        "state_attributes": {
+          "missed": {
+            "name": "Verpasst"
+          },
+          "rituals": {
+            "name": "Rituale"
+          },
+          "sessions": {
+            "name": "Trainings"
+          },
+          "period_start": {
+            "name": "Beginn des Zeitraums"
+          },
+          "period_end": {
+            "name": "Ende des Zeitraums"
+          }
+        }
       }
     },
     "switch": {
@@ -306,7 +353,7 @@
         },
         "exercises": {
           "name": "Übungen",
-          "description": "Einträge mit exercise, reps (eine Zahl pro Satz) und optional load."
+          "description": "Einträge mit exercise, reps (eine Zahl pro Satz oder [links, rechts] bei einer Übung pro Seite) und optional load."
         },
         "occurrence_id": {
           "name": "Vorkommen",

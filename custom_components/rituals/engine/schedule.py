@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Iterator, Mapping
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Any
@@ -38,6 +39,11 @@ def quota_id(ritual_id: str, day: date) -> str:
     return f"{ritual_id}:{year}-W{week:02d}"
 
 
+def anchor_id(ritual_id: str, day: date, index: int) -> str:
+    """Identifier of an anchored occurrence: stable when the anchor moves."""
+    return f"{ritual_id}:{day.isoformat()}:a{index}"
+
+
 def daily_quota_id(ritual_id: str, day: date) -> str:
     """Identifier of a daily quota occurrence."""
     return f"{ritual_id}:{day.isoformat()}"
@@ -51,6 +57,29 @@ def _parse_dt(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
 
+OFF, PARTIAL, ON = "off", "partial", "on"
+
+
+def day_activity(ritual: Ritual, day: date, tz: tzinfo) -> str:
+    """Was the ritual active on ``day``: ``on``, ``off`` or ``partial``.
+
+    ``off`` before the creation day and on days paused from start to end;
+    ``partial`` on the creation day (unless created at midnight) and on days
+    a pause began or ended.
+    """
+    begin = _at(day, time(0), tz)
+    end = _at(day + timedelta(days=1), time(0), tz)
+    if ritual.start is not None and ritual.start >= end:
+        return OFF
+    partial = ritual.start is not None and ritual.start > begin
+    for p_begin, p_end in ritual.pauses:
+        if p_begin <= begin and (p_end is None or p_end >= end):
+            return OFF
+        if p_begin < end and (p_end is None or p_end > begin):
+            partial = True
+    return PARTIAL if partial else ON
+
+
 # ---------------------------------------------------------------------------
 # Planning (no state)
 # ---------------------------------------------------------------------------
@@ -60,36 +89,74 @@ def planned_timed(ritual: Ritual, day: date, tz: tzinfo) -> list[Occurrence]:
     """Timed occurrences of a ritual on one day, before applying records."""
     if not ritual.rhythm.is_scheduled_on(day):
         return []
-    return [
+    slots = [(timed_id(ritual.id, day, at), at) for at in ritual.rhythm.times]
+    slots += [
+        (anchor_id(ritual.id, day, index), at)
+        for index, at in enumerate(ritual.rhythm.anchors)
+        if at is not None
+    ]
+    occs = [
         Occurrence(
-            id=timed_id(ritual.id, day, at),
+            id=occ_id,
             ritual_id=ritual.id,
             day=day,
             due=_at(day, at, tz),
             tracked=ritual.track,
         )
-        for at in sorted(ritual.rhythm.times)
+        for occ_id, at in slots
     ]
+    # Nothing before the creation of the ritual nor while it was paused.
+    occs = [o for o in occs if ritual.active_at(o.due)]
+    occs.sort(key=lambda o: (o.due, o.id))
+    return occs
 
 
-def planned_quota(ritual: Ritual, day: date, tz: tzinfo) -> Occurrence:
-    """Weekly quota occurrence of the week containing ``day``."""
+def active_days_in_week(ritual: Ritual, day: date, tz: tzinfo) -> int:
+    """Days of the week containing ``day`` on which the ritual was active."""
+    monday = week_start(day)
+    return sum(
+        day_activity(ritual, monday + timedelta(days=i), tz) != OFF for i in range(7)
+    )
+
+
+def planned_quota(ritual: Ritual, day: date, tz: tzinfo) -> Occurrence | None:
+    """Weekly quota occurrence of the week containing ``day``.
+
+    A week the ritual was created (or paused) in gets a prorated target:
+    ``ceil(target × active days / 7)``. None if it was not active at all.
+    """
     start = week_start(day)
     hint = ritual.rhythm.hint_time or DEFAULT_HINT_TIME
+    active = active_days_in_week(ritual, day, tz)
+    if not active:
+        return None
+    target = max(1, ritual.rhythm.target)
+    if active < 7:
+        target = max(1, math.ceil(target * active / 7))
     return Occurrence(
         id=quota_id(ritual.id, day),
         ritual_id=ritual.id,
         day=start,
         due=_at(start, hint, tz),
         quota=QuotaPeriod.WEEK,
-        target=max(1, ritual.rhythm.target),
+        target=target,
         tracked=ritual.track,
     )
 
 
-def planned_daily_quota(ritual: Ritual, day: date, tz: tzinfo) -> Occurrence:
-    """Daily quota: N times a day, reminders only at the optional times."""
-    hints = tuple(_at(day, t, tz) for t in sorted(ritual.rhythm.times))
+def planned_daily_quota(ritual: Ritual, day: date, tz: tzinfo) -> Occurrence | None:
+    """Daily quota: N times a day, reminders only at the optional times.
+
+    Counted from the creation day; that day (and a day paused or resumed)
+    is lenient: never missed, and only counted if reached.
+    """
+    activity = day_activity(ritual, day, tz)
+    if activity == OFF:
+        return None
+    hints = tuple(
+        t for t in (_at(day, at, tz) for at in sorted(ritual.rhythm.times))
+        if ritual.active_at(t)
+    )
     return Occurrence(
         id=daily_quota_id(ritual.id, day),
         ritual_id=ritual.id,
@@ -99,13 +166,15 @@ def planned_daily_quota(ritual: Ritual, day: date, tz: tzinfo) -> Occurrence:
         target=max(1, ritual.rhythm.target),
         tracked=ritual.track,
         reminders=hints,
+        lenient=activity == PARTIAL,
     )
 
 
 def planned_for_day(ritual: Ritual, day: date, tz: tzinfo) -> list[Occurrence]:
     """Day-bound occurrences (timed or daily quota), before records."""
     if ritual.rhythm.kind is RhythmKind.DAILY_QUOTA:
-        return [planned_daily_quota(ritual, day, tz)]
+        occ = planned_daily_quota(ritual, day, tz)
+        return [occ] if occ else []
     if ritual.rhythm.kind is RhythmKind.WEEKLY_QUOTA:
         return []
     return planned_timed(ritual, day, tz)
@@ -129,8 +198,8 @@ def apply_record(occ: Occurrence, record: Record | None, now: datetime) -> Occur
             occ.days_skipped = [
                 date.fromisoformat(d) for d in record.get("skipped_days", [])
             ]
-    if not occ.tracked:
-        return occ  # a pure reminder is never "missed"
+    if not occ.tracked or occ.lenient:
+        return occ  # a pure reminder (or a day begun mid-way) is never "missed"
     today = now.date()
     if occ.quota and occ.count >= occ.target:
         occ.state = OccurrenceState.DONE
@@ -154,10 +223,13 @@ def occurrences_for_day(
             continue
         if ritual.rhythm.kind is RhythmKind.WEEKLY_QUOTA:
             occ = planned_quota(ritual, day, tz)
+            if occ is None or day_activity(ritual, day, tz) == OFF:
+                continue
             apply_record(occ, records.get(occ.id), now)
             hint = ritual.rhythm.hint_time or DEFAULT_HINT_TIME
             # Shown on a given day with that day's hint time.
             occ.due = _at(day, hint, tz)
+            occ.tight = ritual.escalate and quota_is_tight(occ, day)
             result.append(occ)
         else:
             for occ in planned_for_day(ritual, day, tz):
@@ -191,7 +263,8 @@ def occurrences_between(
         for ritual in rituals:
             if ritual.rhythm.kind is RhythmKind.WEEKLY_QUOTA:
                 occ = planned_quota(ritual, monday, tz)
-                yield apply_record(occ, records.get(occ.id), now)
+                if occ is not None:
+                    yield apply_record(occ, records.get(occ.id), now)
         monday += timedelta(days=7)
 
 
@@ -209,6 +282,23 @@ def quota_needs_today(occ: Occurrence, today: date) -> bool:
         and today not in occ.days_done
         and today not in occ.days_skipped
     )
+
+
+def days_left_in_week(day: date) -> int:
+    """Days from ``day`` to Sunday, ``day`` included."""
+    return 7 - day.weekday()
+
+
+def quota_is_tight(occ: Occurrence, today: date) -> bool:
+    """No slack left: the days after today are not more than the sessions left.
+
+    1 of 3 on Friday (2 left, Saturday and Sunday after today): tight.
+    2 of 3 on Friday: not tight. Reached: never.
+    """
+    if occ.quota is not QuotaPeriod.WEEK or not occ.is_open:
+        return False
+    left = occ.target - occ.count
+    return left > 0 and days_left_in_week(today) - 1 <= left
 
 
 # ---------------------------------------------------------------------------
@@ -299,6 +389,8 @@ def completion_rate(occs: Iterable[Occurrence], day: date | None = None) -> floa
     for occ in occs:
         if not occ.tracked:
             continue
+        if occ.lenient and not _complete(occ):
+            continue
         if occ.quota is QuotaPeriod.WEEK and day is not None:
             total += 1
             done += day in occ.days_done
@@ -335,8 +427,13 @@ def streak(ritual: Ritual, records: Records, now: datetime) -> int:
     if ritual.rhythm.kind is RhythmKind.WEEKLY_QUOTA:
         monday = week_start(today)
         for _ in range(STREAK_LOOKBACK_DAYS // 7):
-            occ = apply_record(planned_quota(ritual, monday, tz), records.get(
-                quota_id(ritual.id, monday)), now)
+            planned = planned_quota(ritual, monday, tz)
+            if planned is None:
+                if ritual.start is not None and monday < week_start(ritual.start.date()):
+                    break
+                monday -= timedelta(days=7)
+                continue  # paused all week: neutral
+            occ = apply_record(planned, records.get(quota_id(ritual.id, monday)), now)
             if _complete(occ):
                 count += 1
             elif monday != week_start(today):
@@ -345,8 +442,12 @@ def streak(ritual: Ritual, records: Records, now: datetime) -> int:
         return count
     day = today
     for _ in range(STREAK_LOOKBACK_DAYS):
+        if ritual.start is not None and day < ritual.start.date():
+            break
         occs = [apply_record(o, records.get(o.id), now)
                 for o in planned_for_day(ritual, day, tz)]
+        # A day begun mid-way is neutral unless completed.
+        occs = [o for o in occs if not (o.lenient and not _complete(o))]
         if occs:
             if all(_complete(o) for o in occs):
                 count += 1

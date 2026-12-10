@@ -78,7 +78,12 @@ LOG_SESSION_SCHEMA = vol.Schema(
             vol.Schema(
                 {
                     vol.Required(ATTR_EXERCISE): cv.string,
-                    vol.Required("reps"): [vol.All(vol.Coerce(int), vol.Range(0, 10000))],
+                    # One number per set, or [left, right] for a per-side exercise.
+                    vol.Required("reps"): [vol.Any(
+                        vol.All(vol.Coerce(int), vol.Range(0, 10000)),
+                        vol.All([vol.All(vol.Coerce(int), vol.Range(0, 10000))],
+                                vol.Length(min=1, max=2)),
+                    )],
                     vol.Optional(ATTR_LOAD): vol.Any(vol.Coerce(float), cv.string),
                 }
             )

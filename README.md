@@ -26,10 +26,17 @@ Early development (0.1.0 beta). Available now:
 - one **ritual** per subentry: *type* (intake, workout session, activity) ×
   *rhythm* (every day at set times, some weekdays at set times, N times a day
   without fixed time, N times a week with flexible days) × reminder profile,
-  and whether completion is *tracked* (off = pure reminder, nothing to tick);
+  and whether completion is *tracked* (off = pure reminder, nothing to tick;
+  off with the profile *None* = a plain landmark in the calendar). Times can
+  also follow an **anchor entity** holding a timestamp (± minutes); a weekly
+  quota can **escalate** to the insistent profile when the week gets tight;
+- a ritual exists from its creation: nothing earlier is listed or missed,
+  the first week of a weekly quota is prorated, and a paused period is never
+  missed;
 - entities per person: `todo.rituals_<person>` (today's list, tick = done),
   `calendar.rituals_<person>`, `sensor.rituals_<person>_today` and
-  `sensor.rituals_<person>_week` (completion rates);
+  `sensor.rituals_<person>_week` and `sensor.rituals_<person>_last_week`
+  (completion rates, with a per-ritual and per-session report for automations);
 - entities per ritual (one device each): next due time, streak, active/paused
   switch;
 - services `rituals.complete`, `rituals.skip`, `rituals.snooze`,
@@ -37,7 +44,11 @@ Early development (0.1.0 beta). Available now:
   `rituals.accept_progression`, `rituals.set_load`, `rituals.export`;
 - **one grouped notification** per person (see below);
 - **workout sessions**: JSON programs, session logging, double progression
-  proposals, one sensor per exercise, export (see the user guide);
+  proposals, one sensor per exercise, export (see the user guide). Optional
+  exercise fields: `rest_seconds` (also on a block; exercise > block >
+  program, after the last exercise of a superset/circuit round) and
+  `per_side` (reps logged as `[left, right]`, progression on the weaker
+  side); fixed reps (`min` = `max`) are allowed;
 - a **sidebar panel** for every user (Today, Week, Sessions in guided mode,
   History) and a **dashboard card** `custom:rituals-card` (rituals of the
   day), both shipped with the integration: no resource to add.

@@ -51,6 +51,23 @@ Sebuah ritual menggabungkan **jenis** (apa) dan **ritme** (kapan).
 Untuk *N kali sehari* dan *N kali seminggu*, kejadiannya adalah penghitung
 (0…N) untuk hari atau minggu tersebut.
 
+Ritual dimulai saat dibuat: kejadian sebelum saat itu tidak ada, jadi tidak
+ada yang lebih awal di hari itu yang ditampilkan atau terlewat. Ritual
+*N kali seminggu* yang dibuat di tengah minggu mendapat target proporsional
+minggu itu (3 per minggu dibuat hari Kamis: 2). Menjeda ritual dengan sakelar
+*Aktif* bekerja dengan cara yang sama: masa jeda tidak pernah terlewat.
+
+Sebagai ganti waktu tetap (atau tambahan), *Setiap hari* dan *Beberapa hari
+dalam seminggu* dapat mengikuti **entitas jangkar** yang berisi stempel waktu
+(sensor stempel waktu, atau `sun.sun` dengan atribut `next_rising`), dengan
+selisih dalam menit. Waktunya mengikuti jam entitas; waktu cadangan dipakai
+bila entitas tidak punya.
+
+*N kali seminggu* dapat **mendesak saat minggu mulai sempit**: begitu sisa
+hari setelah hari ini tidak lebih banyak dari sisa kali (1 dari 3 pada hari
+Jumat), pengingat hari itu memakai profil *Mendesak*, dan panel menunjukkan
+berapa yang tersisa.
+
 ## Profil pengingat dan pemantauan
 
 | Profil | Notifikasi | Pengingat ulang |
@@ -68,8 +85,9 @@ Untuk *N kali sehari* dan *N kali seminggu*, kejadiannya adalah penghitung
 - *mati*: hanya pengingat. Muncul sekali di notifikasi dan hilang pada
   pembaruan berikutnya; tidak ada yang dicentang dan tidak pernah dihitung.
 
-Ritual tanpa pengingat dan tanpa pemantauan tidak akan melakukan apa pun:
-formulir menolaknya.
+Dengan pemantauan *mati* dan profil *Tidak ada*, ritual hanyalah sebuah
+**penanda**: tampil di kalender dan, samar, di panel, tetapi tidak pernah
+dinotifikasi, tidak pernah ada di daftar tugas, dan tidak pernah dihitung.
 
 ## Notifikasi
 
@@ -119,6 +137,13 @@ riwayat latihan yang masih ada.
 | `level` | daftar tingkat berurutan, awal | tingkat berikutnya |
 | `bodyweight` | tidak ada | hanya repetisi |
 | `time` | langkah dalam detik, awal | + langkah (repetisi berupa detik) |
+
+Opsional: `rest_seconds` pada blok atau latihan (milik latihan didahulukan,
+lalu blok, lalu program; dalam superset atau sirkuit, istirahat datang
+setelah latihan terakhir dalam satu putaran), dan `"per_side": true` untuk
+latihan satu sisi: mode terpandu meminta kiri dan kanan, dan progresi
+mengikuti sisi yang lebih lemah. Repetisi tetap (`"reps": {"min": 12,
+"max": 12}`) diterima.
 
 ### Mencatat sesi
 
@@ -181,7 +206,8 @@ hide_closed: false      # optional
 | `todo.rituals_<orang>` | daftar hari ini: centang item untuk menandainya selesai |
 | `calendar.rituals_<orang>` | kejadian lampau dan mendatang |
 | `sensor.rituals_<orang>_today` | persentase penyelesaian hari ini, dengan daftar yang belum dan sudah selesai |
-| `sensor.rituals_<orang>_week` | persentase penyelesaian minggu ini, dengan kuota mingguan |
+| `sensor.rituals_<orang>_week` | persentase penyelesaian minggu ini, dengan kuota mingguan dan ringkasan per ritual dan per sesi |
+| `sensor.rituals_<orang>_last_week` | sama untuk minggu sebelumnya, tetap: berguna untuk ringkasan hari Senin |
 | per ritual | jatuh tempo berikutnya, rentetan, sakelar *Aktif* untuk menjedanya |
 | per latihan | beban saat ini, sejak kapan, kenaikan yang diusulkan |
 

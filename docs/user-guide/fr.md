@@ -52,6 +52,24 @@ Un rituel combine un **type** (quoi) et un **rythme** (quand).
 Pour *N fois par jour* et *N fois par semaine*, l'occurrence est un
 compteur (0…N) pour la journée ou la semaine.
 
+Un rituel commence à sa création : les occurrences antérieures n'existent
+pas, donc rien de plus tôt dans la journée n'est listé ni manqué. Un rituel
+*N fois par semaine* créé en cours de semaine a un objectif proratisé cette
+semaine-là (3 par semaine créé un jeudi : 2). Mettre un rituel en pause avec
+son interrupteur *Actif* fonctionne de la même façon : la période de pause
+n'est jamais manquée.
+
+À la place des heures fixes (ou en plus), *Tous les jours* et *Certains
+jours* peuvent suivre une **entité d'ancrage** qui contient un horodatage
+(un capteur horodatage, ou `sun.sun` avec l'attribut `next_rising`), avec un
+décalage en minutes. L'heure suit l'heure du jour de l'entité ; une heure de
+repli sert quand l'entité n'en a pas.
+
+*N fois par semaine* peut **insister quand la semaine devient serrée** : dès
+que les jours restants après aujourd'hui ne dépassent pas les fois restantes
+(1 sur 3 le vendredi), le rappel du jour passe au profil *Insistant*, et le
+panneau indique combien il en reste.
+
 ## Profils de relance et suivi
 
 | Profil | Notification | Relances |
@@ -70,7 +88,9 @@ compteur (0…N) pour la journée ou la semaine.
   disparaît à la mise à jour suivante ; il n'y a rien à cocher et il n'est
   jamais compté.
 
-Un rituel sans rappel ni suivi ne ferait rien : le formulaire le refuse.
+Suivi *désactivé* et profil *Aucun* : le rituel est un simple **repère**.
+Il apparaît dans le calendrier et, atténué, dans le panneau, mais il n'est
+jamais notifié, jamais dans la liste de tâches et jamais compté.
 
 ## Notifications
 
@@ -121,6 +141,13 @@ remplace et garde l'historique des exercices toujours présents.
 | `level` | liste ordonnée de niveaux, départ | niveau suivant |
 | `bodyweight` | aucun | répétitions seulement |
 | `time` | cran en secondes, départ | + cran (les répétitions sont des secondes) |
+
+Facultatif : `rest_seconds` sur un bloc ou un exercice (celui de l'exercice
+l'emporte, puis celui du bloc, puis celui du programme ; dans un superset ou
+un circuit, le repos vient après le dernier exercice du tour), et
+`"per_side": true` pour un exercice unilatéral : le mode guidé demande
+gauche et droite, et la progression suit le côté le plus faible. Les
+répétitions fixes (`"reps": {"min": 12, "max": 12}`) sont acceptées.
 
 ### Enregistrer une séance
 
@@ -184,7 +211,8 @@ hide_closed: false      # optional
 | `todo.rituals_<personne>` | liste du jour : cocher un élément le marque fait |
 | `calendar.rituals_<personne>` | occurrences passées et à venir |
 | `sensor.rituals_<personne>_today` | taux de réalisation du jour, avec les listes à faire et faites |
-| `sensor.rituals_<personne>_week` | taux de réalisation de la semaine, avec les quotas hebdomadaires |
+| `sensor.rituals_<personne>_week` | taux de réalisation de la semaine, avec les quotas hebdomadaires et un bilan par rituel et par séance |
+| `sensor.rituals_<personne>_last_week` | la même chose pour la semaine précédente, figée : pratique pour un bilan le lundi |
 | par rituel | prochaine échéance, série, interrupteur *Actif* pour le mettre en pause |
 | par exercice | charge actuelle, depuis quand, progression proposée |
 
