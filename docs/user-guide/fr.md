@@ -224,6 +224,19 @@ mode guidé affiche les répétitions, consignes et média du niveau actuel.
 Dans l'éditeur, le bouton à côté d'un niveau ouvre ses détails ; laisser un
 champ vide reprend celui de l'exercice.
 
+### Notes
+
+Deux textes Markdown facultatifs : `notes` sur le programme (règles
+générales, affichées sur l'écran d'introduction de la séance guidée et dans
+l'onglet Séances) et `note` sur un bloc (affichée au-dessus du premier
+exercice du bloc). L'éditeur a un champ pour chacun.
+
+```json
+{"name": "Full body A", "notes": "Expirer sur l'effort.",
+ "blocks": [{"id": "A", "type": "superset",
+   "note": "Alterner A1 et A2, repos après A2.", "exercises": []}]}
+```
+
 ### Modifier le programme
 
 Dans le panneau, onglet **Séances**, *Programme* ouvre l'éditeur (*Créer le
@@ -281,11 +294,13 @@ main. L'historique n'est jamais purgé.
 L'entrée **Rituels** de la barre latérale est ouverte à tous les
 utilisateurs : chacun voit sa propre personne (celle liée à son utilisateur
 Home Assistant), et les administrateurs peuvent passer d'une personne à
-l'autre. Il a cinq onglets :
+l'autre. Il a six onglets :
 
 - **Aujourd'hui** : la liste du jour avec *Fait*, *Sauter*, *Reporter* et
   *Annuler*. Touchez un rituel pour son détail : dose, consignes, lien et
   minuteur pour les activités qui ont une durée.
+- **Lendemain** : la liste du jour suivant, en lecture seule, pour voir
+  ce qui arrive (une séance montre son écran d'introduction).
 - **Semaine** : une grille rituel × jour avec l'état de chaque occurrence et
   l'avancement des quotas hebdomadaires ; naviguez dans les semaines passées.
 - **Séances** : le mode guidé, un exercice à la fois (*Fait* sur la ligne
@@ -294,9 +309,19 @@ l'autre. Il a cinq onglets :
   passez un exercice, acceptez ou refusez une progression proposée et voyez
   l'évolution de la charge. *Terminer la séance* l'enregistre. *Programme*
   ouvre l'éditeur de programme.
+  Une séance s'ouvre sur un **écran d'introduction** : nom du programme,
+  notes, consignes du rituel, résumé (blocs · exercices · ~minutes) et
+  *Commencer* ; ⓘ réaffiche les notes pendant la séance, et la note d'un
+  bloc apparaît au-dessus de son premier exercice. Chaque carte de séance
+  montre les notes du programme (repliées si longues) et un tableau des
+  charges actuelles avec les séances au max (↑ : une progression attend).
 - **Statistiques** : la régularité semaine par semaine (globale, puis une
   ligne par rituel) et la courbe de charge de chaque exercice, sur 4 à
   52 semaines.
+  Tous les rituels suivis sont listés, même sans rien de prévu encore ;
+  les périodes avant la création d'un rituel sont hachurées (*pas encore
+  créé*) et ne comptent pas. *30 derniers jours* montre une barre par
+  jour, le taux du capteur du jour en fin de journée.
 - **Historique** : les derniers jours (7 à 365) et l'export JSON.
 
 Tout se met à jour en direct quand un rituel est coché ailleurs

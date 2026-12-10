@@ -1,6 +1,7 @@
 {
   "title": "Rituals",
   "tab_today": "Today",
+  "tab_tomorrow": "Tomorrow",
   "tab_week": "Week",
   "tab_sessions": "Sessions",
   "tab_history": "History",
@@ -9,6 +10,7 @@
   "error": "Something went wrong: {message}",
   "no_person": "No person is set up for your account. Ask an administrator to add you in Rituals.",
   "nothing_today": "Nothing planned today.",
+  "nothing_tomorrow": "Nothing planned tomorrow.",
   "rate_today": "{rate}% done today",
   "rate_week": "{rate}% done this week",
   "no_rate": "Nothing due yet",
@@ -183,5 +185,19 @@
   "stats_regularity": "Regularity",
   "stats_loads": "Loads",
   "stats_no_session": "No session in this period.",
-  "stats_sessions": "{count} session(s)"
+  "stats_sessions": "{count} session(s)",
+  "program_notes": "Program notes",
+  "program_notes_help": "General rules, shown before the session starts (ⓘ during the session).",
+  "block_note": "Block note",
+  "block_note_help": "Shown above the block's first exercise.",
+  "session_summary": "{blocks} blocks · {exercises} exercises · ~{minutes} min",
+  "begin": "Start",
+  "resume": "Resume",
+  "exercise": "Exercise",
+  "at_top_head": "Sessions at max",
+  "progression_pending": "A progression is waiting for your answer",
+  "see_curves": "See the curves in Statistics",
+  "stats_days": "Last {days} days",
+  "stats_not_created": "not created yet",
+  "stats_no_data": "nothing due"
 }

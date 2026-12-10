@@ -1,6 +1,7 @@
 {
   "title": "Rituales",
   "tab_today": "Hoy",
+  "tab_tomorrow": "Mañana",
   "tab_week": "Semana",
   "tab_sessions": "Sesiones",
   "tab_history": "Historial",
@@ -9,6 +10,7 @@
   "error": "Algo salió mal: {message}",
   "no_person": "No hay ninguna persona configurada para tu cuenta. Pide a un administrador que te añada en Rituals.",
   "nothing_today": "Nada previsto hoy.",
+  "nothing_tomorrow": "Nada previsto mañana.",
   "rate_today": "{rate} % hecho hoy",
   "rate_week": "{rate} % hecho esta semana",
   "no_rate": "Nada vencido todavía",
@@ -183,5 +185,19 @@
   "stats_regularity": "Regularidad",
   "stats_loads": "Cargas",
   "stats_no_session": "Ninguna sesión en este periodo.",
-  "stats_sessions": "{count} sesión(es)"
+  "stats_sessions": "{count} sesión(es)",
+  "program_notes": "Notas del programa",
+  "program_notes_help": "Reglas generales, mostradas antes de empezar la sesión (ⓘ durante la sesión).",
+  "block_note": "Nota del bloque",
+  "block_note_help": "Mostrada encima del primer ejercicio del bloque.",
+  "session_summary": "{blocks} bloques · {exercises} ejercicios · ~{minutes} min",
+  "begin": "Empezar",
+  "resume": "Reanudar",
+  "exercise": "Ejercicio",
+  "at_top_head": "Sesiones al máximo",
+  "progression_pending": "Una progresión espera tu respuesta",
+  "see_curves": "Ver las curvas en Estadísticas",
+  "stats_days": "Últimos {days} días",
+  "stats_not_created": "aún no creado",
+  "stats_no_data": "nada previsto"
 }

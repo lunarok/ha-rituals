@@ -398,15 +398,19 @@ class RitualsManager:
 
     def today(self) -> list[Occurrence]:
         """Today's occurrences: timed ones and the quotas relevant today."""
+        return self.day(dt_util.now().date())
+
+    def day(self, day: date) -> list[Occurrence]:
+        """Occurrences of one day (today, tomorrow): timed ones and the quotas
+        relevant that day."""
         now = dt_util.now()
-        today = now.date()
         return [
             occ
             for occ in schedule.occurrences_for_day(
-                self.engine_rituals(), self.records, today, now
+                self.engine_rituals(), self.records, day, now
             )
-            if not occ.quota or schedule.quota_needs_today(occ, today)
-            or today in occ.days_done
+            if not occ.quota or schedule.quota_needs_today(occ, day)
+            or day in occ.days_done
         ]
 
     def between(self, start: date, end: date) -> Iterable[Occurrence]:

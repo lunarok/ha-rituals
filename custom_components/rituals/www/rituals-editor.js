@@ -167,6 +167,22 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
     for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
     return id;
   };
+  // "Fixed" reps: ticked on load when min = max; then the user's choice.
+  const fixedOf = (ex) => {
+    const m = info(ex);
+    if (m.fixed === undefined) m.fixed = Number(ex.reps.min) === Number(ex.reps.max);
+    return m.fixed;
+  };
+  let notesPreview = false;
+  const blockPreview = new WeakSet();
+  /** A Markdown field with Write / Preview (program notes, block note). */
+  const mdField = (label, path, attrs, text, preview, act, help) => `<div class="f">${label}
+      <span class="seg"><button data-act="${act}-write" class="${preview ? "" : "on"}">${t("write")}</button><button data-act="${act}-preview" class="${preview ? "on" : ""}">${t("preview")}</button></span></div>
+    ${preview
+      ? mdSlot(text || "", "block") || `<p class="muted">—</p>`
+      : `<textarea class="md-src" ${attrs} data-type="opt-str">${esc(text || "")}</textarea>
+         <div class="help">${help} ${t("markdown_help")}</div>`}
+    <span class="ferr" data-err="${path}"></span>`;
   const locked = (ex) => !info(ex).fresh && withHistory.has(ex.id);
 
   // -- rendering ------------------------------------------------------------
@@ -249,7 +265,7 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
         <ha-icon icon="${m.open ? "mdi:chevron-down" : "mdi:chevron-right"}"></ha-icon>
         <span class="sum">${summary(block, ex, e)}</span></div>`;
     if (!m.open) return `<div class="ex" data-b="${b}" data-e="${e}" data-at="${at}">${head}</div>`;
-    const fixed = ex.reps.min === ex.reps.max;
+    const fixed = fixedOf(ex);
     const isLocked = locked(ex);
     return `<div class="ex" data-b="${b}" data-e="${e}" data-at="${at}">${head}<div class="ex-body">
       <div class="row">${field(t("ex_name"), `${at}.name`, `<input data-f="name" value="${esc(ex.name)}">`)}</div>
@@ -302,6 +318,7 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
         ${field(t("block_type"), `${at}.type`, select(`data-bf="type"`, BLOCK_TYPES.map((k) => [k, t(`block_${k}`)]), block.type))}
         ${field(t("block_rest"), `${at}.rest_seconds`, num(`data-bf="rest_seconds" data-type="opt-int"`, block.rest_seconds), t("block_rest_help"))}
       </div>
+      ${mdField(t("block_note"), `${at}.note`, `data-bf="note"`, block.note, blockPreview.has(block), "bnote", t("block_note_help"))}
       <span class="ferr" data-err="${at}.exercises"></span>
       ${block.exercises.map((ex, e) => exerciseHtml(block, b, ex, e)).join("")}
       <button data-act="ex-add">${t("add_exercise")}</button></div>`;
@@ -328,6 +345,7 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
           ${field(t("program_name"), "name", `<input data-pf="name" value="${esc(draft.name)}">`)}
           ${field(t("rest_default"), "rest_seconds", num(`data-pf="rest_seconds" data-type="int"`, draft.rest_seconds))}
         </div>
+        ${mdField(t("program_notes"), "notes", `data-pf="notes"`, draft.notes, notesPreview, "pnotes", t("program_notes_help"))}
         <span class="ferr" data-err="blocks"></span><span class="ferr" data-err=""></span>
         ${draft.blocks.map(blockHtml).join("")}
         <button data-act="blk-add">${t("add_block")}</button>
@@ -450,7 +468,7 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
         const idInput = el.closest(".ex").querySelector('[data-f="id"]');
         if (idInput) idInput.value = ex.id;
       }
-      if (f === "reps.min" && ex.reps.max !== undefined && !el.closest(".ex").querySelector('[data-f="reps.max"]')) {
+      if (f === "reps.min" && fixedOf(ex)) {
         ex.reps.max = ex.reps.min;
       }
     } else return;
@@ -466,8 +484,9 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
     }
     if (el.matches("[data-fixed]")) {
       const { ex } = where(el);
+      // Checked: max follows min. Unchecked: max is editable again, same value.
+      info(ex).fixed = el.checked;
       if (el.checked) ex.reps.max = ex.reps.min;
-      else ex.reps.max = Math.max(ex.reps.min ?? 1, (ex.reps.min ?? 1) + 2);
       render();
       scheduleCheck();
       return;
@@ -530,6 +549,11 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
       block.exercises.splice(e + 1, 0, copy);
     } else if (act === "ex-del") block.exercises.splice(e, 1);
     else if (act === "write" || act === "preview") info(ex).preview = act === "preview";
+    else if (act === "pnotes-write" || act === "pnotes-preview") notesPreview = act === "pnotes-preview";
+    else if (act === "bnote-write" || act === "bnote-preview") {
+      if (act === "bnote-preview") blockPreview.add(block);
+      else blockPreview.delete(block);
+    }
     else if (act.startsWith("lvl-")) {
       const levels = ex.load.levels = ex.load.levels || [];
       const i = Number(button.dataset.i);
@@ -550,7 +574,7 @@ export async function openProgramEditor(root, { api, entryId, ritualId, t, onCha
       }
     }
     render();
-    if (act !== "write" && act !== "preview") scheduleCheck();
+    if (!/(^|-)(write|preview)$/.test(act)) scheduleCheck();
   });
 
   const switchTab = (wanted) => {

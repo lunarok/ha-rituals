@@ -70,9 +70,11 @@ Stable since 0.12.0. Available now:
   `per_side` (reps logged as `[left, right]`, progression on the weaker
   side); fixed reps (`min` = `max`) are allowed; a level can be a **harder
   variant** with its own reps, instructions and media (knee push-ups, then
-  push-ups);
-- a **sidebar panel** for every user (Today, Week, Sessions in guided mode,
-  Statistics, History) and a **dashboard card** `custom:rituals-card` (rituals of the
+  push-ups); optional `notes` on the program and `note` on a block, shown in
+  the guided session;
+- a **sidebar panel** for every user (Today, Tomorrow, Week, Sessions in
+  guided mode with an intro screen and program notes, Statistics by week or
+  by day, History) and a **dashboard card** `custom:rituals-card` (rituals of the
   day), both shipped with the integration: no resource to add. A page left
   open across an update offers to reload;
 - instructions in **Markdown** (bold, lists, links, headings, quotes),

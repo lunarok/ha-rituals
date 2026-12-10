@@ -216,6 +216,19 @@ terpandu menampilkan repetisi, instruksi, dan media tingkat saat ini. Di
 editor, tombol di samping tingkat membuka detailnya; kosongkan kolom untuk
 memakai milik latihan.
 
+### Catatan
+
+Dua teks Markdown opsional: `notes` pada program (aturan umum,
+ditampilkan di layar pembuka sesi terpandu dan di tab Sesi) dan `note`
+pada blok (ditampilkan di atas latihan pertama blok). Editor punya kolom
+untuk masing-masing.
+
+```json
+{"name": "Full body A", "notes": "Buang napas saat mengerahkan tenaga.",
+ "blocks": [{"id": "A", "type": "superset",
+   "note": "Selingi A1 dan A2, istirahat setelah A2.", "exercises": []}]}
+```
+
 ### Mengubah program
 
 Di panel, tab **Sesi**, *Program* membuka editor (*Buat program* untuk sesi
@@ -270,11 +283,13 @@ manual. Riwayat tidak pernah dihapus.
 
 Menu **Ritual** di bilah samping terbuka untuk semua pengguna: masing-masing
 melihat orangnya sendiri (orang yang terhubung ke pengguna Home Assistant-nya),
-dan administrator dapat berpindah antarorang. Panel ini punya lima tab:
+dan administrator dapat berpindah antarorang. Panel ini punya enam tab:
 
 - **Hari ini**: daftar hari ini dengan *Selesai*, *Lewati*, *Tunda* dan
   *Batalkan*. Ketuk ritual untuk detailnya: dosis, instruksi, tautan dan
   pengatur waktu untuk aktivitas yang punya durasi.
+- **Besok**: daftar hari berikutnya, hanya baca, untuk melihat apa yang
+  akan datang (sesi menampilkan layar pembukanya).
 - **Minggu**: kisi ritual × hari dengan status setiap kejadian dan kemajuan
   kuota mingguan; telusuri minggu-minggu sebelumnya.
 - **Sesi**: mode terpandu, satu latihan sekali waktu (*Selesai* pada baris
@@ -282,8 +297,18 @@ dan administrator dapat berpindah antarorang. Panel ini punya lima tab:
   set dengan − / +, mulai pengatur waktu istirahat, lewati latihan, terima
   atau tolak progresi yang diusulkan dan lihat perkembangan beban. *Selesaikan
   sesi* mencatatnya. *Program* membuka editor program.
+  Sesi dibuka dengan **layar pembuka**: nama program, catatan, instruksi
+  ritual, ringkasan (blok · latihan · ~menit) dan *Mulai*; ⓘ menampilkan
+  catatan lagi selama sesi, dan catatan blok muncul di atas latihan
+  pertamanya. Setiap kartu sesi menampilkan catatan program (dilipat jika
+  panjang) dan tabel beban saat ini dengan sesi di maksimum (↑: progresi
+  menunggu).
 - **Statistik**: keteraturan minggu demi minggu (keseluruhan, lalu satu
   baris per ritual) dan kurva beban tiap latihan, selama 4 hingga 52 minggu.
+  Semua ritual yang dilacak ditampilkan, meski belum ada jadwal; periode
+  sebelum ritual dibuat diarsir (*belum dibuat*) dan tidak dihitung.
+  *30 hari terakhir* menampilkan satu batang per hari, nilai sensor hari
+  di akhir setiap hari.
 - **Riwayat**: hari-hari terakhir (7 hingga 365) dan ekspor JSON.
 
 Semuanya diperbarui langsung saat ritual dicentang di tempat lain

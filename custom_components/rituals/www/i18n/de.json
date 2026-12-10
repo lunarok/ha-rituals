@@ -1,6 +1,7 @@
 {
   "title": "Rituale",
   "tab_today": "Heute",
+  "tab_tomorrow": "Morgen",
   "tab_week": "Woche",
   "tab_sessions": "Trainings",
   "tab_history": "Verlauf",
@@ -9,6 +10,7 @@
   "error": "Etwas ist schiefgelaufen: {message}",
   "no_person": "Für Ihr Konto ist keine Person eingerichtet. Bitten Sie eine Administratorin oder einen Administrator, Sie in Rituals hinzuzufügen.",
   "nothing_today": "Heute ist nichts geplant.",
+  "nothing_tomorrow": "Morgen ist nichts geplant.",
   "rate_today": "{rate} % heute erledigt",
   "rate_week": "{rate} % diese Woche erledigt",
   "no_rate": "Noch nichts fällig",
@@ -183,5 +185,19 @@
   "stats_regularity": "Regelmäßigkeit",
   "stats_loads": "Lasten",
   "stats_no_session": "Kein Training in diesem Zeitraum.",
-  "stats_sessions": "{count} Training(s)"
+  "stats_sessions": "{count} Training(s)",
+  "program_notes": "Programmnotizen",
+  "program_notes_help": "Allgemeine Regeln, vor dem Start der Einheit angezeigt (ⓘ während der Einheit).",
+  "block_note": "Blocknotiz",
+  "block_note_help": "Über der ersten Übung des Blocks angezeigt.",
+  "session_summary": "{blocks} Blöcke · {exercises} Übungen · ~{minutes} Min.",
+  "begin": "Starten",
+  "resume": "Fortsetzen",
+  "exercise": "Übung",
+  "at_top_head": "Einheiten am Maximum",
+  "progression_pending": "Eine Progression wartet auf deine Antwort",
+  "see_curves": "Kurven in Statistik ansehen",
+  "stats_days": "Letzte {days} Tage",
+  "stats_not_created": "noch nicht erstellt",
+  "stats_no_data": "nichts fällig"
 }

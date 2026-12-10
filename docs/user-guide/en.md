@@ -210,6 +210,19 @@ guided mode shows the reps, instructions and media of the current level. In
 the editor, the button next to a level opens its details; leave a field
 empty to keep the exercise's own.
 
+### Notes
+
+Two optional Markdown texts: `notes` on the program (general rules, shown
+on the intro screen of the guided session and in the Sessions tab) and
+`note` on a block (shown above the block's first exercise). The editor has
+a field for each.
+
+```json
+{"name": "Full body A", "notes": "Breathe out on the effort.",
+ "blocks": [{"id": "A", "type": "superset",
+   "note": "Alternate A1 and A2, rest after A2.", "exercises": []}]}
+```
+
 ### Editing the program
 
 In the panel, **Sessions** tab, *Program* opens the editor (*Create the
@@ -263,11 +276,13 @@ refused proposal comes back after the same number of sessions.
 
 The **Rituals** entry in the sidebar is open to every user: each one sees
 their own person (the person linked to their Home Assistant user), and
-administrators can switch between all people. It has five tabs:
+administrators can switch between all people. It has six tabs:
 
 - **Today**: the day's list with *Done*, *Skip*, *Snooze* and *Undo*. Tap
   a ritual for its details: dose, instructions, link and a timer for
   activities with a duration.
+- **Tomorrow**: the next day's list, read only, to see what is coming
+  (a session shows its intro screen).
 - **Week**: a grid ritual × day with the state of each occurrence and the
   progress of weekly quotas; browse past weeks.
 - **Sessions**: the guided mode, one exercise at a time (*Done* on a
@@ -275,8 +290,18 @@ administrators can switch between all people. It has five tabs:
   each set with − / +, start the rest timer, skip an exercise, accept or
   refuse a proposed progression and see the trend of the load. *Finish the
   session* logs it. *Program* opens the program editor.
+  A session opens on an **intro screen**: program name, notes, the
+  ritual's instructions, a summary (blocks · exercises · ~minutes) and
+  *Start*; ⓘ shows the notes again during the session, and a block's note
+  appears above its first exercise. Each session card shows the program
+  notes (folded when long) and a table of current loads with the sessions
+  at the top of the range (↑: a progression is waiting).
 - **Statistics**: regularity week by week (overall, then one row per ritual) and
   the load curve of each exercise, over 4 to 52 weeks.
+  Every tracked ritual is listed, even with nothing due yet; periods
+  before a ritual was created are hatched (*not created yet*) and do not
+  count. *Last 30 days* shows one bar per day, the rate of the day sensor
+  at the end of each day.
 - **History**: the last days (7 to 365) and the JSON export.
 
 Everything updates live when a ritual is ticked elsewhere (notification,

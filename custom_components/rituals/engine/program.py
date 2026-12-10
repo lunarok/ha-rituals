@@ -20,6 +20,9 @@ up after ``sessions_at_top`` sessions at 12 on every set.
 
 Optional:
 
+- ``notes`` on the program and ``note`` on a block (Markdown): general rules
+  shown on the guided session's intro screen, and a block's note above its
+  first exercise (e.g. "superset: alternate A1 and A2, rest after A2").
 - ``rest_seconds`` on a block or an exercise (whole seconds ≥ 0). The rest
   after an exercise is its own ``rest_seconds``, else its block's, else the
   program's. In a superset or a circuit, the rest comes after the last
@@ -37,7 +40,7 @@ from datetime import date
 from typing import Any, Self
 
 from .levels import VARIANT_FIELDS, effective, level_names
-from .progression import proposal
+from .progression import at_top, proposal
 
 LOAD_TYPES = ("weight", "level", "bodyweight", "time")
 BLOCK_TYPES = ("single", "superset", "circuit")
@@ -97,6 +100,7 @@ def validate_program(data: Any) -> dict[str, Any]:
         errors.append(Issue("name", "required", "required text"))
     if not _int(program["rest_seconds"], 0):
         errors.append(Issue("rest_seconds", "seconds", "whole number of seconds ≥ 0"))
+    _optional_text(data, program, "notes", "notes", errors)
     blocks = data.get("blocks")
     if not isinstance(blocks, list) or not blocks:
         errors.append(Issue("blocks", "no_block", "at least one block"))
@@ -112,6 +116,7 @@ def validate_program(data: Any) -> dict[str, Any]:
             "type": block.get("type", "single"),
             "exercises": [],
         }
+        _optional_text(block, out_block, "note", f"{where}.note", errors)
         if "rest_seconds" in block:
             out_block["rest_seconds"] = block["rest_seconds"]
             if not _int(block["rest_seconds"], 0):
@@ -134,6 +139,18 @@ def validate_program(data: Any) -> dict[str, Any]:
     if errors:
         raise ProgramError(errors)
     return program
+
+
+def _optional_text(source: Mapping[str, Any], out: dict[str, Any], key: str,
+                   path: str, errors: list[Issue]) -> None:
+    """Copy an optional Markdown text; blank counts as absent."""
+    value = source.get(key)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return
+    if not isinstance(value, str):
+        errors.append(Issue(path, "text", "text"))
+        return
+    out[key] = value
 
 
 def _validate_exercise(exercise: Any, where: str, errors: list[Issue]) -> dict[str, Any] | None:
@@ -385,6 +402,17 @@ def sessions_at_current_load(state: Mapping[str, Any]) -> list[Sequence[int]]:
         for entry in state.get("history", [])[start:]
         if entry.get("load") == state.get("load")
     ]
+
+
+def top_streak(exercise: Mapping[str, Any], state: Mapping[str, Any]) -> int:
+    """Latest sessions in a row at the top of the range, at the current load."""
+    current = current_exercise(exercise, state)
+    count = 0
+    for reps in reversed(sessions_at_current_load(state)):
+        if not at_top(current, reps):
+            break
+        count += 1
+    return count
 
 
 def record_session(exercise: Mapping[str, Any], state: dict[str, Any], day: date,

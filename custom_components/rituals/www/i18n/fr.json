@@ -1,6 +1,7 @@
 {
   "title": "Rituels",
   "tab_today": "Aujourd'hui",
+  "tab_tomorrow": "Lendemain",
   "tab_week": "Semaine",
   "tab_sessions": "Séances",
   "tab_history": "Historique",
@@ -9,6 +10,7 @@
   "error": "Une erreur est survenue : {message}",
   "no_person": "Aucune personne n'est configurée pour votre compte. Demandez à un administrateur de vous ajouter dans Rituals.",
   "nothing_today": "Rien de prévu aujourd'hui.",
+  "nothing_tomorrow": "Rien de prévu demain.",
   "rate_today": "{rate} % réalisé aujourd'hui",
   "rate_week": "{rate} % réalisé cette semaine",
   "no_rate": "Rien d'échu pour l'instant",
@@ -183,5 +185,19 @@
   "stats_regularity": "Régularité",
   "stats_loads": "Charges",
   "stats_no_session": "Aucune séance sur cette période.",
-  "stats_sessions": "{count} séance(s)"
+  "stats_sessions": "{count} séance(s)",
+  "program_notes": "Notes du programme",
+  "program_notes_help": "Règles générales, affichées avant le début de la séance (ⓘ pendant la séance).",
+  "block_note": "Note du bloc",
+  "block_note_help": "Affichée au-dessus du premier exercice du bloc.",
+  "session_summary": "{blocks} blocs · {exercises} exercices · ~{minutes} min",
+  "begin": "Commencer",
+  "resume": "Reprendre",
+  "exercise": "Exercice",
+  "at_top_head": "Séances au max",
+  "progression_pending": "Une progression attend votre réponse",
+  "see_curves": "Voir les courbes dans Statistiques",
+  "stats_days": "{days} derniers jours",
+  "stats_not_created": "pas encore créé",
+  "stats_no_data": "rien de prévu"
 }
