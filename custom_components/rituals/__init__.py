@@ -9,9 +9,11 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
+from .frontend import async_register_frontend, async_remove_panel
 from .manager import RitualsManager
 from .notifier import RitualsNotifier
 from .services import async_setup_services
+from .websocket import async_register_websocket
 
 PLATFORMS: list[Platform] = [
     Platform.CALENDAR,
@@ -28,6 +30,7 @@ type RitualsConfigEntry = ConfigEntry[RitualsManager]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the integration (services)."""
     async_setup_services(hass)
+    async_register_websocket(hass)
     return True
 
 
@@ -39,6 +42,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> b
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     notifier = RitualsNotifier(hass, manager)
     notifier.async_start()
+    await async_register_frontend(hass)
     entry.async_on_unload(notifier.async_stop)
     # Options and added/removed/edited rituals: reload.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
@@ -54,6 +58,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> 
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await entry.runtime_data.async_unload()
+        others = [
+            e for e in hass.config_entries.async_loaded_entries(DOMAIN)
+            if e.entry_id != entry.entry_id
+        ]
+        if not others:
+            async_remove_panel(hass)
     return unloaded
 
 

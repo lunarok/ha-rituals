@@ -37,9 +37,10 @@ Early development (0.1.0 beta). Available now:
   `rituals.accept_progression`, `rituals.set_load`, `rituals.export`;
 - **one grouped notification** per person (see below);
 - **workout sessions**: JSON programs, session logging, double progression
-  proposals, one sensor per exercise, export (see the user guide).
-
-Coming next: the sidebar panel and a dashboard card.
+  proposals, one sensor per exercise, export (see the user guide);
+- a **sidebar panel** for every user (Today, Week, Sessions in guided mode,
+  History) and a **dashboard card** `custom:rituals-card` (rituals of the
+  day), both shipped with the integration: no resource to add.
 
 ## Notifications
 

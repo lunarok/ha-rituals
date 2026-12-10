@@ -77,6 +77,9 @@ async def test_spec_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory
     actions = first.data["data"]["actions"]
     assert [a["action"] for a in actions][2] == "URI"
     assert [a["action"].split("|")[1] for a in actions[:2]] == ["done", "snooze"]
+    # "Open" leads to the panel, on this person.
+    assert actions[2]["uri"] == f"/rituals?person={entry.entry_id}"
+    assert first.data["data"]["clickAction"] == actions[2]["uri"]
 
     # A ticked in the to-do list at 8:10: silent update, B only, single-item buttons.
     await tick(hass, freezer, paris(8, 10))
@@ -98,6 +101,10 @@ async def test_spec_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory
     assert calls[-1].data["data"]["tag"] == tag
     assert [a["action"].split("|")[1] for a in calls[-1].data["data"]["actions"]] == [
         "done", "snooze", "skip"]
+    # A single ritual left: tapping opens the panel straight on it.
+    ritual_b = next(s.subentry_id for s in entry.subentries.values() if s.title == "B")
+    assert calls[-1].data["data"]["clickAction"] == (
+        f"/rituals?person={entry.entry_id}&ritual={ritual_b}")
 
     # 8:15: follow-up of B (insistent), audible.
     await tick(hass, freezer, paris(8, 15))

@@ -1,8 +1,6 @@
 # Rituals: Benutzerhandbuch
 
-> **Stand:** Version 0.1 (Beta). Das Seitenleisten-Panel und die
-> Dashboard-Karte folgen in späteren Versionen; bis dahin werden Einheiten
-> über Dienste erfasst. Dieses Handbuch wird mit jeder Version aktualisiert.
+> **Stand:** Version 0.1 (Beta). Dieses Handbuch wird mit jeder Version aktualisiert.
 
 ## Was die Integration macht
 
@@ -91,7 +89,8 @@ eine weitere hinzuzufügen. Ein abgehakter Eintrag, egal wo, aktualisiert sie
 - Ein Eintrag: *Erledigt*, *Später*, *Überspringen*.
 
 Die Dauer von *Später* wird in den Optionen der Person eingestellt
-(standardmäßig 30 Min.). *Öffnen* zeigt die Tagesliste der Person.
+(standardmäßig 30 Min.). *Öffnen* führt zum **Rituale-Panel**, direkt zum Ritual, wenn die
+Benachrichtigung nur eines zeigt (ein Training öffnet sich im geführten Modus).
 
 ### Ruhezeit und Privatsphäre
 
@@ -141,6 +140,45 @@ Stufe) und wieder bei min zu beginnen. Das wird nie von selbst angewendet:
 antworten Sie mit `rituals.accept_progression`. Ein abgelehnter Vorschlag
 kommt nach derselben Anzahl Einheiten wieder. `rituals.set_load` legt eine
 Last von Hand fest. Der Verlauf wird nie gelöscht.
+
+## Panel und Karte
+
+### Seitenleisten-Panel
+
+Der Eintrag **Rituale** in der Seitenleiste steht allen Benutzern offen:
+Jede Person sieht ihre eigene (die mit ihrem Home-Assistant-Benutzer
+verknüpfte Person), Administratoren können zwischen allen Personen wechseln.
+Es hat vier Reiter:
+
+- **Heute**: die Tagesliste mit *Erledigt*, *Überspringen*, *Verschieben*
+  und *Rückgängig*. Tippen Sie auf ein Ritual für die Details: Dosis,
+  Anleitung, Link und ein Timer für Aktivitäten mit einer Dauer.
+- **Woche**: ein Raster Ritual × Tag mit dem Zustand jedes Vorkommens und
+  dem Fortschritt der Wochenquoten; frühere Wochen lassen sich durchblättern.
+- **Trainings**: der geführte Modus, eine Übung nach der anderen (*Erledigt*
+  in der Zeile eines Trainings öffnet ihn ebenfalls). Passen Sie
+  die Wiederholungen jedes Satzes mit − / + an, starten Sie den Pausentimer,
+  überspringen Sie eine Übung, nehmen Sie eine vorgeschlagene Steigerung an
+  oder lehnen Sie sie ab und sehen Sie den Verlauf der Last. *Training
+  beenden* erfasst es. *Programm* zeigt, importiert oder lädt das
+  JSON-Programm herunter.
+- **Verlauf**: die letzten Tage (7 bis 365) und der JSON-Export.
+
+Alles aktualisiert sich sofort, wenn ein Ritual anderswo abgehakt wird
+(Benachrichtigung, To-do-Liste, Automatisierung).
+
+### Dashboard-Karte
+
+Die Karte zeigt die Rituale des Tages mit ihren Schaltflächen und eine
+Verknüpfung zum Panel. Keine Ressource nötig: Suchen Sie *Rituals* in der
+Kartenauswahl oder verwenden Sie YAML:
+
+```yaml
+type: custom:rituals-card
+title: Rituals          # optional
+entry_id: 0123abcd...   # optional: the viewer's own person by default
+hide_closed: false      # optional
+```
 
 ## Entitäten
 

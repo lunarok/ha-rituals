@@ -191,10 +191,12 @@ class RitualsNotifier:
         return f"• {line}"
 
     def _open_url(self, occs: list[Occurrence]) -> str:
-        # The sidebar panel will take over (/rituals?ritual=<id>); until then,
-        # open the person's list of the day.
-        slug = self.manager.person_entity_id.split(".", 1)[-1]
-        return f"/todo?entity_id=todo.rituals_{slug}"
+        """The panel on this person's day, or on the ritual when there is one."""
+        url = f"/rituals?person={self.entry_id}"
+        rituals = {o.ritual_id for o in occs}
+        if len(rituals) == 1:
+            url += f"&ritual={rituals.pop()}"
+        return url
 
     async def _async_dispatch(self, notification: Notification, now: datetime) -> None:
         ids = [i.occurrence.id for i in notification.items]
