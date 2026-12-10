@@ -1,8 +1,8 @@
 # Rituals: Benutzerhandbuch
 
-> **Stand:** Version 0.1 (Beta). Trainingsprogramme, das Seitenleisten-Panel
-> und die Dashboard-Karte folgen in späteren Versionen. Dieses Handbuch wird
-> mit jeder Version aktualisiert.
+> **Stand:** Version 0.1 (Beta). Das Seitenleisten-Panel und die
+> Dashboard-Karte folgen in späteren Versionen; bis dahin werden Einheiten
+> über Dienste erfasst. Dieses Handbuch wird mit jeder Version aktualisiert.
 
 ## Was die Integration macht
 
@@ -100,6 +100,48 @@ einer Benachrichtigung gebündelt. *Details auf dem Sperrbildschirm
 ausblenden* macht die Benachrichtigung unter Android privat: der Inhalt
 erscheint erst nach dem Entsperren.
 
+## Trainingseinheiten
+
+### Programm
+
+Ein Ritual vom Typ *Trainingseinheit* folgt einem **Programm**: einem
+JSON-Dokument mit Blöcken (einzeln, Supersatz, Zirkel) von Übungen. Jede
+Übung hat eine Anzahl Sätze, einen Wiederholungsbereich und eine Last.
+Importieren Sie es mit `rituals.import_program` (Ziel: das Gerät des
+Rituals); ein erneuter Import ersetzt es und behält den Verlauf der Übungen,
+die weiterhin enthalten sind.
+
+```json
+{"name": "Full body A", "rest_seconds": 90, "blocks": [
+  {"id": "A", "type": "superset", "exercises": [
+    {"id": "squat", "name": "Squat", "sets": 4, "reps": {"min": 8, "max": 15},
+     "load": {"type": "weight", "unit": "kg", "step": 2.5, "start": 20}}]}]}
+```
+
+| Lasttyp | Einstellungen | Steigerung |
+|---|---|---|
+| `weight` | Einheit (kg oder lb), Schritt, Start | + Schritt |
+| `level` | geordnete Liste von Stufen, Start | nächste Stufe |
+| `bodyweight` | keine | nur Wiederholungen |
+| `time` | Schritt in Sekunden, Start | + Schritt (Wiederholungen sind Sekunden) |
+
+### Einheit erfassen
+
+`rituals.log_session` erfasst die Wiederholungen jedes Satzes (und die Last,
+falls sie sich geändert hat) und markiert die Einheit als erledigt; sie ist
+*teilweise*, wenn Sätze fehlen. Jede Übung erhält einen Sensor: aktuelle
+Last, seit wann, letzte Einheit und ob eine Steigerung vorgeschlagen ist.
+
+### Doppelte Progression
+
+Jede Übung hat einen Wiederholungsbereich [min, max]. Wenn **alle Sätze** max
+in `sessions_at_top` Einheiten hintereinander erreichen (standardmäßig 2),
+**schlägt** Rituals die nächste Stufe **vor** (Last + Schritt oder nächste
+Stufe) und wieder bei min zu beginnen. Das wird nie von selbst angewendet:
+antworten Sie mit `rituals.accept_progression`. Ein abgelehnter Vorschlag
+kommt nach derselben Anzahl Einheiten wieder. `rituals.set_load` legt eine
+Last von Hand fest. Der Verlauf wird nie gelöscht.
+
 ## Entitäten
 
 | Entität | Inhalt |
@@ -109,6 +151,7 @@ erscheint erst nach dem Entsperren.
 | `sensor.rituals_<person>_today` | Erledigungsquote des Tages, mit den Listen offener und erledigter Einträge |
 | `sensor.rituals_<person>_week` | Erledigungsquote der Woche, mit den Wochenzielen |
 | pro Ritual | nächste Fälligkeit, Serie, Schalter *Aktiv* zum Pausieren |
+| pro Übung | aktuelle Last, seit wann, vorgeschlagene Steigerung |
 
 ## Dienste
 
@@ -117,6 +160,11 @@ erscheint erst nach dem Entsperren.
 | `rituals.complete` | markiert als erledigt |
 | `rituals.skip` | überspringt |
 | `rituals.snooze` | verschiebt die Erinnerung (Minuten) |
+| `rituals.import_program` | importiert ein Trainingsprogramm |
+| `rituals.log_session` | erfasst eine Einheit |
+| `rituals.accept_progression` | nimmt eine vorgeschlagene Stufe an oder lehnt sie ab |
+| `rituals.set_load` | legt eine Last von Hand fest |
+| `rituals.export` | exportiert den Verlauf (JSON oder CSV) |
 
 Jeder Dienst zielt auf ein Vorkommen (`occurrence_id`, die UID des
 Listeneintrags), ein Ritual (sein Gerät: das aktuelle Vorkommen) oder eine

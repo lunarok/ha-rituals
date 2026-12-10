@@ -44,3 +44,76 @@ snooze:
           min: 1
           max: 1440
           unit_of_measurement: min
+import_program:
+  fields:
+    ritual:
+      required: true
+      selector:
+        device:
+          integration: rituals
+    program:
+      required: true
+      selector:
+        object:
+log_session:
+  fields:
+    ritual:
+      required: true
+      selector:
+        device:
+          integration: rituals
+    exercises:
+      required: true
+      example: '[{"exercise": "squat", "reps": [12, 11, 10], "load": 20}]'
+      selector:
+        object:
+    occurrence_id:
+      selector:
+        text:
+accept_progression:
+  fields:
+    ritual:
+      required: true
+      selector:
+        device:
+          integration: rituals
+    exercise:
+      required: true
+      selector:
+        text:
+    accept:
+      default: true
+      selector:
+        boolean:
+set_load:
+  fields:
+    ritual:
+      required: true
+      selector:
+        device:
+          integration: rituals
+    exercise:
+      required: true
+      selector:
+        text:
+    load:
+      required: true
+      selector:
+        text:
+    since:
+      selector:
+        date:
+export:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: rituals
+    format:
+      default: json
+      selector:
+        select:
+          options:
+            - json
+            - csv

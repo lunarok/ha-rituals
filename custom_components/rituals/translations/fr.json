@@ -172,6 +172,9 @@
       },
       "streak": {
         "name": "Série"
+      },
+      "exercise": {
+        "name": "{exercise}"
       }
     },
     "switch": {
@@ -200,6 +203,24 @@
     },
     "no_target": {
       "message": "Indiquez une personne, un rituel ou une occurrence."
+    },
+    "not_a_session": {
+      "message": "{ritual} n'est pas une séance."
+    },
+    "no_program": {
+      "message": "{ritual} n'a pas encore de programme : importez-en un d'abord."
+    },
+    "unknown_exercise": {
+      "message": "Exercice inconnu : {exercise}."
+    },
+    "invalid_program": {
+      "message": "Programme invalide : {errors}"
+    },
+    "no_proposal": {
+      "message": "Aucune progression n'est proposée pour {exercise}."
+    },
+    "invalid_load": {
+      "message": "Charge invalide pour {exercise}."
     }
   },
   "services": {
@@ -258,6 +279,92 @@
         "minutes": {
           "name": "Minutes",
           "description": "Durée du report."
+        }
+      }
+    },
+    "import_program": {
+      "name": "Importer un programme",
+      "description": "Importe ou remplace le programme d'un rituel de séance (JSON).",
+      "fields": {
+        "ritual": {
+          "name": "Rituel",
+          "description": "Rituel de séance (son appareil)."
+        },
+        "program": {
+          "name": "Programme",
+          "description": "Programme en JSON (objet ou texte)."
+        }
+      }
+    },
+    "log_session": {
+      "name": "Enregistrer une séance",
+      "description": "Enregistre une séance et marque l'occurrence faite (partielle s'il manque des séries).",
+      "fields": {
+        "ritual": {
+          "name": "Rituel",
+          "description": "Rituel de séance (son appareil)."
+        },
+        "exercises": {
+          "name": "Exercices",
+          "description": "Éléments avec exercise, reps (un nombre par série) et load facultatif."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Occurrence à valider (par défaut : celle en cours)."
+        }
+      }
+    },
+    "accept_progression": {
+      "name": "Répondre à une progression",
+      "description": "Accepte ou refuse le cran de charge proposé pour un exercice.",
+      "fields": {
+        "ritual": {
+          "name": "Rituel",
+          "description": "Rituel de séance (son appareil)."
+        },
+        "exercise": {
+          "name": "Exercice",
+          "description": "Identifiant de l'exercice dans le programme."
+        },
+        "accept": {
+          "name": "Accepter",
+          "description": "Désactivé pour refuser : elle sera reproposée plus tard."
+        }
+      }
+    },
+    "set_load": {
+      "name": "Fixer une charge",
+      "description": "Fixe à la main la charge actuelle d'un exercice.",
+      "fields": {
+        "ritual": {
+          "name": "Rituel",
+          "description": "Rituel de séance (son appareil)."
+        },
+        "exercise": {
+          "name": "Exercice",
+          "description": "Identifiant de l'exercice dans le programme."
+        },
+        "load": {
+          "name": "Charge",
+          "description": "Poids, nom du niveau ou secondes."
+        },
+        "since": {
+          "name": "Depuis",
+          "description": "Date à laquelle la charge a été atteinte (par défaut : aujourd'hui)."
+        }
+      }
+    },
+    "export": {
+      "name": "Exporter",
+      "description": "Exporte les programmes, l'historique des séances et les occurrences d'une personne.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Personne",
+          "description": "Personne à exporter."
+        },
+        "format": {
+          "name": "Format",
+          "description": "JSON (tout) ou CSV (une ligne par séance et par occurrence)."
         }
       }
     }

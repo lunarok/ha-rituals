@@ -1,8 +1,8 @@
 # Rituals: user guide
 
-> **Status:** version 0.1 (beta). Workout programs, the sidebar panel and the
-> dashboard card come in later versions. This guide is updated with every
-> release.
+> **Status:** version 0.1 (beta). The sidebar panel and the dashboard card
+> come in later versions; until then, sessions are logged with services. This
+> guide is updated with every release.
 
 ## What the integration does
 
@@ -95,6 +95,46 @@ in one notification. *Hide details on the lock screen* makes the
 notification private on Android: the content shows once the phone is
 unlocked.
 
+## Workout sessions
+
+### Program
+
+A *workout session* ritual follows a **program**: a JSON document with blocks
+(single, superset, circuit) of exercises. Each exercise has a number of sets,
+a rep range and a load. Import it with `rituals.import_program` (target: the
+ritual's device); importing again replaces it and keeps the history of
+exercises that are still there.
+
+```json
+{"name": "Full body A", "rest_seconds": 90, "blocks": [
+  {"id": "A", "type": "superset", "exercises": [
+    {"id": "squat", "name": "Squat", "sets": 4, "reps": {"min": 8, "max": 15},
+     "load": {"type": "weight", "unit": "kg", "step": 2.5, "start": 20}}]}]}
+```
+
+| Load type | Settings | Progression |
+|---|---|---|
+| `weight` | unit (kg or lb), step, start | + step |
+| `level` | ordered list of levels, start | next level |
+| `bodyweight` | none | reps only |
+| `time` | step in seconds, start | + step (reps are seconds) |
+
+### Logging a session
+
+`rituals.log_session` records the reps of each set (and the load, if it
+changed) and marks the session done; it is *partial* when sets are missing.
+Each exercise gets a sensor: current load, since when, last session and
+whether a progression is proposed.
+
+### Double progression
+
+Each exercise has a rep range [min, max]. When **every set** reaches max for
+`sessions_at_top` sessions in a row (2 by default), Rituals **proposes** the
+next step (load + step or next level) and to start again from min. It is
+never applied on its own: answer with `rituals.accept_progression`. A
+refused proposal comes back after the same number of sessions.
+`rituals.set_load` sets a load by hand. History is never purged.
+
 ## Entities
 
 | Entity | Content |
@@ -104,6 +144,7 @@ unlocked.
 | `sensor.rituals_<person>_today` | completion rate of the day, with the lists of pending and done items |
 | `sensor.rituals_<person>_week` | completion rate of the week, with weekly quotas |
 | per ritual | next due time, streak, *Active* switch to pause it |
+| per exercise | current load, since when, progression proposed |
 
 ## Services
 
@@ -112,6 +153,11 @@ unlocked.
 | `rituals.complete` | marks done |
 | `rituals.skip` | skips |
 | `rituals.snooze` | postpones the reminder (minutes) |
+| `rituals.import_program` | imports a workout program |
+| `rituals.log_session` | records a session |
+| `rituals.accept_progression` | accepts or refuses a proposed step |
+| `rituals.set_load` | sets a load by hand |
+| `rituals.export` | exports history (JSON or CSV) |
 
 Each service targets an occurrence (`occurrence_id`, the to-do item uid), a
 ritual (its device: the current occurrence) or a person (everything due

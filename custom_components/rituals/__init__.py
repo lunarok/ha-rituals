@@ -64,3 +64,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> 
     from .const import STORAGE_VERSION
 
     await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    await Store(
+        hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.programs"
+    ).async_remove()

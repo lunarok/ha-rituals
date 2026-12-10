@@ -32,11 +32,14 @@ Early development (0.1.0 beta). Available now:
   `sensor.rituals_<person>_week` (completion rates);
 - entities per ritual (one device each): next due time, streak, active/paused
   switch;
-- services `rituals.complete`, `rituals.skip`, `rituals.snooze`;
-- **one grouped notification** per person (see below).
+- services `rituals.complete`, `rituals.skip`, `rituals.snooze`,
+  `rituals.import_program`, `rituals.log_session`,
+  `rituals.accept_progression`, `rituals.set_load`, `rituals.export`;
+- **one grouped notification** per person (see below);
+- **workout sessions**: JSON programs, session logging, double progression
+  proposals, one sensor per exercise, export (see the user guide).
 
-Coming next: workout programs with double progression, the sidebar panel and
-a dashboard card.
+Coming next: the sidebar panel and a dashboard card.
 
 ## Notifications
 
