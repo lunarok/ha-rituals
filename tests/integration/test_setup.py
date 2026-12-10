@@ -38,7 +38,21 @@ async def entry(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> MockConf
                 title="Walk",
                 unique_id=None,
                 data={"name": "Walk", "kind": "activity", "rhythm": "weekly_quota",
-                      "weekly_target": 3, "hint_time": "17:00:00", "profile": "simple"},
+                      "target": 3, "hint_time": "17:00:00", "profile": "simple"},
+            ),
+            ConfigSubentryData(
+                subentry_type="ritual",
+                title="Breathe",
+                unique_id=None,
+                data={"name": "Breathe", "kind": "activity", "rhythm": "daily",
+                      "times": ["08:00"], "profile": "simple", "track": False},
+            ),
+            ConfigSubentryData(
+                subentry_type="ritual",
+                title="Handgrip",
+                unique_id=None,
+                data={"name": "Handgrip", "kind": "activity", "rhythm": "daily_quota",
+                      "target": 2, "times": [], "profile": "none"},
             ),
         ],
     )
@@ -50,7 +64,8 @@ async def entry(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> MockConf
 
 async def test_entities_and_todo(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     todo = hass.states.get("todo.rituals_alex")
-    assert todo is not None and todo.state == "2"
+    # Breathe is a pure reminder: not in the list.
+    assert todo is not None and todo.state == "3"
     assert hass.states.get("sensor.rituals_alex_today").state == "0.0"
     assert hass.states.get("calendar.rituals_alex") is not None
 
@@ -66,8 +81,9 @@ async def test_entities_and_todo(hass: HomeAssistant, entry: MockConfigEntry) ->
         blocking=True,
     )
     await hass.async_block_till_done()
-    assert hass.states.get("todo.rituals_alex").state == "1"
-    assert hass.states.get("sensor.rituals_alex_today").state == "50.0"
+    assert hass.states.get("todo.rituals_alex").state == "2"
+    # Vitamin 1/1, Walk 0/1 today, Handgrip 0/2.
+    assert hass.states.get("sensor.rituals_alex_today").state == "25.0"
 
     # Weekly quota through the service, targeting the person.
     await hass.services.async_call(
@@ -76,20 +92,20 @@ async def test_entities_and_todo(hass: HomeAssistant, entry: MockConfigEntry) ->
         blocking=True,
     )
     await hass.async_block_till_done()
-    assert hass.states.get("todo.rituals_alex").state == "0"
+    assert hass.states.get("todo.rituals_alex").state == "1"
     week = hass.states.get("sensor.rituals_alex_week")
     assert week.attributes["quotas"] == {"Walk": "1/3"}
 
 
 async def test_pause_switch(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     switches = [s.entity_id for s in hass.states.async_all("switch")]
-    assert len(switches) == 2
+    assert len(switches) == 4
     vitamin_switch = next(s for s in switches if "vitamin" in s)
     await hass.services.async_call(
         "switch", "turn_off", {"entity_id": vitamin_switch}, blocking=True
     )
     await hass.async_block_till_done()
-    assert hass.states.get("todo.rituals_alex").state == "1"
+    assert hass.states.get("todo.rituals_alex").state == "2"
 
 
 async def test_unload(hass: HomeAssistant, entry: MockConfigEntry) -> None:

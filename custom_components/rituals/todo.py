@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RitualsConfigEntry
-from .engine.model import Occurrence, OccurrenceState
+from .engine.model import Occurrence, OccurrenceState, QuotaPeriod
 from .entity import PersonEntity, person_slug
 from .manager import RitualsManager
 
@@ -55,8 +55,12 @@ class RitualsTodayList(PersonEntity, TodoListEntity):
         """Items of the day."""
         items = []
         for occ in self.manager.today():
+            if not occ.tracked:
+                continue  # pure reminder: nothing to tick
             summary, description = describe(self.manager, occ)
-            done_today = occ.quota and occ.due.date() in occ.days_done
+            done_today = (
+                occ.quota is QuotaPeriod.WEEK and occ.due.date() in occ.days_done
+            )
             items.append(
                 TodoItem(
                     uid=occ.id,

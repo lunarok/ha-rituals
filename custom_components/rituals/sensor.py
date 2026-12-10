@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from . import RitualsConfigEntry
 from .engine import schedule
-from .engine.model import CLOSED_OK_STATES, OccurrenceState, RhythmKind
+from .engine.model import CLOSED_OK_STATES, OccurrenceState, QuotaPeriod, RhythmKind
 from .entity import PersonEntity, RitualEntity, person_slug
 from .manager import RitualsManager
 
@@ -28,10 +28,10 @@ async def async_setup_entry(
     manager = entry.runtime_data
     async_add_entities([TodayRateSensor(manager), WeekRateSensor(manager)])
     for ritual_id in manager.rituals:
-        async_add_entities(
-            [NextDueSensor(manager, ritual_id), StreakSensor(manager, ritual_id)],
-            config_subentry_id=ritual_id,
-        )
+        entities: list[SensorEntity] = [NextDueSensor(manager, ritual_id)]
+        if manager.rituals[ritual_id].track:
+            entities.append(StreakSensor(manager, ritual_id))
+        async_add_entities(entities, config_subentry_id=ritual_id)
 
 
 class _RateSensor(PersonEntity, SensorEntity):
@@ -57,7 +57,7 @@ class TodayRateSensor(_RateSensor):
 
     def _refresh(self) -> None:
         """Rate in percent and lists of names per state."""
-        occs = self.manager.today()
+        occs = [o for o in self.manager.today() if o.tracked]
         self._attr_native_value = schedule.completion_rate(occs, dt_util.now().date())
         self._attr_extra_state_attributes = {
             "pending": [self._name(o.ritual_id) for o in occs if o.is_open],
@@ -83,7 +83,9 @@ class WeekRateSensor(_RateSensor):
         self._attr_native_value = schedule.completion_rate(occs)
         self._attr_extra_state_attributes = {
             "quotas": {
-                self._name(o.ritual_id): f"{o.count}/{o.target}" for o in occs if o.quota
+                self._name(o.ritual_id): f"{o.count}/{o.target}"
+                for o in occs
+                if o.quota is QuotaPeriod.WEEK
             },
             "missed": len([o for o in occs if o.state is OccurrenceState.MISSED]),
         }

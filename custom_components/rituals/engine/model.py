@@ -23,6 +23,14 @@ class RhythmKind(StrEnum):
     DAILY = "daily"  # every day, at one or more times
     WEEKDAYS = "weekdays"  # some days of the week, at one or more times
     WEEKLY_QUOTA = "weekly_quota"  # N times a week, flexible days
+    DAILY_QUOTA = "daily_quota"  # N times a day, no fixed time
+
+
+class QuotaPeriod(StrEnum):
+    """Period of a quota occurrence."""
+
+    DAY = "day"
+    WEEK = "week"
 
 
 class OccurrenceState(StrEnum):
@@ -47,7 +55,7 @@ class Rhythm:
     kind: RhythmKind
     times: tuple[time, ...] = ()
     weekdays: frozenset[int] = frozenset()  # 0 = Monday
-    weekly_target: int = 0
+    target: int = 0  # target of a quota (per week or per day)
     hint_time: time | None = None
 
     def is_scheduled_on(self, day: date) -> bool:
@@ -69,14 +77,15 @@ class Ritual:
     rhythm: Rhythm
     profile: str = "simple"
     enabled: bool = True
+    track: bool = True  # False: pure reminder, nothing to tick, not counted
 
 
 @dataclass(slots=True)
 class Occurrence:
     """One dated instance of a ritual.
 
-    For a weekly quota, the occurrence is the whole week: ``due`` is the hint
-    time of its first day and ``count``/``target`` track progress.
+    For a quota, the occurrence is the whole day or week and
+    ``count``/``target`` track progress.
     """
 
     id: str
@@ -86,7 +95,10 @@ class Occurrence:
     state: OccurrenceState = OccurrenceState.PENDING
     done_at: datetime | None = None
     snoozed_until: datetime | None = None
-    quota: bool = False
+    quota: QuotaPeriod | None = None
+    tracked: bool = True
+    # Base reminder moments; None means "at the effective due time".
+    reminders: tuple[datetime, ...] | None = None
     count: int = 0
     target: int = 1
     days_done: list[date] = field(default_factory=list)
@@ -97,6 +109,15 @@ class Occurrence:
     def is_open(self) -> bool:
         """Return True if the occurrence still expects an action."""
         return self.state in OPEN_STATES
+
+    def base_reminders(self) -> list[datetime]:
+        """Reminder moments before follow-ups, snooze applied."""
+        if self.reminders is None:
+            return [self.effective_due]
+        times = list(self.reminders)
+        if self.snoozed_until:
+            times = [t for t in times if t > self.snoozed_until] + [self.snoozed_until]
+        return sorted(times)
 
     @property
     def effective_due(self) -> datetime:

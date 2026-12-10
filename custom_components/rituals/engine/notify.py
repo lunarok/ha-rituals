@@ -92,8 +92,11 @@ def reminder_times(occ: Occurrence, profile: Profile,
     """Moments a reminder event fires for this occurrence."""
     if not profile.notify or not occ.is_open:
         return []
-    base = occ.effective_due
-    times = [base] + [base + timedelta(minutes=m) for m in profile.followups]
+    times = []
+    for base in occ.base_reminders():
+        times.append(base)
+        if occ.tracked:  # a pure reminder is never followed up
+            times += [base + timedelta(minutes=m) for m in profile.followups]
     if quiet:
         times = [quiet.release(t) for t in times]
     return sorted(set(times))
@@ -140,15 +143,19 @@ def build_notification(
     notification = Notification()
     for occ in occs:
         profile = _profile(occ, ritual_profiles, profiles)
-        if not profile.notify or not occ.is_open or occ.effective_due > horizon:
+        bases = [b for b in occ.base_reminders() if b <= horizon]
+        if not profile.notify or not occ.is_open or not bases:
+            continue
+        if not occ.tracked and not any(since is None or b > since for b in bases):
+            # A pure reminder is shown once, then dropped on the next update.
             continue
         notification.items.append(
-            NotificationItem(occ, followup=occ.effective_due + window < now)
+            NotificationItem(occ, followup=occ.tracked and bases[-1] + window < now)
         )
         if not silent and profile.sound and any(
             (since is None or t > since) and t <= horizon
             for t in reminder_times(occ, profile, quiet)
         ):
             notification.sound = True
-    notification.items.sort(key=lambda i: (i.occurrence.effective_due, i.occurrence.id))
+    notification.items.sort(key=lambda i: (i.occurrence.due, i.occurrence.id))
     return notification

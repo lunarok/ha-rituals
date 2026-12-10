@@ -35,9 +35,10 @@ from .const import (
     CONF_QUIET_START,
     CONF_RETENTION_DAYS,
     CONF_RHYTHM,
+    CONF_TARGET,
     CONF_TIMES,
+    CONF_TRACK,
     CONF_WEEKDAYS,
-    CONF_WEEKLY_TARGET,
     DEFAULT_GROUP_WINDOW,
     DEFAULT_INSISTENT_DELAYS,
     DEFAULT_PROFILE,
@@ -205,9 +206,13 @@ class RitualSubentryFlow(ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Name, type, rhythm and reminder profile."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_schedule()
+            if not user_input[CONF_TRACK] and user_input[CONF_PROFILE] == "none":
+                errors["base"] = "nothing_to_do"
+            else:
+                self._data.update(user_input)
+                return await self.async_step_schedule()
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME): selector.TextSelector(),
@@ -220,23 +225,34 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                 vol.Required(CONF_PROFILE, default=DEFAULT_PROFILE): _select(
                     PROFILES, "profile"
                 ),
+                vol.Required(CONF_TRACK, default=True): selector.BooleanSelector(),
             }
         )
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(schema, self._data),
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or self._data
+            ),
+            errors=errors,
         )
 
     async def async_step_schedule(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Times, days or weekly quota depending on the rhythm."""
+        """Times, days or quota depending on the rhythm."""
         rhythm = RhythmKind(self._data[CONF_RHYTHM])
         errors: dict[str, str] = {}
         if user_input is not None:
             if rhythm is RhythmKind.WEEKLY_QUOTA:
-                user_input[CONF_WEEKLY_TARGET] = int(user_input[CONF_WEEKLY_TARGET])
+                user_input[CONF_TARGET] = int(user_input[CONF_TARGET])
                 user_input.setdefault(CONF_TIMES, [])
+            elif rhythm is RhythmKind.DAILY_QUOTA:
+                user_input[CONF_TARGET] = int(user_input[CONF_TARGET])
+                times = _valid_times(user_input.get(CONF_TIMES) or [])
+                if times is None:
+                    errors[CONF_TIMES] = "invalid_time"
+                else:
+                    user_input[CONF_TIMES] = times
             else:
                 times = _valid_times(user_input.get(CONF_TIMES) or [])
                 if not times:
@@ -246,7 +262,7 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                 if rhythm is RhythmKind.WEEKDAYS and not user_input.get(CONF_WEEKDAYS):
                     errors[CONF_WEEKDAYS] = "no_weekday"
             if not errors:
-                for key in (CONF_TIMES, CONF_WEEKDAYS, CONF_WEEKLY_TARGET, CONF_HINT_TIME):
+                for key in (CONF_TIMES, CONF_WEEKDAYS, CONF_TARGET, CONF_HINT_TIME):
                     self._data.pop(key, None)
                 self._data.update(user_input)
                 return await self.async_step_details()
@@ -255,11 +271,19 @@ class RitualSubentryFlow(ConfigSubentryFlow):
         if rhythm is RhythmKind.WEEKDAYS:
             fields[vol.Required(CONF_WEEKDAYS)] = _select(WEEKDAYS, "weekday", multiple=True)
         if rhythm is RhythmKind.WEEKLY_QUOTA:
-            fields[vol.Required(CONF_WEEKLY_TARGET, default=3)] = selector.NumberSelector(
+            fields[vol.Required(CONF_TARGET, default=3)] = selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=21, step=1,
                                               mode=selector.NumberSelectorMode.BOX)
             )
             fields[vol.Required(CONF_HINT_TIME, default="17:00:00")] = selector.TimeSelector()
+        elif rhythm is RhythmKind.DAILY_QUOTA:
+            fields[vol.Required(CONF_TARGET, default=3)] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=50, step=1,
+                                              mode=selector.NumberSelectorMode.BOX)
+            )
+            fields[vol.Optional(CONF_TIMES)] = selector.TextSelector(
+                selector.TextSelectorConfig(multiple=True)
+            )
         else:
             fields[vol.Required(CONF_TIMES)] = selector.TextSelector(
                 selector.TextSelectorConfig(multiple=True)

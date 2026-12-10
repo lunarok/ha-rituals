@@ -28,9 +28,10 @@ from .const import (
     CONF_PROFILE,
     CONF_RETENTION_DAYS,
     CONF_RHYTHM,
+    CONF_TARGET,
     CONF_TIMES,
+    CONF_TRACK,
     CONF_WEEKDAYS,
-    CONF_WEEKLY_TARGET,
     DEFAULT_GROUP_WINDOW,
     DEFAULT_PROFILE,
     DEFAULT_RETENTION_DAYS,
@@ -69,6 +70,7 @@ class RitualConfig:
     kind: RitualKind
     rhythm: Rhythm
     profile: str
+    track: bool = True
     dose: str | None = None
     instructions: str | None = None
     duration: int | None = None  # minutes
@@ -90,10 +92,11 @@ class RitualConfig:
                 weekdays=frozenset(
                     WEEKDAYS.index(d) for d in data.get(CONF_WEEKDAYS, [])
                 ),
-                weekly_target=int(data.get(CONF_WEEKLY_TARGET) or 0),
+                target=int(data.get(CONF_TARGET) or 0),
                 hint_time=parse_time(hint) if hint else None,
             ),
             profile=data.get(CONF_PROFILE, DEFAULT_PROFILE),
+            track=data.get(CONF_TRACK, True),
             dose=data.get(CONF_DOSE) or None,
             instructions=data.get(CONF_INSTRUCTIONS) or None,
             duration=int(data[CONF_DURATION]) if data.get(CONF_DURATION) else None,
@@ -216,6 +219,7 @@ class RitualsManager:
             rhythm=cfg.rhythm,
             profile=cfg.profile,
             enabled=self.is_enabled(ritual_id),
+            track=cfg.track,
         )
 
     def engine_rituals(self) -> list[Ritual]:
@@ -223,7 +227,7 @@ class RitualsManager:
         return [self.engine_ritual(rid) for rid in self.rituals]
 
     def today(self) -> list[Occurrence]:
-        """Today's list: timed occurrences and the quotas relevant today."""
+        """Today's occurrences: timed ones and the quotas relevant today."""
         now = dt_util.now()
         today = now.date()
         return [

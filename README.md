@@ -21,8 +21,9 @@ Early development (0.1.0). Available now:
   (notification service, quiet hours, grouping window, follow-up delays,
   lock-screen privacy) and history retention;
 - one **ritual** per subentry: *type* (intake, workout session, activity) ×
-  *rhythm* (every day at set times, some weekdays at set times, N times a week
-  with flexible days);
+  *rhythm* (every day at set times, some weekdays at set times, N times a day
+  without fixed time, N times a week with flexible days) × reminder profile,
+  and whether completion is *tracked* (off = pure reminder, nothing to tick);
 - entities per person: `todo.rituals_<person>` (today's list, tick = done),
   `calendar.rituals_<person>`, `sensor.rituals_<person>_today` and
   `sensor.rituals_<person>_week` (completion rates);
@@ -46,9 +47,10 @@ progression, the sidebar panel and a dashboard card.
 
 Every ritual produces dated **occurrences** with a state: `pending`, `done`,
 `partial`, `snoozed`, `skipped`, `missed` (once the day, or the week for a
-quota, is over). Skipped occurrences are excluded from completion rates. For
-"N times a week", the occurrence is the week's quota (0…N); it is proposed
-each day until reached, except on days already done.
+quota, is over). For a tracked ritual, a skipped occurrence counts as not done;
+untracked rituals (pure reminders) are never counted. For "N times a day" and
+"N times a week", the occurrence is the day's or week's quota (0…N); a weekly
+quota is proposed each day until reached, except on days already done.
 
 ## Development
 
@@ -62,4 +64,4 @@ Home Assistant and can be tested with plain `pytest`.
 
 ## License
 
-See [LICENSE](LICENSE).
+GPL-3.0, see [LICENSE](LICENSE).

@@ -27,7 +27,7 @@ def weekdays(rid="w", days=(0, 2, 4)):
 
 def quota(rid="q", target=3):
     return Ritual(rid, rid.upper(), RitualKind.ACTIVITY,
-                  Rhythm(RhythmKind.WEEKLY_QUOTA, weekly_target=target,
+                  Rhythm(RhythmKind.WEEKLY_QUOTA, target=target,
                          hint_time=time(17, 0)))
 
 
@@ -106,14 +106,14 @@ def test_quota_skip_today_stops_proposal():
     assert not schedule.quota_needs_today(occ, MONDAY)
 
 
-def test_completion_rate_ignores_skipped():
+def test_completion_rate_counts_skipped_as_not_done():
     ritual = daily(times=((8, 0), (12, 0), (19, 0)))
     now = at(MONDAY, 20)
     occs = schedule.occurrences_for_day([ritual], {}, MONDAY, now)
     records = {occs[0].id: schedule.complete(occs[0], now),
                occs[1].id: schedule.skip(occs[1], now)}
     occs = schedule.occurrences_for_day([ritual], records, MONDAY, now)
-    assert schedule.completion_rate(occs) == 50.0
+    assert schedule.completion_rate(occs) == 33.3
     assert schedule.completion_rate([]) is None
 
 
@@ -138,3 +138,42 @@ def test_next_due():
     occ = schedule.planned_timed(ritual, MONDAY, TZ)[0]
     records = {occ.id: schedule.complete(occ, at(MONDAY, 8))}
     assert schedule.next_due(ritual, records, at(MONDAY, 9)) == at(MONDAY, 19)
+
+
+def daily_quota(rid="h", target=3, times=()):
+    return Ritual(rid, rid.upper(), RitualKind.ACTIVITY,
+                  Rhythm(RhythmKind.DAILY_QUOTA, target=target,
+                         times=tuple(time(*t) for t in times)))
+
+
+def test_daily_quota_counts_and_misses():
+    ritual = daily_quota(target=2)
+    now = at(MONDAY, 10)
+    occ = schedule.occurrences_for_day([ritual], {}, MONDAY, now)[0]
+    assert occ.quota == "day" and occ.target == 2 and occ.base_reminders() == []
+    records = {occ.id: schedule.complete(occ, now)}
+    occ = schedule.occurrences_for_day([ritual], records, MONDAY, now)[0]
+    assert occ.count == 1 and occ.is_open
+    assert schedule.completion_rate([occ]) == 50.0
+    # Next day, not reached: missed. Streak broken.
+    tuesday = MONDAY + timedelta(1)
+    occ = schedule.occurrences_for_day([ritual], records, MONDAY, at(tuesday, 8))[0]
+    assert occ.state is OccurrenceState.MISSED
+    records[occ.id] = schedule.complete(occ, now)
+    assert schedule.streak(ritual, records, at(tuesday, 8)) == 1
+
+
+def test_daily_quota_reminders_at_hint_times():
+    ritual = daily_quota(target=3, times=((12, 0), (8, 0)))
+    occ = schedule.occurrences_for_day([ritual], {}, MONDAY, at(MONDAY, 9))[0]
+    assert [t.hour for t in occ.base_reminders()] == [8, 12]
+    assert schedule.next_due(ritual, {}, at(MONDAY, 9)) == at(MONDAY, 12)
+
+
+def test_untracked_is_never_missed_nor_counted():
+    ritual = Ritual("r", "R", RitualKind.ACTIVITY,
+                    Rhythm(RhythmKind.DAILY, times=(time(8),)), track=False)
+    occs = schedule.occurrences_for_day([ritual], {}, MONDAY, at(MONDAY + timedelta(1), 9))
+    assert occs[0].state is OccurrenceState.PENDING and not occs[0].tracked
+    assert schedule.completion_rate(occs) is None
+    assert schedule.streak(ritual, {}, at(MONDAY, 9)) == 0

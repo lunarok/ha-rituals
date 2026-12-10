@@ -89,3 +89,15 @@ def test_snooze_moves_item_out():
     assert [i.occurrence.ritual_id for i in n.items] == ["B"]
     assert next_wakeup(occs(records, at(8)), PROFILES, DEFAULT_PROFILES,
                        at(8, 16)) == at(8, 30)
+
+
+def test_pure_reminder_shown_once_without_followups():
+    reminder = Ritual("R", "R", RitualKind.ACTIVITY,
+                      Rhythm(RhythmKind.DAILY, times=(time(8),)), track=False)
+    profiles = {"R": "insistent"}
+    day_occs = schedule.occurrences_for_day([reminder], {}, DAY, at(8))
+    n = build_notification(day_occs, profiles, DEFAULT_PROFILES, at(8))
+    assert names(n) == [("R", False)] and n.sound
+    assert next_wakeup(day_occs, profiles, DEFAULT_PROFILES, at(8, 5)) is None
+    n = build_notification(day_occs, profiles, DEFAULT_PROFILES, at(8, 30), since=at(8, 5))
+    assert n.empty

@@ -39,7 +39,14 @@ async def test_person_and_ritual_flow(hass: HomeAssistant) -> None:
     )
     flow = await hass.config_entries.subentries.async_configure(
         flow["flow_id"],
-        {"name": "Stretching", "kind": "activity", "rhythm": "weekdays", "profile": "insistent"},
+        {"name": "Stretching", "kind": "activity", "rhythm": "weekdays", "profile": "none",
+         "track": False},
+    )
+    assert flow["errors"] == {"base": "nothing_to_do"}
+    flow = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"],
+        {"name": "Stretching", "kind": "activity", "rhythm": "weekdays", "profile": "insistent",
+         "track": True},
     )
     assert flow["step_id"] == "schedule"
     flow = await hass.config_entries.subentries.async_configure(

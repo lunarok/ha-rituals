@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from . import RitualsConfigEntry
 from .const import DEFAULT_EVENT_MINUTES
-from .engine.model import Occurrence
+from .engine.model import Occurrence, QuotaPeriod
 from .entity import PersonEntity, person_slug
 from .manager import RitualsManager
 
@@ -43,7 +43,7 @@ class RitualsCalendar(PersonEntity, CalendarEntity):
         if occ.quota:
             return CalendarEvent(
                 start=occ.day,
-                end=occ.day + timedelta(days=7),
+                end=occ.day + timedelta(days=7 if occ.quota is QuotaPeriod.WEEK else 1),
                 summary=f"{cfg.name} ({occ.count}/{occ.target})",
                 description=occ.state.value,
                 uid=occ.id,

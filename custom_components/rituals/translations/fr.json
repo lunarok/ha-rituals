@@ -53,10 +53,12 @@
             "name": "Nom",
             "kind": "Type",
             "rhythm": "Rythme",
-            "profile": "Profil de relance"
+            "profile": "Profil de relance",
+            "track": "Suivre la réalisation"
           },
           "data_description": {
-            "profile": "Aucun : compté sans notification. Nuit : listé sans son."
+            "profile": "Aucun : compté sans notification. Nuit : listé sans son.",
+            "track": "Désactivé : simple rappel, rien à cocher et non compté. Activé : une occurrence sautée compte comme ratée."
           }
         },
         "schedule": {
@@ -64,11 +66,11 @@
           "data": {
             "times": "Heures",
             "weekdays": "Jours",
-            "weekly_target": "Nombre de fois par semaine",
+            "target": "Nombre de fois",
             "hint_time": "Heure du rappel"
           },
           "data_description": {
-            "times": "Une heure par ligne, HH:MM.",
+            "times": "Une heure par ligne, HH:MM. Facultatif pour N fois par jour (heures de rappel).",
             "hint_time": "Rappel tant que le quota de la semaine n'est pas atteint, les jours pas encore faits."
           }
         },
@@ -84,7 +86,8 @@
       },
       "error": {
         "invalid_time": "Saisissez au moins une heure valide (HH:MM).",
-        "no_weekday": "Choisissez au moins un jour."
+        "no_weekday": "Choisissez au moins un jour.",
+        "nothing_to_do": "Sans rappel ni suivi, ce rituel ne ferait rien."
       },
       "abort": {
         "reconfigure_successful": "Rituel mis à jour."
@@ -103,7 +106,8 @@
       "options": {
         "daily": "Tous les jours",
         "weekdays": "Certains jours de la semaine",
-        "weekly_quota": "N fois par semaine (souple)"
+        "weekly_quota": "N fois par semaine (souple)",
+        "daily_quota": "N fois par jour (sans horaire fixe)"
       }
     },
     "profile": {

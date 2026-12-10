@@ -53,10 +53,12 @@
             "name": "Name",
             "kind": "Type",
             "rhythm": "Rhythm",
-            "profile": "Reminder profile"
+            "profile": "Reminder profile",
+            "track": "Track completion"
           },
           "data_description": {
-            "profile": "None: tracked without notification. Night: listed silently."
+            "profile": "None: tracked without notification. Night: listed silently.",
+            "track": "Off: reminder only, nothing to tick and not counted. On: a skipped occurrence counts as not done."
           }
         },
         "schedule": {
@@ -64,11 +66,11 @@
           "data": {
             "times": "Times",
             "weekdays": "Days",
-            "weekly_target": "Times per week",
+            "target": "Number of times",
             "hint_time": "Reminder time"
           },
           "data_description": {
-            "times": "One time per line, HH:MM.",
+            "times": "One time per line, HH:MM. Optional for N times a day (reminder times).",
             "hint_time": "Reminder while the weekly quota is not reached, on days not done yet."
           }
         },
@@ -84,7 +86,8 @@
       },
       "error": {
         "invalid_time": "Enter at least one valid time (HH:MM).",
-        "no_weekday": "Pick at least one day."
+        "no_weekday": "Pick at least one day.",
+        "nothing_to_do": "With no reminder and no tracking, this ritual would do nothing."
       },
       "abort": {
         "reconfigure_successful": "Ritual updated."
@@ -103,7 +106,8 @@
       "options": {
         "daily": "Every day",
         "weekdays": "Some days of the week",
-        "weekly_quota": "N times a week (flexible)"
+        "weekly_quota": "N times a week (flexible)",
+        "daily_quota": "N times a day (no fixed time)"
       }
     },
     "profile": {
