@@ -52,6 +52,23 @@ Un ritual combina un **tipo** (qué) y un **ritmo** (cuándo).
 Para *N veces al día* y *N veces por semana*, la ocurrencia es un contador
 (0…N) del día o de la semana.
 
+Un ritual empieza al crearse: las ocurrencias anteriores no existen, así
+que nada de más temprano en el día aparece ni se pierde. Un ritual *N veces
+por semana* creado a mitad de semana tiene un objetivo prorrateado esa semana
+(3 por semana creado un jueves: 2). Pausar un ritual con su interruptor
+*Activo* funciona igual: el periodo en pausa nunca cuenta como perdido.
+
+En lugar de horas fijas (o además), *Todos los días* y *Algunos días de la
+semana* pueden seguir una **entidad de anclaje** que contiene una marca de
+tiempo (un sensor de marca de tiempo, o `sun.sun` con el atributo
+`next_rising`), con un desfase en minutos. La hora sigue la hora del día de
+la entidad; si no tiene, se usa una hora de respaldo.
+
+*N veces por semana* puede **insistir cuando la semana se complica**: en
+cuanto los días que quedan después de hoy no superan las veces que faltan
+(1 de 3 el viernes), el recordatorio del día usa el perfil *Insistente*, y el
+panel muestra cuántas faltan.
+
 ## Perfiles de recordatorio y seguimiento
 
 | Perfil | Notificación | Repeticiones |
@@ -70,8 +87,9 @@ Para *N veces al día* y *N veces por semana*, la ocurrencia es un contador
   y desaparece en la siguiente actualización; no hay nada que marcar y
   nunca se cuenta.
 
-Un ritual sin recordatorio ni seguimiento no haría nada: el formulario lo
-rechaza.
+Con el seguimiento *desactivado* y el perfil *Ninguno*, el ritual es una
+simple **referencia**: aparece en el calendario y, atenuado, en el panel,
+pero nunca se notifica, nunca está en la lista de tareas y nunca se cuenta.
 
 ## Notificaciones
 
@@ -123,6 +141,13 @@ que siguen presentes.
 | `level` | lista ordenada de niveles, inicio | nivel siguiente |
 | `bodyweight` | ninguno | solo repeticiones |
 | `time` | escalón en segundos, inicio | + escalón (las repeticiones son segundos) |
+
+Opcional: `rest_seconds` en un bloque o un ejercicio (manda el del
+ejercicio, luego el del bloque y luego el del programa; en un superset o un
+circuito, el descanso llega tras el último ejercicio de la ronda), y
+`"per_side": true` para un ejercicio unilateral: el modo guiado pide
+izquierda y derecha, y la progresión sigue el lado más débil. Se aceptan
+repeticiones fijas (`"reps": {"min": 12, "max": 12}`).
 
 ### Registrar una sesión
 
@@ -186,7 +211,8 @@ hide_closed: false      # optional
 | `todo.rituals_<persona>` | lista del día: marcar un elemento lo da por hecho |
 | `calendar.rituals_<persona>` | ocurrencias pasadas y próximas |
 | `sensor.rituals_<persona>_today` | tasa de realización del día, con las listas de pendientes y hechos |
-| `sensor.rituals_<persona>_week` | tasa de realización de la semana, con las cuotas semanales |
+| `sensor.rituals_<persona>_week` | tasa de realización de la semana, con las cuotas semanales y un balance por ritual y por sesión |
+| `sensor.rituals_<persona>_last_week` | lo mismo para la semana anterior, fijo: útil para un balance el lunes |
 | por ritual | próximo vencimiento, racha, interruptor *Activo* para pausarlo |
 | por ejercicio | carga actual, desde cuándo, progresión propuesta |
 

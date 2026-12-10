@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -27,7 +29,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors."""
     manager = entry.runtime_data
-    async_add_entities([TodayRateSensor(manager), WeekRateSensor(manager)])
+    async_add_entities([TodayRateSensor(manager), WeekRateSensor(manager),
+                        LastWeekSensor(manager)])
     for ritual_id in manager.rituals:
         entities: list[SensorEntity] = [NextDueSensor(manager, ritual_id)]
         if manager.rituals[ritual_id].track:
@@ -41,6 +44,8 @@ async def async_setup_entry(
 
 
 class _RateSensor(PersonEntity, SensorEntity):
+    # The report is for automations, not worth a copy in the history database.
+    _unrecorded_attributes = frozenset({"rituals", "sessions"})
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 0
@@ -87,13 +92,35 @@ class WeekRateSensor(_RateSensor):
         """Rate in percent, weekly quotas and missed occurrences."""
         occs = self.manager.week()
         self._attr_native_value = schedule.completion_rate(occs)
+        today = dt_util.now().date()
+        monday = schedule.week_start(today)
         self._attr_extra_state_attributes = {
             "quotas": {
                 self._name(o.ritual_id): f"{o.count}/{o.target}"
                 for o in occs
-                if o.quota is QuotaPeriod.WEEK
+                if o.quota is QuotaPeriod.WEEK and o.tracked
             },
             "missed": len([o for o in occs if o.state is OccurrenceState.MISSED]),
+            **self.manager.report(monday, monday + timedelta(days=6)),
+        }
+
+
+class LastWeekSensor(_RateSensor):
+    """The previous week, frozen: for a report on Monday morning."""
+
+    def __init__(self, manager: RitualsManager) -> None:
+        """Initialize."""
+        super().__init__(manager, "last_week")
+
+    def _refresh(self) -> None:
+        """Rate of last week and the same report as the current week."""
+        monday = schedule.week_start(dt_util.now().date()) - timedelta(days=7)
+        sunday = monday + timedelta(days=6)
+        occs = [o for o in self.manager.between(monday, sunday) if o.tracked]
+        self._attr_native_value = schedule.completion_rate(occs)
+        self._attr_extra_state_attributes = {
+            "missed": len([o for o in occs if o.state is OccurrenceState.MISSED]),
+            **self.manager.report(monday, sunday),
         }
 
 
@@ -108,8 +135,11 @@ class NextDueSensor(RitualEntity, SensorEntity):
         super().__init__(manager, ritual_id, "next_due")
 
     def _refresh(self) -> None:
-        """Next due time."""
+        """Next due time; anchors with their computed time, if any."""
         self._attr_native_value = self.manager.next_due(self.ritual_id)
+        if self.manager.rituals[self.ritual_id].anchors:
+            self._attr_extra_state_attributes = {
+                "anchors": self.manager.anchor_status(self.ritual_id)}
 
 
 class StreakSensor(RitualEntity, SensorEntity):

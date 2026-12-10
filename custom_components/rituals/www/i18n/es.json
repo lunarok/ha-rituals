@@ -71,5 +71,12 @@
   "no_sessions": "Ningún ritual de tipo sesión. Añade uno con el tipo Sesión en los ajustes de la integración.",
   "no_program_short": "Aún no hay programa.",
   "program_help": "Edita el JSON de abajo y vuelve a importarlo, o carga un archivo. El historial se conserva por id de ejercicio.",
-  "open_panel": "Abrir Rituales"
+  "open_panel": "Abrir Rituales",
+  "around": "hacia las {time}",
+  "landmark": "Referencia",
+  "tight": "quedan {left} en {days} días",
+  "per_side": "por lado",
+  "left": "I",
+  "right": "D",
+  "chained": "Pasa al siguiente ejercicio sin descanso."
 }

@@ -69,6 +69,10 @@ export const STYLES = `
     border-radius: 12px; background: var(--card-background-color);
     border: 1px solid var(--divider-color); }
   .item.closed { opacity: .6; }
+  .item.marker { background: transparent; border-style: dashed; opacity: .75; }
+  .item.tight { border-color: var(--warning-color, #ffa600); }
+  .tight-note { color: var(--warning-color, #ffa600); }
+  .time.hint { font-style: italic; opacity: .7; }
   .item .time { font-variant-numeric: tabular-nums; min-width: 3.2em;
     color: var(--secondary-text-color); }
   .item .main { flex: 1; min-width: 0; cursor: pointer; }
@@ -102,6 +106,7 @@ export const STYLES = `
   .sets { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
   .set { display: flex; align-items: center; gap: 12px; }
   .set .label { flex: 1; }
+  .set .side { font-size: .8em; color: var(--secondary-text-color); }
   .set .value { font-size: 1.6em; min-width: 2.2em; text-align: center;
     font-variant-numeric: tabular-nums; }
   .set button { width: 48px; height: 48px; border-radius: 50%; font-size: 1.4em; padding: 0; }
@@ -116,13 +121,24 @@ export const STYLES = `
 
 const fmtTime = (iso) => iso.slice(11, 16);
 
+/** Time column: the time, the quota's indicative time (dimmed), or "·". */
+export function timeCell(item, t) {
+  if (item.timed) return `<span class="time">${fmtTime(item.due)}</span>`;
+  if (item.hint) {
+    return `<span class="time hint" title="${t("around", { time: item.hint })}">~${esc(item.hint)}</span>`;
+  }
+  return `<span class="time">·</span>`;
+}
+
 /** One row of a day list. */
 export function itemRow(item, t, { compact = false } = {}) {
   const closed = !(item.state === "pending" || item.state === "snoozed") || item.done_today;
   const sub = [];
   if (item.quota) sub.push(t(`quota_${item.quota}`, { count: item.count, target: item.target }));
   if (item.dose) sub.push(esc(item.dose));
-  if (!item.tracked) sub.push(t("reminder_only"));
+  if (item.marker) sub.push(t("landmark"));
+  else if (!item.tracked) sub.push(t("reminder_only"));
+  if (item.tight) sub.push(`<span class="tight-note">${t("tight", { left: item.left, days: item.days_left })}</span>`);
   const state = item.done_today ? "done" : item.state;
   // A session with a program: "Done" opens the guided mode to log the sets.
   const guided = item.kind === "session" && item.has_program;
@@ -135,13 +151,14 @@ export function itemRow(item, t, { compact = false } = {}) {
          ${guided
            ? `<button class="icon primary" data-open="${esc(item.id)}" title="${t("start_session")}"><ha-icon icon="mdi:check"></ha-icon></button>`
            : `<button class="icon primary" data-act="done" title="${t("done")}"><ha-icon icon="mdi:check"></ha-icon></button>`}`;
-  return `<div class="item ${closed ? "closed" : ""}" data-occ="${esc(item.id)}">
-    <span class="time">${item.timed ? fmtTime(item.due) : "·"}</span>
+  const cls = item.marker ? "marker" : closed ? "closed" : item.tight ? "tight" : "";
+  return `<div class="item ${cls}" data-occ="${esc(item.id)}">
+    ${timeCell(item, t)}
     <div class="main" data-open="${esc(item.id)}">
       <div class="name">${esc(item.name)}</div>
       ${compact || !sub.length ? "" : `<div class="sub">${sub.join(" · ")}</div>`}
     </div>
-    ${state !== "pending" ? `<span class="chip ${state}">${t(`state_${state}`)}</span>` : ""}
+    ${state !== "pending" && item.tracked ? `<span class="chip ${state}">${t(`state_${state}`)}</span>` : ""}
     <div class="actions">${buttons}</div>
   </div>`;
 }
@@ -168,7 +185,7 @@ export function openItemDialog(root, { api, entryId, item, t, onChange }) {
   }
   const dialog = makeDialog(root, item.name);
   const body = dialog.querySelector(".body");
-  const parts = [`<div class="muted">${t(`kind_${item.kind}`)}${item.timed ? ` · ${fmtTime(item.due)}` : ""}</div>`];
+  const parts = [`<div class="muted">${t(`kind_${item.kind}`)}${item.timed ? ` · ${fmtTime(item.due)}` : item.hint ? ` · ${t("around", { time: item.hint })}` : ""}</div>`];
   if (item.quota) parts.push(`<div class="block">${t(`quota_${item.quota}`, { count: item.count, target: item.target })}</div>`);
   if (item.dose) parts.push(`<div class="block"><h3>${esc(item.dose)}</h3></div>`);
   if (item.instructions) parts.push(`<div class="block pre">${esc(item.instructions)}</div>`);
@@ -287,8 +304,16 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   let index = Math.max(0, exercises.findIndex((e) => e.id === exerciseId));
   for (const ex of exercises) {
     const last = (data.exercises[ex.id]?.history || []).slice(-1)[0];
-    logged[ex.id] = Array.from({ length: ex.sets }, (_, i) => (last && last.reps[i]) ?? ex.reps.min);
+    logged[ex.id] = Array.from({ length: ex.sets }, (_, i) => {
+      const value = (last && last.reps[i]) ?? ex.reps.min;
+      if (!ex.per_side) return value;
+      return (last && last.sides && last.sides[i]) ? [...last.sides[i]] : [value, value];
+    });
   }
+  const restOf = (ex) => data.exercises[ex.id]?.rest ?? data.program.rest_seconds;
+  const stepper = (value, i, side) => `<button data-step="-1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>−</button>
+        <span class="value">${value}</span>
+        <button data-step="1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>+</button>`;
   const render = () => {
     const ex = exercises[index];
     const state = data.exercises[ex.id] || {};
@@ -307,17 +332,19 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
         <button class="primary" data-decide="1">${t("accept")}</button></div></div>` : ""}
       ${ex.instructions ? `<div class="block pre">${esc(ex.instructions)}</div>` : ""}
       ${ex.media ? `<div class="block"><a href="${esc(ex.media)}" target="_blank" rel="noopener">${t("media")}</a></div>` : ""}
-      <div class="muted">${ex.reps.min}–${ex.reps.max} ${unit}</div>
-      <div class="sets">${logged[ex.id].map((value, i) => `<div class="set">
-        <span class="label">${t("set", { index: i + 1 })}</span>
-        <button data-step="-1" data-set="${i}">−</button>
-        <span class="value">${value}</span>
-        <button data-step="1" data-set="${i}">+</button></div>`).join("")}</div>
+      <div class="muted">${ex.reps.min === ex.reps.max ? ex.reps.min : `${ex.reps.min}–${ex.reps.max}`} ${unit}${ex.per_side ? ` ${t("per_side")}` : ""}</div>
+      <div class="sets">${logged[ex.id].map((value, i) => ex.per_side
+        ? `<div class="set"><span class="label">${t("set", { index: i + 1 })}</span>
+            <span class="side">${t("left")}</span>${stepper(value[0], i, 0)}
+            <span class="side">${t("right")}</span>${stepper(value[1], i, 1)}</div>`
+        : `<div class="set"><span class="label">${t("set", { index: i + 1 })}</span>${stepper(value, i)}</div>`).join("")}</div>
       <label><input type="checkbox" data-skip ${skipped.has(ex.id) ? "checked" : ""}> ${t("skip_exercise")}</label>
-      <div class="timer" data-rest>${data.program.rest_seconds}</div>
-      <div class="actions" style="justify-content:center"><button data-rest-btn>${t("rest", { seconds: data.program.rest_seconds })}</button></div>
+      ${restOf(ex) > 0
+        ? `<div class="timer" data-rest>${restOf(ex)}</div>
+           <div class="actions" style="justify-content:center"><button data-rest-btn>${t("rest", { seconds: restOf(ex) })}</button></div>`
+        : `<p class="muted" style="text-align:center">${t("chained")}</p>`}
       ${sparkline(history)}`;
-    countdown(dialog, data.program.rest_seconds, t, "[data-rest]", "[data-rest-btn]");
+    if (restOf(ex) > 0) countdown(dialog, restOf(ex), t, "[data-rest]", "[data-rest-btn]");
     foot.innerHTML = `<button data-nav="-1" ${index === 0 ? "disabled" : ""}>${t("previous")}</button>
       ${index < exercises.length - 1
         ? `<button class="primary" data-nav="1">${t("next")}</button>`
@@ -329,8 +356,18 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
     const ex = exercises[index];
     if (button.dataset.step) {
       const i = Number(button.dataset.set);
-      logged[ex.id][i] = Math.max(0, logged[ex.id][i] + Number(button.dataset.step));
-      button.parentElement.querySelector(".value").textContent = logged[ex.id][i];
+      const step = Number(button.dataset.step);
+      let shown;
+      if (button.dataset.side !== undefined) {
+        const side = Number(button.dataset.side);
+        logged[ex.id][i][side] = Math.max(0, logged[ex.id][i][side] + step);
+        shown = logged[ex.id][i][side];
+      } else {
+        logged[ex.id][i] = Math.max(0, logged[ex.id][i] + step);
+        shown = logged[ex.id][i];
+      }
+      const value = step < 0 ? button.nextElementSibling : button.previousElementSibling;
+      value.textContent = shown;
     } else if (button.dataset.decide) {
       data = { ...data, ...(await api.decide(entryId, ritualId, ex.id, button.dataset.decide === "1")) };
       render();

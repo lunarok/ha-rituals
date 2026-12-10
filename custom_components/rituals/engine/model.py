@@ -57,6 +57,9 @@ class Rhythm:
     weekdays: frozenset[int] = frozenset()  # 0 = Monday
     target: int = 0  # target of a quota (per week or per day)
     hint_time: time | None = None
+    # Times computed from anchor entities (one per anchor, None = unknown
+    # today: no occurrence). Their occurrence ids do not depend on the time.
+    anchors: tuple[time | None, ...] = ()
 
     def is_scheduled_on(self, day: date) -> bool:
         """Return True if timed occurrences exist on this day."""
@@ -78,6 +81,20 @@ class Ritual:
     profile: str = "simple"
     enabled: bool = True
     track: bool = True  # False: pure reminder, nothing to tick, not counted
+    # Nothing exists before ``start`` (creation) nor during a pause
+    # (``(from, to)``, ``to`` None while still paused).
+    start: datetime | None = None
+    pauses: tuple[tuple[datetime, datetime | None], ...] = ()
+    # Weekly quota: use the insistent profile once the week gets tight.
+    escalate: bool = False
+
+    def active_at(self, moment: datetime) -> bool:
+        """Return True if the ritual existed and was not paused at ``moment``."""
+        if self.start is not None and moment < self.start:
+            return False
+        return not any(
+            begin <= moment and (end is None or moment < end) for begin, end in self.pauses
+        )
 
 
 @dataclass(slots=True)
@@ -104,6 +121,11 @@ class Occurrence:
     days_done: list[date] = field(default_factory=list)
     days_skipped: list[date] = field(default_factory=list)
     detail: dict | None = None
+    # Started or resumed during its period: never "missed", not counted
+    # unless done.
+    lenient: bool = False
+    # Weekly quota with no slack left (see schedule.quota_is_tight).
+    tight: bool = False
 
     @property
     def is_open(self) -> bool:

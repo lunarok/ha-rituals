@@ -71,5 +71,12 @@
   "no_sessions": "No workout session ritual. Add one with the Session type in the integration settings.",
   "no_program_short": "No program yet.",
   "program_help": "Edit the JSON below and import it again, or load a file. Exercise histories are kept by exercise id.",
-  "open_panel": "Open Rituals"
+  "open_panel": "Open Rituals",
+  "around": "around {time}",
+  "landmark": "Landmark",
+  "tight": "{left} left in {days} days",
+  "per_side": "per side",
+  "left": "L",
+  "right": "R",
+  "chained": "Go on to the next exercise without rest."
 }

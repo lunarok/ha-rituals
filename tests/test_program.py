@@ -4,6 +4,14 @@ from datetime import date, timedelta
 
 import pytest
 from engine import program as prog
+from engine.program import (
+    ProgramError,
+    find_exercise,
+    initial_state,
+    record_session,
+    rest_after,
+    validate_program,
+)
 
 DAY = date(2026, 3, 2)
 PROGRAM = {
@@ -96,3 +104,68 @@ def test_manual_load_resets_count_and_partial() -> None:
     assert prog.is_partial(program, {"squat": [12, 12, 12]})
     assert not prog.is_partial(program, {"squat": [1, 1, 1], "pushup": [1, 1],
                                          "plank": [20, 20], "lunge": [8, 8]})
+
+
+# -- rest per block / exercise, per side, fixed reps (beta.5) -----------------
+
+SUPERSET = {
+    "name": "S", "rest_seconds": 90, "blocks": [
+        {"id": "A", "type": "superset", "rest_seconds": 120, "exercises": [
+            {"id": "row", "reps": {"min": 8, "max": 12}},
+            {"id": "pallof", "reps": {"min": 10, "max": 10}, "per_side": True},
+        ]},
+        {"id": "B", "exercises": [
+            {"id": "plank", "reps": {"min": 30, "max": 60}, "rest_seconds": 45,
+             "load": {"type": "time", "step": 5}},
+            {"id": "curl", "reps": {"min": 8, "max": 12}},
+        ]},
+    ]}
+
+
+def test_rest_priority() -> None:
+    program = validate_program(SUPERSET)
+    assert rest_after(program, "row") == 0  # chained to the next of the round
+    assert rest_after(program, "pallof") == 120  # end of round: block rest
+    assert rest_after(program, "plank") == 45  # its own
+    assert rest_after(program, "curl") == 90  # program default
+
+
+@pytest.mark.parametrize("bad", [
+    {"rest_seconds": -1}, {"rest_seconds": "60"}, {"per_side": "yes"}])
+def test_rest_and_side_validation(bad) -> None:
+    data = {"name": "X", "blocks": [{"exercises": [
+        {"id": "a", "reps": {"min": 8, "max": 10}, **bad}]}]}
+    with pytest.raises(ProgramError):
+        validate_program(data)
+    with pytest.raises(ProgramError):
+        validate_program({"name": "X", "blocks": [{"rest_seconds": -5, "exercises": [
+            {"id": "a", "reps": {"min": 8, "max": 10}}]}]})
+
+
+def test_per_side_follows_weaker_side() -> None:
+    program = validate_program(SUPERSET)
+    pallof = find_exercise(program, "pallof")
+    assert pallof["per_side"] is True
+    state = initial_state(pallof, date(2026, 3, 2))
+    # Fixed reps (10 per side), 2 sessions at top needed by default.
+    assert record_session(pallof, state, date(2026, 3, 2), [[10, 10], [10, 9], [10, 10]]) is None
+    assert state["history"][-1]["reps"] == [10, 9, 10]
+    assert state["history"][-1]["sides"] == [[10, 10], [10, 9], [10, 10]]
+    assert record_session(pallof, state, date(2026, 3, 4), [[10, 10]] * 3) is None
+    # One number means the same on both sides.
+    new = record_session(pallof, state, date(2026, 3, 6), [10, 10, 10])
+    assert new is None  # bodyweight: nothing to raise
+    row = find_exercise(program, "row")
+    assert row["per_side"] is False
+
+
+def test_fixed_reps_raise_the_load() -> None:
+    exercise = find_exercise(validate_program({"name": "X", "blocks": [{"exercises": [
+        {"id": "press", "sets": 3, "reps": {"min": 12, "max": 12},
+         "load": {"type": "weight", "step": 2, "start": 10},
+         "progression": {"sessions_at_top": 2}}]}]}), "press")
+    state = initial_state(exercise, date(2026, 3, 2))
+    assert record_session(exercise, state, date(2026, 3, 2), [12, 12, 11]) is None
+    assert record_session(exercise, state, date(2026, 3, 4), [12, 12, 12]) is None
+    assert record_session(exercise, state, date(2026, 3, 6), [12, 12, 12]) == {
+        "from": 10, "to": 12.0, "reps": 12}

@@ -39,13 +39,13 @@ async def entry(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> MockConf
         subentries_data=[
             ConfigSubentryData(
                 subentry_type="ritual", title="Workout", unique_id=None,
-                data={"name": "Workout", "kind": "session", "rhythm": "weekdays",
+                data={"created_at": "2026-01-01T00:00:00+01:00", "name": "Workout", "kind": "session", "rhythm": "weekdays",
                       "weekdays": ["mon", "wed", "fri"], "times": ["18:00"],
                       "profile": "simple"},
             ),
             ConfigSubentryData(
                 subentry_type="ritual", title="Vitamin", unique_id=None,
-                data={"name": "Vitamin", "kind": "intake", "rhythm": "daily",
+                data={"created_at": "2026-01-01T00:00:00+01:00", "name": "Vitamin", "kind": "intake", "rhythm": "daily",
                       "times": ["08:00"], "profile": "simple"},
             ),
         ],

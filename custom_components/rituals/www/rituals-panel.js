@@ -3,7 +3,7 @@
 //   /rituals?person=<entry_id>&ritual=<ritual_id>&exercise=<id>&view=<tab>
 import {
   RitualsApi, STYLES, download, esc, itemRow, loadStrings, openItemDialog,
-  openSessionDialog, pickPerson, renderImport,
+  openSessionDialog, pickPerson, renderImport, timeCell,
 } from "./rituals-common.js";
 
 const TABS = ["today", "week", "sessions", "history"];
@@ -227,7 +227,7 @@ class RitualsPanel extends HTMLElement {
       const cells = days.map((day) => {
         if (weekly) return `<td class="${day === today ? "today" : ""}"></td>`;
         const symbols = mine.filter((i) => i.day === day).map((i) =>
-          `<span class="sym ${i.state}" title="${esc(i.timed ? i.due.slice(11, 16) : "")} ${t(`state_${i.state}`)}">${SYMBOLS[i.state] || "?"}</span>`);
+          `<span class="sym ${i.state}" title="${esc(i.timed ? i.due.slice(11, 16) : i.hint || "")} ${t(`state_${i.state}`)}">${SYMBOLS[i.state] || "?"}</span>`);
         return `<td class="${day === today ? "today" : ""}">${symbols.join("")}</td>`;
       });
       const quota = weekly ? t("quota_week", { count: weekly.count, target: weekly.target }) : "";
@@ -274,7 +274,7 @@ class RitualsPanel extends HTMLElement {
     return `${head}${[...byDay.entries()].map(([day, list]) => `
       <div class="day">${esc(new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }))}</div>
       <div class="items">${list.map((i) => `<div class="item">
-        <span class="time">${i.timed ? i.due.slice(11, 16) : "·"}</span>
+        ${timeCell(i, t)}
         <div class="main"><div class="name">${esc(i.name)}</div>
           ${i.quota ? `<div class="sub">${t(`quota_${i.quota}`, { count: i.count, target: i.target })}</div>` : ""}</div>
         <span class="chip ${i.state}">${t(`state_${i.state}`)}</span></div>`).join("")}</div>`).join("")}`;

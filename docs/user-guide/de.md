@@ -52,6 +52,24 @@ Ein Ritual verbindet einen **Typ** (was) und einen **Rhythmus** (wann).
 Bei *N-mal pro Tag* und *N-mal pro Woche* ist das Vorkommen ein Zähler
 (0…N) für den Tag oder die Woche.
 
+Ein Ritual beginnt mit seiner Erstellung: Vorkommen davor gibt es nicht,
+also wird nichts von früher am Tag aufgeführt oder verpasst. Ein Ritual
+*N-mal pro Woche*, das während der Woche erstellt wird, hat in dieser Woche
+ein anteiliges Ziel (3 pro Woche, am Donnerstag erstellt: 2). Ein Ritual mit
+seinem Schalter *Aktiv* zu pausieren funktioniert genauso: Die Pause wird
+nie als verpasst gezählt.
+
+Statt fester Uhrzeiten (oder zusätzlich) können *Jeden Tag* und *Einige
+Wochentage* einer **Anker-Entität** mit einem Zeitstempel folgen (einem
+Zeitstempel-Sensor oder `sun.sun` mit dem Attribut `next_rising`), mit einem
+Versatz in Minuten. Die Uhrzeit folgt der Tageszeit der Entität; hat sie
+keine, gilt eine Ersatzuhrzeit.
+
+*N-mal pro Woche* kann **nachdrücklich erinnern, wenn die Woche knapp wird**:
+Sobald die verbleibenden Tage nach heute nicht mehr sind als die
+verbleibenden Male (1 von 3 am Freitag), nutzt die Erinnerung des Tages das
+Profil *Nachdrücklich*, und das Panel zeigt, wie viele noch fehlen.
+
 ## Erinnerungsprofile und Verfolgung
 
 | Profil | Benachrichtigung | Nachfassen |
@@ -70,8 +88,10 @@ Bei *N-mal pro Tag* und *N-mal pro Woche* ist das Vorkommen ein Zähler
   Benachrichtigung und verschwindet bei der nächsten Aktualisierung; es gibt
   nichts abzuhaken, und sie wird nie gezählt.
 
-Ein Ritual ohne Erinnerung und ohne Verfolgung würde nichts tun: das
-Formular lehnt es ab.
+Mit *ausgeschalteter* Verfolgung und dem Profil *Keine* ist das Ritual ein
+reiner **Orientierungspunkt**: Es erscheint im Kalender und, abgeschwächt,
+im Panel, wird aber nie gemeldet, steht nie in der To-do-Liste und wird nie
+gezählt.
 
 ## Benachrichtigungen
 
@@ -123,6 +143,13 @@ die weiterhin enthalten sind.
 | `level` | geordnete Liste von Stufen, Start | nächste Stufe |
 | `bodyweight` | keine | nur Wiederholungen |
 | `time` | Schritt in Sekunden, Start | + Schritt (Wiederholungen sind Sekunden) |
+
+Optional: `rest_seconds` an einem Block oder einer Übung (die der Übung hat
+Vorrang, dann die des Blocks, dann die des Programms; in einem Superset oder
+Zirkel kommt die Pause nach der letzten Übung der Runde), und
+`"per_side": true` für eine einseitige Übung: Der geführte Modus fragt links
+und rechts ab, und die Steigerung folgt der schwächeren Seite. Feste
+Wiederholungen (`"reps": {"min": 12, "max": 12}`) sind erlaubt.
 
 ### Einheit erfassen
 
@@ -187,7 +214,8 @@ hide_closed: false      # optional
 | `todo.rituals_<person>` | Tagesliste: Abhaken markiert einen Eintrag als erledigt |
 | `calendar.rituals_<person>` | vergangene und kommende Vorkommen |
 | `sensor.rituals_<person>_today` | Erledigungsquote des Tages, mit den Listen offener und erledigter Einträge |
-| `sensor.rituals_<person>_week` | Erledigungsquote der Woche, mit den Wochenzielen |
+| `sensor.rituals_<person>_week` | Erledigungsquote der Woche, mit den Wochenzielen und einer Bilanz pro Ritual und pro Training |
+| `sensor.rituals_<person>_last_week` | dasselbe für die Vorwoche, eingefroren: praktisch für eine Bilanz am Montag |
 | pro Ritual | nächste Fälligkeit, Serie, Schalter *Aktiv* zum Pausieren |
 | pro Übung | aktuelle Last, seit wann, vorgeschlagene Steigerung |
 

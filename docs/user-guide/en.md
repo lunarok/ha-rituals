@@ -50,6 +50,22 @@ A ritual combines a **type** (what) and a **rhythm** (when).
 For *N times a day* and *N times a week*, the occurrence is a counter
 (0…N) for the day or the week.
 
+A ritual starts when it is created: occurrences before that moment do
+not exist, so nothing from earlier in the day is listed or missed. A
+*N times a week* ritual created during the week gets a prorated target that
+week (3 a week created on Thursday: 2). Pausing a ritual with its *Active*
+switch works the same way: the paused period is never missed.
+
+Instead of (or as well as) fixed times, *Every day* and *Some days of the
+week* can follow an **anchor entity** holding a timestamp (a timestamp
+sensor, or `sun.sun` with the `next_rising` attribute), with an offset in
+minutes. The time follows the entity's time of day; a fallback time is used
+when the entity has none.
+
+*N times a week* can **insist when the week gets tight**: once the days left
+after today are not more than the times left (1 of 3 on Friday), the day's
+reminder uses the *Insistent* profile, and the panel shows how many are left.
+
 ## Reminder profiles and tracking
 
 | Profile | Notification | Follow-ups |
@@ -66,8 +82,9 @@ For *N times a day* and *N times a week*, the occurrence is a counter
 - *off*: a pure reminder. It shows once in the notification and leaves at
   the next update; there is nothing to tick and it is never counted.
 
-A ritual with no reminder and no tracking would do nothing: the form refuses
-it.
+With tracking *off* and the profile *None*, the ritual is a plain
+**landmark**: it shows in the calendar and, dimmed, in the panel, but it is
+never notified, never in the to-do list and never counted.
 
 ## Notifications
 
@@ -117,6 +134,13 @@ exercises that are still there.
 | `level` | ordered list of levels, start | next level |
 | `bodyweight` | none | reps only |
 | `time` | step in seconds, start | + step (reps are seconds) |
+
+Optional: `rest_seconds` on a block or an exercise (the exercise's wins,
+then the block's, then the program's; in a superset or a circuit, the rest
+comes after the last exercise of the round), and `"per_side": true` for a
+unilateral exercise: the guided mode asks for left and right, and the
+progression follows the weaker side. Fixed reps (`"reps": {"min": 12,
+"max": 12}`) are allowed.
 
 ### Logging a session
 
@@ -177,7 +201,8 @@ hide_closed: false      # optional
 | `todo.rituals_<person>` | today's list: tick an item to mark it done |
 | `calendar.rituals_<person>` | past and upcoming occurrences |
 | `sensor.rituals_<person>_today` | completion rate of the day, with the lists of pending and done items |
-| `sensor.rituals_<person>_week` | completion rate of the week, with weekly quotas |
+| `sensor.rituals_<person>_week` | completion rate of the week, with weekly quotas and a report per ritual and per session |
+| `sensor.rituals_<person>_last_week` | the same for the previous week, frozen: handy for a Monday report |
 | per ritual | next due time, streak, *Active* switch to pause it |
 | per exercise | current load, since when, progression proposed |
 

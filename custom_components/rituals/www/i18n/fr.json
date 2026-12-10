@@ -71,5 +71,12 @@
   "no_sessions": "Aucun rituel de type séance. Ajoutez-en un avec le type Séance dans les paramètres de l'intégration.",
   "no_program_short": "Pas encore de programme.",
   "program_help": "Modifiez le JSON ci-dessous puis réimportez-le, ou chargez un fichier. L'historique est conservé par identifiant d'exercice.",
-  "open_panel": "Ouvrir Rituels"
+  "open_panel": "Ouvrir Rituels",
+  "around": "vers {time}",
+  "landmark": "Repère",
+  "tight": "il reste {left} en {days} jours",
+  "per_side": "par côté",
+  "left": "G",
+  "right": "D",
+  "chained": "Enchaînez avec l'exercice suivant sans repos."
 }

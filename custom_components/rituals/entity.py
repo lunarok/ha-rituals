@@ -69,5 +69,4 @@ class RitualEntity(RitualsEntity):
             name=cfg.name,
             model=cfg.kind.value,
             entry_type=DeviceEntryType.SERVICE,
-            via_device=(DOMAIN, manager.entry.entry_id),
-        )
+        )  # linked to the person device at setup, by device id

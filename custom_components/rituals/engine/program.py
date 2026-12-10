@@ -13,6 +13,20 @@ A program is a plain JSON document::
 Load types: ``weight`` (unit, step), ``level`` (ordered ``levels``),
 ``bodyweight`` (no load), ``time`` (seconds per set, step). ``start`` is the
 initial load (first level by default). For ``time``, reps are seconds.
+
+Fixed reps (``"reps": {"min": 12, "max": 12}``) are allowed: the load goes
+up after ``sessions_at_top`` sessions at 12 on every set.
+
+Optional:
+
+- ``rest_seconds`` on a block or an exercise (whole seconds ≥ 0). The rest
+  after an exercise is its own ``rest_seconds``, else its block's, else the
+  program's. In a superset or a circuit, the rest comes after the last
+  exercise of the round: the others are chained without rest unless they set
+  their own ``rest_seconds``.
+- ``"per_side": true`` on a unilateral exercise: reps are per side. A set is
+  logged as ``[left, right]`` (or one number for both sides) and the double
+  progression follows the weaker side.
 """
 
 from __future__ import annotations
@@ -74,6 +88,10 @@ def validate_program(data: Any) -> dict[str, Any]:
             "type": block.get("type", "single"),
             "exercises": [],
         }
+        if "rest_seconds" in block:
+            out_block["rest_seconds"] = block["rest_seconds"]
+            if not _int(block["rest_seconds"], 0):
+                errors.append(f"{where}.rest_seconds: whole number of seconds ≥ 0")
         if out_block["type"] not in BLOCK_TYPES:
             errors.append(f"{where}.type: one of {', '.join(BLOCK_TYPES)}")
         exercises = block.get("exercises")
@@ -147,6 +165,11 @@ def _validate_exercise(exercise: Any, where: str, errors: list[str]) -> dict[str
     if rule["rule"] not in ("double", "none") or not _int(rule["sessions_at_top"], 1):
         errors.append(f"{where}.progression: rule double|none, sessions_at_top ≥ 1")
     out["progression"] = rule
+    if "rest_seconds" in exercise and not _int(exercise["rest_seconds"], 0):
+        errors.append(f"{where}.rest_seconds: whole number of seconds ≥ 0")
+    if not isinstance(exercise.get("per_side", False), bool):
+        errors.append(f"{where}.per_side: true or false")
+    out["per_side"] = bool(exercise.get("per_side", False))
     return out
 
 
@@ -154,6 +177,45 @@ def exercises(program: Mapping[str, Any]) -> Iterator[dict[str, Any]]:
     """All exercises of a program, in order."""
     for block in program.get("blocks", []):
         yield from block.get("exercises", [])
+
+
+def rest_after(program: Mapping[str, Any], exercise_id: str) -> int:
+    """Rest in seconds after a set of this exercise (see module docstring)."""
+    default = int(program.get("rest_seconds", 90))
+    for block in program.get("blocks", []):
+        chained = block.get("exercises", [])
+        for index, exercise in enumerate(chained):
+            if exercise["id"] != exercise_id:
+                continue
+            if "rest_seconds" in exercise:
+                return int(exercise["rest_seconds"])
+            last = index == len(chained) - 1
+            if block.get("type", "single") != "single" and not last:
+                return 0  # superset / circuit: chain to the next exercise
+            return int(block.get("rest_seconds", default))
+    return default
+
+
+def normalize_reps(reps: Sequence[Any]) -> tuple[list[int], list[list[int]] | None]:
+    """Reps per set, and per side when given as ``[left, right]`` pairs.
+
+    A pair counts as its weaker side: that is what the progression follows.
+    """
+    weakest: list[int] = []
+    sides: list[list[int]] = []
+    paired = False
+    for value in reps:
+        if isinstance(value, Sequence) and not isinstance(value, str):
+            pair = [int(v) for v in value]
+            if not pair:
+                raise ValueError("empty set")
+            paired = True
+            sides.append(pair)
+            weakest.append(min(pair))
+        else:
+            sides.append([int(value), int(value)])
+            weakest.append(int(value))
+    return weakest, (sides if paired else None)
 
 
 def find_exercise(program: Mapping[str, Any], exercise_id: str) -> dict[str, Any] | None:
@@ -196,9 +258,12 @@ def record_session(exercise: Mapping[str, Any], state: dict[str, Any], day: date
     """
     if load is not None and load != state.get("load"):
         set_load(state, day, load)
-    state.setdefault("history", []).append(
-        {"date": day.isoformat(), "load": state.get("load"), "reps": [int(r) for r in reps]}
-    )
+    weakest, sides = normalize_reps(reps)
+    entry: dict[str, Any] = {"date": day.isoformat(), "load": state.get("load"),
+                             "reps": weakest}
+    if sides is not None:
+        entry["sides"] = sides
+    state.setdefault("history", []).append(entry)
     new = proposal(dict(exercise), state.get("load"), sessions_at_current_load(state))
     if new and new != state.get("proposal"):
         state["proposal"] = new

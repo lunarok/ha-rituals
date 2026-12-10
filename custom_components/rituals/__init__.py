@@ -6,6 +6,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
@@ -39,6 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> b
     manager = RitualsManager(hass, entry)
     await manager.async_load()
     entry.runtime_data = manager
+    _async_register_devices(hass, entry, manager)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     notifier = RitualsNotifier(hass, manager)
     notifier.async_start()
@@ -47,6 +49,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> b
     # Options and added/removed/edited rituals: reload.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
+
+
+def _async_register_devices(hass: HomeAssistant, entry: RitualsConfigEntry,
+                            manager: RitualsManager) -> None:
+    """Create the person device, then the ritual devices linked to it.
+
+    The link is given by device id (``via_device`` in DeviceInfo is
+    deprecated): entities then only refer to their device by identifier.
+    """
+    registry = dr.async_get(hass)
+    person = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=f"Rituals {entry.title}",
+        entry_type=dr.DeviceEntryType.SERVICE,
+    )
+    for ritual_id, cfg in manager.rituals.items():
+        device = registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            config_subentry_id=ritual_id,
+            identifiers={(DOMAIN, ritual_id)},
+            name=cfg.name,
+            model=cfg.kind.value,
+            entry_type=dr.DeviceEntryType.SERVICE,
+        )
+        if device.via_device_id != person.id:
+            registry.async_update_device(device.id, via_device_id=person.id)
 
 
 async def _async_reload(hass: HomeAssistant, entry: RitualsConfigEntry) -> None:

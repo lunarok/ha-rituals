@@ -71,5 +71,12 @@
   "no_sessions": "Tidak ada ritual sesi latihan. Tambahkan satu dengan jenis Sesi latihan di pengaturan integrasi.",
   "no_program_short": "Belum ada program.",
   "program_help": "Ubah JSON di bawah lalu impor lagi, atau muat berkas. Riwayat disimpan per id latihan.",
-  "open_panel": "Buka Ritual"
+  "open_panel": "Buka Ritual",
+  "around": "sekitar {time}",
+  "landmark": "Penanda",
+  "tight": "tersisa {left} dalam {days} hari",
+  "per_side": "per sisi",
+  "left": "Ki",
+  "right": "Ka",
+  "chained": "Lanjut ke latihan berikutnya tanpa istirahat."
 }

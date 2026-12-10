@@ -92,6 +92,7 @@ def _wrap(handler):
 def occurrence_dict(manager: RitualsManager, occ: Occurrence) -> dict[str, Any]:
     """An occurrence with what the frontend needs to show it."""
     cfg = manager.rituals[occ.ritual_id]
+    now = dt_util.now()
     return {
         "id": occ.id,
         "ritual_id": occ.ritual_id,
@@ -113,7 +114,25 @@ def occurrence_dict(manager: RitualsManager, occ: Occurrence) -> dict[str, Any]:
         "link": cfg.link,
         "has_program": manager.program(occ.ritual_id) is not None,
         "snooze_minutes": _snooze_minutes(manager),
+        "hint": _hint(occ, now),
+        "marker": cfg.is_marker,
+        "tight": occ.tight,
+        "left": max(0, occ.target - occ.count) if occ.quota else None,
+        "days_left": schedule.days_left_in_week(now.date())
+        if occ.quota is QuotaPeriod.WEEK else None,
     }
+
+
+def _hint(occ: Occurrence, now) -> str | None:
+    """Indicative time of a quota: the weekly hint, or the next daily reminder."""
+    if occ.quota is QuotaPeriod.WEEK:
+        return occ.due.strftime("%H:%M")
+    if occ.quota is QuotaPeriod.DAY:
+        reminders = sorted(occ.reminders or ())
+        upcoming = [r for r in reminders if r >= now] or (
+            reminders if occ.day != now.date() else [])
+        return upcoming[0].strftime("%H:%M") if upcoming else None
+    return None
 
 
 def _snooze_minutes(manager: RitualsManager) -> int:
@@ -286,6 +305,7 @@ def _session_dict(manager: RitualsManager, ritual_id: str) -> dict[str, Any]:
             exercises[exercise["id"]] = {
                 **state,
                 "sessions_at_load": len(prog.sessions_at_current_load(state)),
+                "rest": prog.rest_after(program, exercise["id"]),
             }
     return {
         "ritual_id": ritual_id,
@@ -317,7 +337,7 @@ async def ws_session(hass, connection, msg):
         vol.Required("ritual_id"): str,
         vol.Optional("occurrence_id"): str,
         vol.Required("exercises"): [
-            {vol.Required("exercise"): str, vol.Required("reps"): [int],
+            {vol.Required("exercise"): str, vol.Required("reps"): [vol.Any(int, [int])],
              vol.Optional("load"): vol.Any(float, int, str)}
         ],
     }

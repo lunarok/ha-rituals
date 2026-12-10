@@ -59,7 +59,7 @@
             "track": "Pantau penyelesaian"
           },
           "data_description": {
-            "profile": "Tidak ada: dihitung tanpa notifikasi. Malam: ditampilkan tanpa suara.",
+            "profile": "Tidak ada: tanpa notifikasi. Tidak dilacak + Tidak ada: sekadar penanda di kalender dan panel. Malam: ditampilkan tanpa suara.",
             "track": "Mati: hanya pengingat, tidak ada yang dicentang dan tidak dihitung. Nyala: kejadian yang dilewati dihitung tidak selesai."
           }
         },
@@ -69,11 +69,21 @@
             "times": "Waktu",
             "weekdays": "Hari",
             "target": "Jumlah kali",
-            "hint_time": "Waktu pengingat"
+            "hint_time": "Waktu pengingat",
+            "anchor_entity": "Entitas jangkar",
+            "anchor_attribute": "Atribut jangkar",
+            "anchor_offset": "Selisih dari jangkar",
+            "anchor_fallback": "Waktu cadangan",
+            "escalate": "Desak saat minggu mulai sempit"
           },
           "data_description": {
-            "times": "Satu waktu per baris, HH:MM. Opsional untuk N kali sehari (waktu pengingat).",
-            "hint_time": "Pengingat selama kuota mingguan belum tercapai, pada hari yang belum dilakukan."
+            "times": "Satu waktu per baris, HH:MM. Opsional dengan entitas jangkar, dan untuk N kali sehari (waktu pengingat).",
+            "hint_time": "Pengingat selama kuota mingguan belum tercapai, pada hari yang belum dilakukan.",
+            "anchor_entity": "Entitas berisi stempel waktu: sensor stempel waktu, atau sun.sun dengan atribut seperti next_rising. Ritual terjadi pada jam tersebut, ditambah selisih.",
+            "anchor_attribute": "Atribut berisi stempel waktu, misalnya next_rising. Kosong: statusnya.",
+            "anchor_offset": "Menit, negatif untuk sebelumnya.",
+            "anchor_fallback": "Dipakai saat entitas tidak punya stempel waktu. Kosong: tidak ada kejadian hari itu.",
+            "escalate": "Saat sisa hari setelah hari ini tidak lebih banyak dari sisa kali, pengingat memakai profil mendesak."
           }
         },
         "details": {
@@ -89,7 +99,7 @@
       "error": {
         "invalid_time": "Masukkan setidaknya satu waktu yang valid (HH:MM).",
         "no_weekday": "Pilih setidaknya satu hari.",
-        "nothing_to_do": "Tanpa pengingat dan tanpa pemantauan, ritual ini tidak akan melakukan apa pun."
+        "no_time": "Masukkan setidaknya satu waktu yang valid (HH:MM) atau entitas jangkar."
       },
       "abort": {
         "reconfigure_successful": "Ritual diperbarui."
@@ -164,17 +174,54 @@
           },
           "missed": {
             "name": "Terlewat"
+          },
+          "rituals": {
+            "name": "Ritual"
+          },
+          "sessions": {
+            "name": "Sesi"
+          },
+          "period_start": {
+            "name": "Awal periode"
+          },
+          "period_end": {
+            "name": "Akhir periode"
           }
         }
       },
       "next_due": {
-        "name": "Berikutnya"
+        "name": "Berikutnya",
+        "state_attributes": {
+          "anchors": {
+            "name": "Jangkar"
+          }
+        }
       },
       "streak": {
         "name": "Beruntun"
       },
       "exercise": {
         "name": "{exercise}"
+      },
+      "last_week": {
+        "name": "Minggu lalu",
+        "state_attributes": {
+          "missed": {
+            "name": "Terlewat"
+          },
+          "rituals": {
+            "name": "Ritual"
+          },
+          "sessions": {
+            "name": "Sesi"
+          },
+          "period_start": {
+            "name": "Awal periode"
+          },
+          "period_end": {
+            "name": "Akhir periode"
+          }
+        }
       }
     },
     "switch": {
@@ -306,7 +353,7 @@
         },
         "exercises": {
           "name": "Latihan",
-          "description": "Item berisi exercise, reps (satu angka per set), dan load opsional."
+          "description": "Item berisi exercise, reps (satu angka per set, atau [kiri, kanan] untuk latihan per sisi), dan load opsional."
         },
         "occurrence_id": {
           "name": "Kejadian",

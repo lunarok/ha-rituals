@@ -59,7 +59,7 @@
             "track": "Seguir la realización"
           },
           "data_description": {
-            "profile": "Ninguno: contado sin notificación. Noche: listado sin sonido.",
+            "profile": "Ninguno: sin notificación. Sin seguimiento + Ninguno: una simple referencia en el calendario y el panel. Noche: listado sin sonido.",
             "track": "Desactivado: solo recordatorio, nada que marcar y no se cuenta. Activado: una ocurrencia omitida cuenta como no hecha."
           }
         },
@@ -69,11 +69,21 @@
             "times": "Horas",
             "weekdays": "Días",
             "target": "Número de veces",
-            "hint_time": "Hora del recordatorio"
+            "hint_time": "Hora del recordatorio",
+            "anchor_entity": "Entidad de anclaje",
+            "anchor_attribute": "Atributo del anclaje",
+            "anchor_offset": "Desfase respecto al anclaje",
+            "anchor_fallback": "Hora de respaldo",
+            "escalate": "Insistir cuando la semana se complica"
           },
           "data_description": {
-            "times": "Una hora por línea, HH:MM. Opcional para N veces al día (horas de recordatorio).",
-            "hint_time": "Recordatorio mientras no se alcance la cuota semanal, los días aún no hechos."
+            "times": "Una hora por línea, HH:MM. Opcional con una entidad de anclaje y para N veces al día (horas de recordatorio).",
+            "hint_time": "Recordatorio mientras no se alcance la cuota semanal, los días aún no hechos.",
+            "anchor_entity": "Entidad que contiene una marca de tiempo: un sensor de marca de tiempo, o sun.sun con un atributo como next_rising. El ritual ocurre a esa hora del día, más el desfase.",
+            "anchor_attribute": "Atributo que contiene la marca de tiempo, por ejemplo next_rising. Vacío: el estado.",
+            "anchor_offset": "Minutos, negativo para antes.",
+            "anchor_fallback": "Se usa cuando la entidad no tiene marca de tiempo. Vacío: ninguna ocurrencia ese día.",
+            "escalate": "Cuando los días que quedan después de hoy no superan las veces que faltan, los recordatorios usan el perfil insistente."
           }
         },
         "details": {
@@ -89,7 +99,7 @@
       "error": {
         "invalid_time": "Introduce al menos una hora válida (HH:MM).",
         "no_weekday": "Elige al menos un día.",
-        "nothing_to_do": "Sin recordatorio ni seguimiento, este ritual no haría nada."
+        "no_time": "Introduce al menos una hora válida (HH:MM) o una entidad de anclaje."
       },
       "abort": {
         "reconfigure_successful": "Ritual actualizado."
@@ -164,17 +174,54 @@
           },
           "missed": {
             "name": "Perdidos"
+          },
+          "rituals": {
+            "name": "Rituales"
+          },
+          "sessions": {
+            "name": "Sesiones"
+          },
+          "period_start": {
+            "name": "Inicio del periodo"
+          },
+          "period_end": {
+            "name": "Fin del periodo"
           }
         }
       },
       "next_due": {
-        "name": "Próximo"
+        "name": "Próximo",
+        "state_attributes": {
+          "anchors": {
+            "name": "Anclajes"
+          }
+        }
       },
       "streak": {
         "name": "Racha"
       },
       "exercise": {
         "name": "{exercise}"
+      },
+      "last_week": {
+        "name": "Semana pasada",
+        "state_attributes": {
+          "missed": {
+            "name": "Perdidos"
+          },
+          "rituals": {
+            "name": "Rituales"
+          },
+          "sessions": {
+            "name": "Sesiones"
+          },
+          "period_start": {
+            "name": "Inicio del periodo"
+          },
+          "period_end": {
+            "name": "Fin del periodo"
+          }
+        }
       }
     },
     "switch": {
@@ -306,7 +353,7 @@
         },
         "exercises": {
           "name": "Ejercicios",
-          "description": "Elementos con exercise, reps (un número por serie) y load opcional."
+          "description": "Elementos con exercise, reps (un número por serie, o [izquierda, derecha] para un ejercicio por lado) y load opcional."
         },
         "occurrence_id": {
           "name": "Ocurrencia",
