@@ -92,10 +92,16 @@
             "dose": "Quantité / dose",
             "instructions": "Consigne",
             "duration": "Durée",
-            "link": "Lien (audio guidé, vidéo…)"
+            "link": "Lien (audio guidé, vidéo…)",
+            "stock_per_take": "Stock utilisé par prise",
+            "stock_unit": "Unité du stock",
+            "stock_alert_days": "Alerte de stock"
           },
           "data_description": {
-            "instructions": "Markdown accepté : **gras**, *italique*, listes, liens, ### titres, > citations."
+            "instructions": "Markdown accepté : **gras**, *italique*, listes, liens, ### titres, > citations.",
+            "stock_per_take": "Quantité retirée du stock à chaque prise (1 gélule, 2 gouttes…). Laissez vide pour ne pas suivre le stock.",
+            "stock_unit": "Facultatif : gélules, gouttes, ml…",
+            "stock_alert_days": "Prévenir quand le stock ne couvre plus que ce nombre de jours."
           }
         }
       },
@@ -142,6 +148,12 @@
         "fri": "Vendredi",
         "sat": "Samedi",
         "sun": "Dimanche"
+      }
+    },
+    "stock_mode": {
+      "options": {
+        "add": "Ajouter",
+        "set": "Fixer"
       }
     }
   },
@@ -225,6 +237,9 @@
             "name": "Fin de période"
           }
         }
+      },
+      "stock": {
+        "name": "Stock"
       }
     },
     "switch": {
@@ -271,6 +286,9 @@
     },
     "invalid_load": {
       "message": "Charge invalide pour {exercise}."
+    },
+    "no_stock": {
+      "message": "Le stock de {ritual} n'est pas suivi : renseignez *Stock utilisé par prise* dans le rituel."
     }
   },
   "services": {
@@ -415,6 +433,24 @@
         "format": {
           "name": "Format",
           "description": "JSON (tout) ou CSV (une ligne par séance et par occurrence)."
+        }
+      }
+    },
+    "restock": {
+      "name": "Réapprovisionner",
+      "description": "Ajouter au stock d'une prise (une nouvelle boîte) ou le fixer (après comptage).",
+      "fields": {
+        "ritual": {
+          "name": "Rituel",
+          "description": "Rituel de prise (son appareil)."
+        },
+        "quantity": {
+          "name": "Quantité",
+          "description": "Dans l'unité du stock."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Ajouter au stock actuel, ou le fixer."
         }
       }
     }

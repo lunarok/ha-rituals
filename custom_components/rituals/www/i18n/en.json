@@ -164,5 +164,12 @@
   "err_time_step": "Whole number of seconds, 1 or more.",
   "err_progression": "Rule double or none, sessions 1 or more.",
   "err_per_side": "Yes or no.",
-  "err_json": "Invalid JSON."
+  "err_json": "Invalid JSON.",
+  "stock": "Stock",
+  "stock_unknown": "Stock not entered yet.",
+  "stock_quantity": "{quantity} left",
+  "stock_left": "{quantity} left · about {days} days",
+  "stock_quantity_label": "Quantity",
+  "restock_add": "Add",
+  "restock_set": "Set to"
 }

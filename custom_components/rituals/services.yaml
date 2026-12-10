@@ -103,6 +103,29 @@ set_load:
     since:
       selector:
         date:
+restock:
+  fields:
+    ritual:
+      required: true
+      selector:
+        device:
+          integration: rituals
+    quantity:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+          mode: box
+    mode:
+      default: add
+      selector:
+        select:
+          translation_key: stock_mode
+          options:
+            - add
+            - set
 export:
   fields:
     config_entry_id:

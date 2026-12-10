@@ -108,6 +108,28 @@ reiner **Orientierungspunkt**: Es erscheint im Kalender und, abgeschwächt,
 im Panel, wird aber nie gemeldet, steht nie in der To-do-Liste und wird nie
 gezählt.
 
+## Vorrat von Einnahmen
+
+Eine Einnahme kann ihren **Vorrat** verfolgen: in den Details des Rituals
+*Vorrat pro Einnahme* angeben (1 Kapsel, 2 Tropfen, 0,5 für eine halbe
+Tablette…), optional die Einheit und die *Vorratswarnung* (standardmäßig
+7 Tage). *Vorrat pro Einnahme* leer lassen, um den Vorrat nicht zu
+verfolgen.
+
+- Den Vorrat einmal im Panel eintragen (Dialog des Rituals, *Vorrat*:
+  *Hinzufügen* einer neuen Packung oder *Setzen auf* nach dem Zählen) oder
+  mit `rituals.restock`.
+- Jede als erledigt markierte Einnahme verbraucht *Vorrat pro Einnahme*;
+  Rückgängig gibt ihn zurück. Solange kein Vorrat eingetragen ist, wird
+  nichts abgezogen.
+- Die verbleibenden Tage folgen dem Rhythmus (zwei Einnahmen pro Tag
+  verbrauchen doppelt so schnell). Erreichen sie die Warnung, zeigt die Zeile
+  des Rituals es im Panel und in der Benachrichtigung an, und das Ereignis
+  `rituals_stock_low` wird einmal ausgelöst, für eigene Automationen
+  (Einkaufsliste, Nachricht…).
+- Der Sensor *Vorrat* des Rituals liefert die Menge, mit `days_left` und
+  `low` als Attribute.
+
 ## Benachrichtigungen
 
 Rituals hält **höchstens eine Benachrichtigung** pro Person auf dem Telefon.
@@ -281,6 +303,7 @@ hide_closed: false      # optional
 | `sensor.rituals_<person>_week` | Erledigungsquote der Woche, mit den Wochenzielen und einer Bilanz pro Ritual und pro Training |
 | `sensor.rituals_<person>_last_week` | dasselbe für die Vorwoche, eingefroren: praktisch für eine Bilanz am Montag |
 | pro Ritual | nächste Fälligkeit, Serie, Schalter *Aktiv* zum Pausieren |
+| pro Einnahme mit Vorrat | Restvorrat, verbleibende Tage, niedrig |
 | pro Übung | aktuelle Last, seit wann, vorgeschlagene Steigerung |
 
 ## Dienste
@@ -294,6 +317,7 @@ hide_closed: false      # optional
 | `rituals.log_session` | erfasst eine Einheit |
 | `rituals.accept_progression` | nimmt eine vorgeschlagene Stufe an oder lehnt sie ab |
 | `rituals.set_load` | legt eine Last von Hand fest |
+| `rituals.restock` | füllt den Vorrat einer Einnahme auf oder setzt ihn |
 | `rituals.export` | exportiert den Verlauf (JSON oder CSV) |
 
 Jeder Dienst zielt auf ein Vorkommen (`occurrence_id`, die UID des

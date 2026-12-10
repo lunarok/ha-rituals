@@ -108,6 +108,26 @@ Suivi *désactivé* et profil *Aucun* : le rituel est un simple **repère**.
 Il apparaît dans le calendrier et, atténué, dans le panneau, mais il n'est
 jamais notifié, jamais dans la liste de tâches et jamais compté.
 
+## Stock des prises
+
+Une prise peut suivre son **stock** : dans les détails du rituel, renseignez
+*Stock utilisé par prise* (1 gélule, 2 gouttes, 0,5 pour un demi-comprimé…),
+éventuellement son unité et l'*Alerte de stock* (7 jours par défaut). Laissez
+*Stock utilisé par prise* vide pour ne pas suivre le stock.
+
+- Saisissez le stock une fois dans le panneau (fiche du rituel, *Stock* :
+  *Ajouter* une nouvelle boîte ou *Fixer à* après comptage) ou avec
+  `rituals.restock`.
+- Chaque prise marquée faite consomme le *Stock utilisé par prise* ;
+  l'annuler le rend. Tant que le stock n'est pas saisi, rien n'est décompté.
+- Les jours restants suivent le rythme (deux prises par jour consomment deux
+  fois plus vite). Quand ils atteignent l'alerte, la ligne du rituel le
+  signale dans le panneau et dans la notification, et l'événement
+  `rituals_stock_low` est émis une fois, pour vos propres automatisations
+  (liste de courses, message…).
+- Le capteur *Stock* du rituel donne la quantité, avec `days_left` et `low`
+  en attributs.
+
 ## Notifications
 
 Rituals garde **au plus une notification** par personne sur le téléphone.
@@ -279,6 +299,7 @@ hide_closed: false      # optional
 | `sensor.rituals_<personne>_week` | taux de réalisation de la semaine, avec les quotas hebdomadaires et un bilan par rituel et par séance |
 | `sensor.rituals_<personne>_last_week` | la même chose pour la semaine précédente, figée : pratique pour un bilan le lundi |
 | par rituel | prochaine échéance, série, interrupteur *Actif* pour le mettre en pause |
+| par prise avec stock | stock restant, jours restants, stock bas |
 | par exercice | charge actuelle, depuis quand, progression proposée |
 
 ## Services
@@ -292,6 +313,7 @@ hide_closed: false      # optional
 | `rituals.log_session` | enregistre une séance |
 | `rituals.accept_progression` | accepte ou refuse un cran proposé |
 | `rituals.set_load` | fixe une charge à la main |
+| `rituals.restock` | ajoute au stock d'une prise ou le fixe |
 | `rituals.export` | exporte l'historique (JSON ou CSV) |
 
 Chaque service cible une occurrence (`occurrence_id`, l'uid de l'élément de

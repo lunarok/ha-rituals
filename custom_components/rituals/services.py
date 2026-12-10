@@ -28,9 +28,11 @@ from .const import (
     ATTR_FORMAT,
     ATTR_LOAD,
     ATTR_MINUTES,
+    ATTR_MODE,
     ATTR_OCCURRENCE_ID,
     ATTR_PERSON_ENTRY,
     ATTR_PROGRAM,
+    ATTR_QUANTITY,
     ATTR_RITUAL,
     ATTR_SINCE,
     DOMAIN,
@@ -40,6 +42,7 @@ from .const import (
     SERVICE_EXPORT,
     SERVICE_IMPORT_PROGRAM,
     SERVICE_LOG_SESSION,
+    SERVICE_RESTOCK,
     SERVICE_SET_LOAD,
     SERVICE_SKIP,
     SERVICE_SNOOZE,
@@ -103,6 +106,13 @@ SET_LOAD_SCHEMA = vol.Schema(
         vol.Required(ATTR_EXERCISE): cv.string,
         vol.Required(ATTR_LOAD): vol.Any(vol.Coerce(float), cv.string),
         vol.Optional(ATTR_SINCE): cv.date,
+    }
+)
+RESTOCK_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_RITUAL): cv.string,
+        vol.Required(ATTR_QUANTITY): vol.All(vol.Coerce(float), vol.Range(min=0)),
+        vol.Optional(ATTR_MODE, default="add"): vol.In(["add", "set"]),
     }
 )
 EXPORT_SCHEMA = vol.Schema(
@@ -272,6 +282,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
             ritual_id, call.data[ATTR_EXERCISE], call.data[ATTR_LOAD], call.data.get(ATTR_SINCE)
         )
 
+    async def restock(call: ServiceCall) -> None:
+        manager, ritual_id = _ritual(hass, call.data[ATTR_RITUAL])
+        manager.async_restock(ritual_id, call.data[ATTR_QUANTITY], call.data[ATTR_MODE])
+
     async def export(call: ServiceCall) -> ServiceResponse:
         data = _person(hass, call.data[ATTR_PERSON_ENTRY]).export()
         if call.data[ATTR_FORMAT] == "csv":
@@ -291,6 +305,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, SERVICE_SET_LOAD, set_load, schema=SET_LOAD_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_RESTOCK, restock, schema=RESTOCK_SCHEMA)
     hass.services.async_register(
         DOMAIN, SERVICE_EXPORT, export, schema=EXPORT_SCHEMA,
         supports_response=SupportsResponse.ONLY,

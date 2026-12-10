@@ -106,6 +106,25 @@ Con el seguimiento *desactivado* y el perfil *Ninguno*, el ritual es una
 simple **referencia**: aparece en el calendario y, atenuado, en el panel,
 pero nunca se notifica, nunca está en la lista de tareas y nunca se cuenta.
 
+## Existencias de las tomas
+
+Una toma puede seguir sus **existencias**: en los detalles del ritual,
+indique *Existencias por toma* (1 cápsula, 2 gotas, 0,5 para media
+pastilla…), opcionalmente su unidad y el *Aviso de existencias* (7 días por
+defecto). Deje *Existencias por toma* vacío para no seguirlas.
+
+- Indique las existencias una vez en el panel (ficha del ritual,
+  *Existencias*: *Añadir* una caja nueva o *Fijar en* tras contar) o con
+  `rituals.restock`.
+- Cada toma marcada como hecha consume las *Existencias por toma*; deshacerla
+  las devuelve. Mientras no se indiquen, no se descuenta nada.
+- Los días restantes siguen el ritmo (dos tomas al día consumen el doble de
+  rápido). Cuando llegan al aviso, la línea del ritual lo indica en el panel y
+  en la notificación, y se emite una vez el evento `rituals_stock_low`, para
+  sus propias automatizaciones (lista de la compra, mensaje…).
+- El sensor *Existencias* del ritual da la cantidad, con `days_left` y `low`
+  como atributos.
+
 ## Notificaciones
 
 Rituals mantiene **como máximo una notificación** por persona en el
@@ -278,6 +297,7 @@ hide_closed: false      # optional
 | `sensor.rituals_<persona>_week` | tasa de realización de la semana, con las cuotas semanales y un balance por ritual y por sesión |
 | `sensor.rituals_<persona>_last_week` | lo mismo para la semana anterior, fijo: útil para un balance el lunes |
 | por ritual | próximo vencimiento, racha, interruptor *Activo* para pausarlo |
+| por toma con existencias | existencias, días restantes, bajo |
 | por ejercicio | carga actual, desde cuándo, progresión propuesta |
 
 ## Servicios
@@ -291,6 +311,7 @@ hide_closed: false      # optional
 | `rituals.log_session` | registra una sesión |
 | `rituals.accept_progression` | acepta o rechaza un escalón propuesto |
 | `rituals.set_load` | fija una carga a mano |
+| `rituals.restock` | añade a las existencias de una toma o las fija |
 | `rituals.export` | exporta el historial (JSON o CSV) |
 
 Cada servicio apunta a una ocurrencia (`occurrence_id`, el uid del elemento

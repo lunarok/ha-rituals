@@ -20,6 +20,9 @@
       },
       "exercise": {
         "default": "mdi:dumbbell"
+      },
+      "stock": {
+        "default": "mdi:pill-multiple"
       }
     },
     "switch": {
@@ -60,6 +63,9 @@
     },
     "export": {
       "service": "mdi:file-export-outline"
+    },
+    "restock": {
+      "service": "mdi:package-variant-plus"
     }
   }
 }

@@ -53,8 +53,12 @@ Stable since 0.12.0. Available now:
   switch;
 - services `rituals.complete`, `rituals.skip`, `rituals.snooze`,
   `rituals.import_program`, `rituals.log_session`,
-  `rituals.accept_progression`, `rituals.set_load`, `rituals.export`;
+  `rituals.accept_progression`, `rituals.set_load`, `rituals.restock`,
+  `rituals.export`;
 - **one grouped notification** per person (see below);
+- **stock of intakes** (optional): each take uses the stock, the days left
+  follow the rhythm, and a low stock shows in the panel and the notification
+  and fires `rituals_stock_low` once;
 - **workout sessions**: JSON programs, session logging, double progression
   proposals, one sensor per exercise, export (see the user guide). Optional
   exercise fields: `rest_seconds` (also on a block; exercise > block >

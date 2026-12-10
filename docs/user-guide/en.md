@@ -101,6 +101,24 @@ With tracking *off* and the profile *None*, the ritual is a plain
 **landmark**: it shows in the calendar and, dimmed, in the panel, but it is
 never notified, never in the to-do list and never counted.
 
+## Stock of intakes
+
+An intake can follow its **stock**: in the ritual's details, set *Stock used
+per take* (1 capsule, 2 drops, 0.5 for half a tablet…), optionally its unit
+and *Stock alert* (7 days by default). Leave *Stock used per take* empty not
+to follow the stock.
+
+- Enter the stock once in the panel (the ritual's dialog, *Stock*: *Add* a
+  new box or *Set to* after counting) or with `rituals.restock`.
+- Each take marked done uses *Stock used per take*; undoing it gives it
+  back. Until the stock is entered, nothing is counted.
+- The days left follow the rhythm (two takes a day use twice as fast). When
+  they reach the alert, the ritual's line in the panel and in the
+  notification says so, and the event `rituals_stock_low` is fired once, for
+  your own automations (shopping list, message…).
+- The sensor *Stock* of the ritual gives the quantity, with `days_left` and
+  `low` as attributes.
+
 ## Notifications
 
 Rituals keeps **at most one notification** per person on the phone. When
@@ -263,6 +281,7 @@ hide_closed: false      # optional
 | `sensor.rituals_<person>_week` | completion rate of the week, with weekly quotas and a report per ritual and per session |
 | `sensor.rituals_<person>_last_week` | the same for the previous week, frozen: handy for a Monday report |
 | per ritual | next due time, streak, *Active* switch to pause it |
+| per intake with a stock | stock left, days left, low |
 | per exercise | current load, since when, progression proposed |
 
 ## Services
@@ -276,6 +295,7 @@ hide_closed: false      # optional
 | `rituals.log_session` | records a session |
 | `rituals.accept_progression` | accepts or refuses a proposed step |
 | `rituals.set_load` | sets a load by hand |
+| `rituals.restock` | adds to or sets the stock of an intake |
 | `rituals.export` | exports history (JSON or CSV) |
 
 Each service targets an occurrence (`occurrence_id`, the to-do item uid), a

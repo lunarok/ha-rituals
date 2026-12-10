@@ -35,6 +35,8 @@ async def async_setup_entry(
         entities: list[SensorEntity] = [NextDueSensor(manager, ritual_id)]
         if manager.rituals[ritual_id].track:
             entities.append(StreakSensor(manager, ritual_id))
+        if manager.rituals[ritual_id].has_stock:
+            entities.append(StockSensor(manager, ritual_id))
         if program := manager.program(ritual_id):
             entities += [
                 ExerciseSensor(manager, ritual_id, exercise)
@@ -157,6 +159,26 @@ class StreakSensor(RitualEntity, SensorEntity):
     def _refresh(self) -> None:
         """Streak length."""
         self._attr_native_value = self.manager.streak(self.ritual_id)
+
+
+class StockSensor(RitualEntity, SensorEntity):
+    """Stock of an intake: quantity left, and the days it lasts."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_translation_key = "stock"
+
+    def __init__(self, manager: RitualsManager, ritual_id: str) -> None:
+        """Initialize."""
+        super().__init__(manager, ritual_id, "stock")
+        self._attr_native_unit_of_measurement = manager.rituals[ritual_id].stock_unit
+
+    def _refresh(self) -> None:
+        """Quantity (unknown until first entered), days left, low flag."""
+        status = self.manager.stock(self.ritual_id) or {}
+        self._attr_native_value = status.get("quantity")
+        self._attr_extra_state_attributes = {
+            key: status.get(key) for key in ("days_left", "low", "alert_days", "per_take", "since")
+        }
 
 
 class ExerciseSensor(RitualEntity, SensorEntity):

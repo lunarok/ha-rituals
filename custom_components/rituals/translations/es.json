@@ -92,10 +92,16 @@
             "dose": "Cantidad / dosis",
             "instructions": "Indicaciones",
             "duration": "Duración",
-            "link": "Enlace (audio guiado, vídeo…)"
+            "link": "Enlace (audio guiado, vídeo…)",
+            "stock_per_take": "Existencias por toma",
+            "stock_unit": "Unidad de existencias",
+            "stock_alert_days": "Aviso de existencias"
           },
           "data_description": {
-            "instructions": "Se acepta Markdown: **negrita**, *cursiva*, listas, enlaces, ### títulos, > citas."
+            "instructions": "Se acepta Markdown: **negrita**, *cursiva*, listas, enlaces, ### títulos, > citas.",
+            "stock_per_take": "Cantidad que se resta de las existencias en cada toma (1 cápsula, 2 gotas…). Déjelo vacío para no seguir las existencias.",
+            "stock_unit": "Opcional: cápsulas, gotas, ml…",
+            "stock_alert_days": "Avisar cuando las existencias duren estos días o menos."
           }
         }
       },
@@ -142,6 +148,12 @@
         "fri": "Viernes",
         "sat": "Sábado",
         "sun": "Domingo"
+      }
+    },
+    "stock_mode": {
+      "options": {
+        "add": "Añadir",
+        "set": "Fijar"
       }
     }
   },
@@ -225,6 +237,9 @@
             "name": "Fin del periodo"
           }
         }
+      },
+      "stock": {
+        "name": "Existencias"
       }
     },
     "switch": {
@@ -271,6 +286,9 @@
     },
     "invalid_load": {
       "message": "Carga no válida para {exercise}."
+    },
+    "no_stock": {
+      "message": "No se siguen las existencias de {ritual}: indique *Existencias por toma* en el ritual."
     }
   },
   "services": {
@@ -415,6 +433,24 @@
         "format": {
           "name": "Formato",
           "description": "JSON (todo) o CSV (una fila por sesión y por ocurrencia)."
+        }
+      }
+    },
+    "restock": {
+      "name": "Reponer",
+      "description": "Añadir a las existencias de una toma (una caja nueva) o fijarlas (tras contar).",
+      "fields": {
+        "ritual": {
+          "name": "Ritual",
+          "description": "Ritual de toma (su dispositivo)."
+        },
+        "quantity": {
+          "name": "Cantidad",
+          "description": "En la unidad de existencias."
+        },
+        "mode": {
+          "name": "Modo",
+          "description": "Añadir a las existencias actuales, o fijarlas."
         }
       }
     }

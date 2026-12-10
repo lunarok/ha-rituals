@@ -164,5 +164,12 @@
   "err_time_step": "Ganze Sekunden, 1 oder mehr.",
   "err_progression": "Regel doppelt oder keine, Einheiten 1 oder mehr.",
   "err_per_side": "Ja oder nein.",
-  "err_json": "Ungültiges JSON."
+  "err_json": "Ungültiges JSON.",
+  "stock": "Vorrat",
+  "stock_unknown": "Vorrat noch nicht eingetragen.",
+  "stock_quantity": "Noch {quantity}",
+  "stock_left": "Noch {quantity} · etwa {days} Tage",
+  "stock_quantity_label": "Menge",
+  "restock_add": "Hinzufügen",
+  "restock_set": "Setzen auf"
 }
