@@ -5,9 +5,9 @@ name: Release
 #      and refuses a version that is already released,
 #   2. runs the full validation (hassfest, HACS, ruff, tests),
 #   3. tags vX.Y.Z and publishes a GitHub release with rituals.zip attached,
-#      which HACS installs. Notes come from docs/releases/vX.Y.Z.md when that
-#      file exists, otherwise GitHub generates them from the merged pull
-#      requests (categories in .github/release.yml).
+#      which HACS installs. Notes come from docs/releases/vX.Y.Z/<lang>.md in
+#      every supported language (en, fr, de, es, id: the release refuses to
+#      run if one is missing), followed by the list of merged pull requests.
 # A version with a suffix (1.0.0-beta.1) is published as a pre-release.
 # The workflow never commits: main only changes through reviewed pull requests.
 
@@ -57,6 +57,7 @@ jobs:
             echo "::error::v$version is already released. Bump the version in manifest.json first."
             exit 1
           fi
+          python3 scripts/release_notes.py "v$version" > /dev/null
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
   validate:
@@ -82,9 +83,8 @@ jobs:
           PRERELEASE: ${{ inputs.prerelease }}
           DRAFT: ${{ inputs.draft }}
         run: |
-          args=(--target "$GITHUB_SHA" --title "Rituals $TAG")
-          notes="docs/releases/$TAG.md"
-          if [ -f "$notes" ]; then args+=(--notes-file "$notes"); else args+=(--generate-notes); fi
+          python3 scripts/release_notes.py "$TAG" > notes.md
+          args=(--target "$GITHUB_SHA" --title "Rituals $TAG" --notes-file notes.md --generate-notes)
           case "$TAG" in *-*) args+=(--prerelease) ;; esac
           [ "$PRERELEASE" = "true" ] && args+=(--prerelease)
           [ "$DRAFT" = "true" ] && args+=(--draft)

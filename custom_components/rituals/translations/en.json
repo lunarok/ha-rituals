@@ -24,14 +24,16 @@
           "group_window": "Grouping window",
           "insistent_delays": "Insistent follow-ups (minutes)",
           "hide_on_lockscreen": "Hide details on the lock screen",
-          "retention_days": "Keep occurrence history"
+          "retention_days": "Keep occurrence history",
+          "snooze_minutes": "Snooze button"
         },
         "data_description": {
           "notify_service": "Companion app service used for the single grouped notification.",
           "group_window": "Reminders due within this window are sent in the same notification.",
           "insistent_delays": "Comma-separated delays after the due time, e.g. 15, 45.",
           "hide_on_lockscreen": "Generic title on the lock screen; details once unlocked.",
-          "retention_days": "Older occurrences are purged. Session logs are always kept."
+          "retention_days": "Older occurrences are purged. Session logs are always kept.",
+          "snooze_minutes": "Delay of the Snooze button of the notification."
         }
       }
     },
@@ -221,7 +223,7 @@
     },
     "skip": {
       "name": "Skip",
-      "description": "Skip an occurrence (excluded from completion rates).",
+      "description": "Skip an occurrence (counts as not done when completion is tracked).",
       "fields": {
         "config_entry_id": {
           "name": "Person",

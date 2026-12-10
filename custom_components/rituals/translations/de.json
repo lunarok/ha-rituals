@@ -1,0 +1,265 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Person hinzufügen",
+        "description": "Jede Person hat ihre eigenen Rituale, Erinnerungen und ihren eigenen Verlauf.",
+        "data": {
+          "person": "Person"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Diese Person ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Erinnerungen und Verlauf",
+        "data": {
+          "notify_service": "Benachrichtigungsdienst",
+          "quiet_start": "Beginn der Ruhezeit",
+          "quiet_end": "Ende der Ruhezeit",
+          "group_window": "Gruppierungsfenster",
+          "insistent_delays": "Nachfassen im Profil „Beharrlich“ (Minuten)",
+          "hide_on_lockscreen": "Details auf dem Sperrbildschirm ausblenden",
+          "retention_days": "Verlauf der Vorkommen aufbewahren",
+          "snooze_minutes": "Schaltfläche „Später“"
+        },
+        "data_description": {
+          "notify_service": "Dienst der Companion-App für die einzige gruppierte Benachrichtigung.",
+          "group_window": "Erinnerungen, die innerhalb dieses Fensters fällig werden, kommen in derselben Benachrichtigung.",
+          "insistent_delays": "Verzögerungen nach der Fälligkeit, durch Kommas getrennt, z. B. 15, 45.",
+          "hide_on_lockscreen": "Allgemeiner Titel auf dem Sperrbildschirm; Details erst nach dem Entsperren.",
+          "retention_days": "Ältere Vorkommen werden gelöscht. Trainingseinheiten bleiben immer erhalten.",
+          "snooze_minutes": "Verzögerung der Schaltfläche „Später“ in der Benachrichtigung."
+        }
+      }
+    },
+    "error": {
+      "invalid_delays": "Geben Sie positive Zahlen ein, durch Kommas getrennt."
+    }
+  },
+  "config_subentries": {
+    "ritual": {
+      "initiate_flow": {
+        "user": "Ritual hinzufügen",
+        "reconfigure": "Ritual bearbeiten"
+      },
+      "entry_type": "Ritual",
+      "step": {
+        "user": {
+          "title": "Ritual",
+          "data": {
+            "name": "Name",
+            "kind": "Typ",
+            "rhythm": "Rhythmus",
+            "profile": "Erinnerungsprofil",
+            "track": "Erledigung verfolgen"
+          },
+          "data_description": {
+            "profile": "Keine: gezählt ohne Benachrichtigung. Nacht: ohne Ton aufgeführt.",
+            "track": "Aus: nur Erinnerung, nichts abzuhaken und nicht gezählt. Ein: ein übersprungenes Vorkommen zählt als nicht erledigt."
+          }
+        },
+        "schedule": {
+          "title": "Zeitplan",
+          "data": {
+            "times": "Uhrzeiten",
+            "weekdays": "Tage",
+            "target": "Anzahl",
+            "hint_time": "Erinnerungszeit"
+          },
+          "data_description": {
+            "times": "Eine Uhrzeit pro Zeile, HH:MM. Bei N-mal täglich optional (Erinnerungszeiten).",
+            "hint_time": "Erinnerung, solange das Wochenziel nicht erreicht ist, an Tagen ohne Erledigung."
+          }
+        },
+        "details": {
+          "title": "Details",
+          "data": {
+            "dose": "Menge / Dosis",
+            "instructions": "Hinweise",
+            "duration": "Dauer",
+            "link": "Link (geführtes Audio, Video…)"
+          }
+        }
+      },
+      "error": {
+        "invalid_time": "Geben Sie mindestens eine gültige Uhrzeit ein (HH:MM).",
+        "no_weekday": "Wählen Sie mindestens einen Tag.",
+        "nothing_to_do": "Ohne Erinnerung und ohne Verfolgung würde dieses Ritual nichts tun."
+      },
+      "abort": {
+        "reconfigure_successful": "Ritual aktualisiert."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "intake": "Einnahme",
+        "session": "Trainingseinheit",
+        "activity": "Aktivität"
+      }
+    },
+    "rhythm": {
+      "options": {
+        "daily": "Jeden Tag",
+        "weekdays": "Bestimmte Wochentage",
+        "weekly_quota": "N-mal pro Woche (flexibel)",
+        "daily_quota": "N-mal pro Tag (ohne feste Uhrzeit)"
+      }
+    },
+    "profile": {
+      "options": {
+        "none": "Keine",
+        "simple": "Einfach",
+        "insistent": "Beharrlich",
+        "night": "Nacht (lautlos)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Kalender"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Heute",
+        "state_attributes": {
+          "pending": {
+            "name": "Offen"
+          },
+          "done": {
+            "name": "Erledigt"
+          },
+          "skipped": {
+            "name": "Übersprungen"
+          },
+          "total": {
+            "name": "Gesamt"
+          }
+        }
+      },
+      "week": {
+        "name": "Diese Woche",
+        "state_attributes": {
+          "quotas": {
+            "name": "Wochenziele"
+          },
+          "missed": {
+            "name": "Verpasst"
+          }
+        }
+      },
+      "next_due": {
+        "name": "Nächste"
+      },
+      "streak": {
+        "name": "Serie"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Aktiv"
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Heute"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_occurrence": {
+      "message": "Unbekanntes Vorkommen: {occurrence}."
+    },
+    "unknown_ritual": {
+      "message": "Unbekanntes Ritual."
+    },
+    "unknown_person": {
+      "message": "Unbekannte Person."
+    },
+    "nothing_due": {
+      "message": "Im Moment ist nichts fällig."
+    },
+    "no_target": {
+      "message": "Geben Sie eine Person, ein Ritual oder ein Vorkommen an."
+    }
+  },
+  "services": {
+    "complete": {
+      "name": "Erledigen",
+      "description": "Markiert ein Vorkommen als erledigt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "Alles, was für diese Person jetzt fällig ist."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "Das aktuelle Vorkommen dieses Rituals."
+        },
+        "occurrence_id": {
+          "name": "Vorkommen",
+          "description": "Genaue Kennung des Vorkommens (UID des Listeneintrags)."
+        }
+      }
+    },
+    "skip": {
+      "name": "Überspringen",
+      "description": "Überspringt ein Vorkommen (zählt als nicht erledigt, wenn die Erledigung verfolgt wird).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "Alles, was für diese Person jetzt fällig ist."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "Das aktuelle Vorkommen dieses Rituals."
+        },
+        "occurrence_id": {
+          "name": "Vorkommen",
+          "description": "Genaue Kennung des Vorkommens (UID des Listeneintrags)."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Später",
+      "description": "Verschiebt die Erinnerung an ein Vorkommen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "Alles, was für diese Person jetzt fällig ist."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "Das aktuelle Vorkommen dieses Rituals."
+        },
+        "occurrence_id": {
+          "name": "Vorkommen",
+          "description": "Genaue Kennung des Vorkommens (UID des Listeneintrags)."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Dauer des Aufschubs."
+        }
+      }
+    }
+  }
+}

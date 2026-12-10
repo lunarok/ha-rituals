@@ -24,14 +24,16 @@
           "group_window": "Fenêtre de regroupement",
           "insistent_delays": "Relances du profil insistant (minutes)",
           "hide_on_lockscreen": "Masquer le détail sur l'écran verrouillé",
-          "retention_days": "Conservation de l'historique des occurrences"
+          "retention_days": "Conservation de l'historique des occurrences",
+          "snooze_minutes": "Bouton Reporter"
         },
         "data_description": {
           "notify_service": "Service de l'app compagnon utilisé pour la notification groupée unique.",
           "group_window": "Les rappels dus dans cette fenêtre partent dans la même notification.",
           "insistent_delays": "Délais après l'heure prévue, séparés par des virgules, ex. 15, 45.",
           "hide_on_lockscreen": "Titre générique sur l'écran verrouillé ; détail une fois déverrouillé.",
-          "retention_days": "Les occurrences plus anciennes sont purgées. Les séances sont toujours conservées."
+          "retention_days": "Les occurrences plus anciennes sont purgées. Les séances sont toujours conservées.",
+          "snooze_minutes": "Délai du bouton Reporter de la notification."
         }
       }
     },
@@ -221,7 +223,7 @@
     },
     "skip": {
       "name": "Sauter",
-      "description": "Saute une occurrence (exclue des taux de réalisation).",
+      "description": "Saute une occurrence (compte comme non faite quand la réalisation est suivie).",
       "fields": {
         "config_entry_id": {
           "name": "Personne",

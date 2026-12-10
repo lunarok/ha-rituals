@@ -20,10 +20,15 @@ CONF_GROUP_WINDOW: Final = "group_window"
 CONF_HIDE_LOCKSCREEN: Final = "hide_on_lockscreen"
 CONF_INSISTENT_DELAYS: Final = "insistent_delays"
 CONF_RETENTION_DAYS: Final = "retention_days"
+CONF_SNOOZE_MINUTES: Final = "snooze_minutes"
 
 DEFAULT_GROUP_WINDOW: Final = 5
 DEFAULT_INSISTENT_DELAYS: Final = "15, 45"
 DEFAULT_RETENTION_DAYS: Final = 365
+DEFAULT_SNOOZE_MINUTES: Final = 30
+
+# Companion app notification actions: RITUALS|<verb>|<entry_id>|<occurrence id or *>
+ACTION_PREFIX: Final = "RITUALS"
 
 # Ritual subentry data
 CONF_NAME: Final = "name"

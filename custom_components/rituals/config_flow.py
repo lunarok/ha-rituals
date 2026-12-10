@@ -35,6 +35,7 @@ from .const import (
     CONF_QUIET_START,
     CONF_RETENTION_DAYS,
     CONF_RHYTHM,
+    CONF_SNOOZE_MINUTES,
     CONF_TARGET,
     CONF_TIMES,
     CONF_TRACK,
@@ -43,6 +44,7 @@ from .const import (
     DEFAULT_INSISTENT_DELAYS,
     DEFAULT_PROFILE,
     DEFAULT_RETENTION_DAYS,
+    DEFAULT_SNOOZE_MINUTES,
     DOMAIN,
     PROFILES,
     SUBENTRY_RITUAL,
@@ -164,6 +166,14 @@ class RitualsOptionsFlow(OptionsFlow):
                 vol.Required(
                     CONF_INSISTENT_DELAYS, default=DEFAULT_INSISTENT_DELAYS
                 ): selector.TextSelector(),
+                vol.Required(
+                    CONF_SNOOZE_MINUTES, default=DEFAULT_SNOOZE_MINUTES
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1, max=240, step=1, unit_of_measurement="min",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
                 vol.Required(CONF_HIDE_LOCKSCREEN, default=False): selector.BooleanSelector(),
                 vol.Required(
                     CONF_RETENTION_DAYS, default=DEFAULT_RETENTION_DAYS

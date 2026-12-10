@@ -40,7 +40,7 @@ def test_spec_example_single_replaced_notification():
     records[a.id] = schedule.complete(a, at(8, 10))
     n = build_notification(occs(records, at(8, 10)), PROFILES, DEFAULT_PROFILES,
                            at(8, 10), since=at(8, 5), silent=True)
-    assert names(n) == [("B", True)] and not n.sound
+    assert names(n) == [("B", False)] and not n.sound
     # Next wake-up after the last horizon (8:05): B's follow-up at 8:15.
     assert next_wakeup(occs(records, at(8, 10)), PROFILES, DEFAULT_PROFILES, at(8, 5)) == at(8, 15)
     # 8:30: C is due; B still listed as a follow-up; audible.

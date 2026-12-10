@@ -9,9 +9,12 @@ follow-ups.
 > unrelated to the official *Rituals Perfume Genie* integration
 > (`rituals_perfume_genie`). Both can be installed side by side.
 
-🇫🇷 Suivi des rituels et habitudes de bien-être : prises, séances de
-renforcement, activités récurrentes, avec rappels groupés et relances.
-L'interface est disponible en français.
+**User guide:** [English](docs/user-guide/en.md) ·
+[Français](docs/user-guide/fr.md) · [Deutsch](docs/user-guide/de.md) ·
+[Español](docs/user-guide/es.md) · [Bahasa Indonesia](docs/user-guide/id.md)
+
+The interface, the notification texts, the user guide and the release notes
+are available in English, French, German, Spanish and Indonesian.
 
 ## Status
 
@@ -29,11 +32,32 @@ Early development (0.1.0 beta). Available now:
   `sensor.rituals_<person>_week` (completion rates);
 - entities per ritual (one device each): next due time, streak, active/paused
   switch;
-- services `rituals.complete`, `rituals.skip`, `rituals.snooze`.
+- services `rituals.complete`, `rituals.skip`, `rituals.snooze`;
+- **one grouped notification** per person (see below).
 
-Coming next: the single grouped notification (one notification at a time per
-person, replaced in place, actionable), workout programs with double
-progression, the sidebar panel and a dashboard card.
+Coming next: workout programs with double progression, the sidebar panel and
+a dashboard card.
+
+## Notifications
+
+Pick the person's Companion app service in the entry's options. Rituals then
+keeps **at most one notification** on the phone:
+
+- when something is due, one notification lists everything due now
+  (including items due within the grouping window, 5 min by default) and
+  pending items whose profile plans a follow-up;
+- it always uses the same tag, so each update **replaces** the previous one;
+- ticking an item anywhere (notification, to-do list, service) updates it
+  **silently**, or clears it when nothing is left;
+- buttons: *All done*, *Snooze*, *Open* for several items; *Done*, *Snooze*,
+  *Skip* for one;
+- reminder profiles: *none* (counted, never notified), *simple*, *insistent*
+  (follow-ups, 15 and 45 min by default), *night* (listed without sound);
+- quiet hours postpone reminders to their end; *Hide details on the lock
+  screen* makes the notification private on Android.
+
+Pure reminders (completion not tracked) appear once and leave at the next
+update.
 
 ## Installation (HACS)
 
@@ -67,13 +91,23 @@ needed. The SVG sources and the script that writes them are in
 ## Releases
 
 1. In a pull request, bump `version` in
-   `custom_components/rituals/manifest.json` and, optionally, write the notes
-   in `docs/releases/vX.Y.Z.md` (otherwise GitHub generates them from the
-   merged pull requests).
+   `custom_components/rituals/manifest.json` and write the notes in
+   `docs/releases/vX.Y.Z/<lang>.md` for every language (`en`, `fr`, `de`,
+   `es`, `id`), updating the user guides in `docs/user-guide/` as needed.
 2. Once merged: *Actions → Release → Run workflow* on `main`. The workflow
-   checks the version is new, runs the validation, tags `vX.Y.Z` and
-   publishes the release with `rituals.zip`, which HACS installs. A version
-   with a suffix (`0.1.0-beta.1`) is published as a pre-release.
+   checks the version is new and its notes exist in every language, runs the
+   validation, tags `vX.Y.Z` and publishes the release with `rituals.zip`,
+   which HACS installs. The notes show English first, the other languages
+   folded, then the merged pull requests. A version with a suffix
+   (`0.1.0-beta.1`) is published as a pre-release.
+
+## Languages
+
+Every pull request is checked (`tests/test_translations.py`,
+`tests/test_docs.py`): the same labels, non-empty, with the same placeholders
+in every language; the notification texts; user guides with the same
+headings, tables and figures as English; release notes for every version in
+every language, including the version in `manifest.json`.
 
 ## Development
 
