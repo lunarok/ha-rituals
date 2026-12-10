@@ -66,6 +66,15 @@ class NotificationItem:
 
     occurrence: Occurrence
     followup: bool
+    # Has a reminder event of its own in this update (due now, or follow-up).
+    current: bool = True
+
+    @property
+    def rank(self) -> int:
+        """Line order: due now, then follow-ups and late items, then quotas."""
+        if self.occurrence.quota:
+            return 2
+        return 0 if self.current and not self.followup else 1
 
 
 @dataclass(slots=True)
@@ -74,11 +83,26 @@ class Notification:
 
     items: list[NotificationItem] = field(default_factory=list)
     sound: bool = False
+    # The reminder moment this update is for (latest event in the window).
+    moment: datetime | None = None
 
     @property
     def empty(self) -> bool:
         """Return True when the notification should be cleared."""
         return not self.items
+
+    def due_now(self) -> list[Occurrence]:
+        """What "Done" validates: items due at this moment (and follow-ups).
+
+        A quota listed along with them is left alone: it is validated only
+        when it is the only thing due. Late items (reminded earlier, nothing
+        new now) are not validated either.
+        """
+        timed = [i.occurrence for i in self.items
+                 if not i.occurrence.quota and (i.current or i.followup)]
+        if timed:
+            return timed
+        return [i.occurrence for i in self.items if i.current]
 
 
 def _profile(occ: Occurrence, ritual_profiles: Mapping[str, str],
@@ -129,6 +153,8 @@ def build_notification(
     since: datetime | None = None,
     quiet: QuietHours | None = None,
     silent: bool = False,
+    shown: Iterable[str] = (),
+    current: Iterable[str] = (),
 ) -> Notification | None:
     """Compute the notification to display at ``now``.
 
@@ -136,17 +162,29 @@ def build_notification(
     a reminder event in ``(since, now + window]`` makes the update audible,
     so an event pulled forward by the window never rings twice. ``silent``
     forces a quiet update (an item was ticked off).
+
+    A quota (weekly, or daily outside its reminder times) is listed only at
+    its own reminder events; afterwards it is not brought back by other
+    rituals' reminders. A silent update keeps it if it is ``shown``, and
+    keeps the ``current`` items of the last audible update (and its moment).
     Returns None during quiet hours (leave the phone alone).
     """
     if quiet and quiet.contains(now):
         return None
     horizon = now + window
+    shown = set(shown)
+    current_ids = set(current)
     notification = Notification()
     for occ in occs:
         profile = _profile(occ, ritual_profiles, profiles)
         bases = [b for b in occ.base_reminders() if b <= horizon]
         if not profile.notify or not occ.is_open or not bases:
             continue
+        events = [t for t in reminder_times(occ, profile, quiet)
+                  if (since is None or t > since) and t <= horizon]
+        is_current = occ.id in current_ids if silent else bool(events)
+        if occ.quota and not is_current and not (silent and occ.id in shown):
+            continue  # a quota rides only on its own reminders
         if not occ.tracked and not any(since is None or b > since for b in bases):
             # A pure reminder is shown once, then dropped on the next update.
             continue
@@ -154,11 +192,14 @@ def build_notification(
         followup = occ.tracked and any(
             b + timedelta(minutes=m) <= now for b in bases for m in profile.followups
         )
-        notification.items.append(NotificationItem(occ, followup=followup))
-        if not silent and profile.sound and any(
-            (since is None or t > since) and t <= horizon
-            for t in reminder_times(occ, profile, quiet)
-        ):
+        notification.items.append(NotificationItem(occ, followup=followup,
+                                                    current=is_current))
+        if events and not silent:
+            latest = max(events)
+            if notification.moment is None or latest > notification.moment:
+                notification.moment = latest
+        if not silent and profile.sound and events:
             notification.sound = True
-    notification.items.sort(key=lambda i: (i.occurrence.due, i.occurrence.id))
+    notification.items.sort(
+        key=lambda i: (i.rank, i.occurrence.effective_due, i.occurrence.id))
     return notification

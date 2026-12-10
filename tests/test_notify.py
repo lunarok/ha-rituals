@@ -46,13 +46,18 @@ def test_spec_example_single_replaced_notification():
     # 8:30: C is due; B still listed as a follow-up; audible.
     n = build_notification(occs(records, at(8, 30)), PROFILES, DEFAULT_PROFILES,
                            at(8, 30), since=at(8, 20))
-    assert names(n) == [("B", True), ("C", False)] and n.sound
+    # Due now first, then the follow-up; the title gives 8:30.
+    assert names(n) == [("C", False), ("B", True)] and n.sound
+    assert n.moment == at(8, 30)
 
 
 def test_grouping_window_pulls_close_items():
     n = build_notification(occs({}, at(8, 27)), PROFILES, DEFAULT_PROFILES, at(8, 27),
                            since=at(8, 20))
-    assert [i.occurrence.ritual_id for i in n.items] == ["A", "B", "C"]
+    # C (8:30) is what this update is for; A and B (8:00) are late, after it.
+    assert [i.occurrence.ritual_id for i in n.items] == ["C", "A", "B"]
+    assert [i.current for i in n.items] == [True, False, False]
+    assert n.moment == at(8, 30)
 
 
 def test_none_and_night_profiles():
@@ -120,3 +125,43 @@ def test_tight_week_escalates_to_insistent():
     records = {schedule.quota_id("Q", friday): {"count": 2}}
     calm = schedule.occurrences_for_day([quota], records, friday, at(17, day=friday))[0]
     assert next_wakeup([calm], profiles, DEFAULT_PROFILES, at(17, day=friday)) is None
+
+
+def test_title_moment_and_quota_not_riding_along():
+    quota = Ritual("Q", "Q", RitualKind.ACTIVITY,
+                   Rhythm(RhythmKind.WEEKLY_QUOTA, target=2, hint_time=time(11)))
+    swim = ritual("S", 17, 30)
+    profiles = {"Q": "simple", "S": "simple"}
+    now = at(17, 30)
+    occs_now = schedule.occurrences_for_day([quota, swim], {}, DAY, now)
+    # The quota was reminded at 11:00 (previous horizon 11:05).
+    n = build_notification(occs_now, profiles, DEFAULT_PROFILES, now, since=at(11, 5))
+    assert names(n) == [("S", False)] and n.moment == now
+    assert [o.ritual_id for o in n.due_now()] == ["S"]
+    # A silent update keeps a quota already on the phone.
+    n = build_notification(occs_now, profiles, DEFAULT_PROFILES, at(11, 10),
+                           since=at(11, 5), silent=True, shown=[occs_now[0].id])
+    assert [i.occurrence.ritual_id for i in n.items] == ["Q"]
+    # At the same moment: listed, but "Done" leaves it alone.
+    both = schedule.occurrences_for_day(
+        [Ritual("Q", "Q", RitualKind.ACTIVITY,
+                Rhythm(RhythmKind.WEEKLY_QUOTA, target=2, hint_time=time(17, 30))), swim],
+        {}, DAY, now)
+    n = build_notification(both, profiles, DEFAULT_PROFILES, now, since=at(17, 0))
+    assert [i.occurrence.ritual_id for i in n.items] == ["S", "Q"]
+    assert [o.ritual_id for o in n.due_now()] == ["S"]
+    # Alone, the quota is what "Done" validates.
+    alone = build_notification([both[0] if both[0].quota else both[1]], profiles,
+                               DEFAULT_PROFILES, now, since=at(17, 0))
+    assert [o.ritual_id for o in alone.due_now()] == ["Q"]
+
+
+def test_late_item_after_current_one():
+    lunch, dinner = ritual("L", 12), ritual("D", 19)
+    profiles = {"L": "simple", "D": "simple"}
+    occs_now = schedule.occurrences_for_day([lunch, dinner], {}, DAY, at(19))
+    n = build_notification(occs_now, profiles, DEFAULT_PROFILES, at(19), since=at(12, 5))
+    assert [(i.occurrence.ritual_id, i.current) for i in n.items] == [("D", True),
+                                                                     ("L", False)]
+    assert n.moment == at(19)
+    assert [o.ritual_id for o in n.due_now()] == ["D"]

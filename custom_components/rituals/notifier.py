@@ -32,10 +32,11 @@ from .const import (
     DEFAULT_INSISTENT_DELAYS,
     DEFAULT_SNOOZE_MINUTES,
 )
-from .engine.model import Occurrence
+from .engine.model import Occurrence, QuotaPeriod
 from .engine.notify import (
     DEFAULT_PROFILES,
     Notification,
+    NotificationItem,
     Profile,
     QuietHours,
     build_notification,
@@ -45,6 +46,8 @@ from .engine.texts import NOTIFICATION_TEXTS as TEXTS
 from .manager import RitualsManager, parse_time
 
 _LOGGER = logging.getLogger(__name__)
+DUE = "due"  # action target: the items due at the notification's moment
+DONE_LABEL_MAX = 24  # characters of a ritual name on a button
 
 EVENT_ACTION = "mobile_app_notification_action"
 
@@ -83,6 +86,9 @@ class RitualsNotifier:
         )
         self._horizon: datetime | None = None  # last audible dispatch + window
         self._shown: list[str] = []  # occurrence ids on the phone
+        self._due: list[str] = []  # what its "Done" button validates
+        self._current: list[str] = []  # items due at the last audible update
+        self._moment: datetime | None = None  # reminder moment in the title
         self._unsub_timer: CALLBACK_TYPE | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
 
@@ -161,6 +167,8 @@ class RitualsNotifier:
             since=self._horizon,
             quiet=self.quiet,
             silent=silent,
+            shown=self._shown,
+            current=self._current,
         )
         if notification is not None:
             if silent:
@@ -171,6 +179,7 @@ class RitualsNotifier:
                 ]
             else:
                 self._horizon = now + window
+                self._current = [i.occurrence.id for i in notification.items if i.current]
             await self._async_dispatch(notification, now)
         self._schedule()
 
@@ -179,15 +188,22 @@ class RitualsNotifier:
     def _texts(self) -> dict[str, str]:
         return TEXTS.get(self.hass.config.language.split("-")[0], TEXTS["en"])
 
-    def _line(self, occ: Occurrence, followup: bool) -> str:
+    def _line(self, item: NotificationItem) -> str:
+        occ = item.occurrence
+        texts = self._texts()
         cfg = self.manager.rituals[occ.ritual_id]
         line = cfg.name
         if occ.quota:
-            line += f" ({occ.count}/{occ.target})"
+            key = "quota_week" if occ.quota is QuotaPeriod.WEEK else "quota_day"
+            line += f" ({texts[key].format(count=occ.count, target=occ.target)})"
         if cfg.dose:
             line += f" — {cfg.dose}"
-        if followup:
-            line += f" ({self._texts()['followup']})"
+        if item.followup:
+            line += f" ({texts['followup']})"
+        elif not item.current and not occ.quota:
+            # Reminded earlier and still open: keep its own time on the line.
+            since = dt_util.as_local(occ.effective_due).strftime("%H:%M")
+            line += f" ({texts['late'].format(time=since)})"
         return f"• {line}"
 
     def _open_url(self, occs: list[Occurrence]) -> str:
@@ -209,28 +225,18 @@ class RitualsNotifier:
             return
         self._shown = ids
         texts = self._texts()
-        notification.items.sort(
-            key=lambda i: (i.occurrence.due, self.manager.rituals[i.occurrence.ritual_id].name)
-        )
+        # Due now, then follow-ups and late items, then quotas; by time, name.
+        notification.items.sort(key=lambda i: (
+            i.rank, i.occurrence.effective_due,
+            self.manager.rituals[i.occurrence.ritual_id].name))
         occs = [i.occurrence for i in notification.items]
-        first_due = min(o.due for o in occs)
-        title = texts["title"].format(time=f"{dt_util.as_local(first_due):%H:%M}")
-        message = "\n".join(self._line(i.occurrence, i.followup) for i in notification.items)
+        # The title gives the reminder this update is for, not the oldest item.
+        self._moment = notification.moment or self._moment or now
+        title = texts["title"].format(time=f"{dt_util.as_local(self._moment):%H:%M}")
+        message = "\n".join(self._line(i) for i in notification.items)
         url = self._open_url(occs)
-        snooze = texts["snooze"].format(minutes=self.snooze_minutes)
-        if len(occs) == 1:
-            target = occs[0].id
-            actions = [
-                {"action": action_id("done", self.entry_id, target), "title": texts["done"]},
-                {"action": action_id("snooze", self.entry_id, target), "title": snooze},
-                {"action": action_id("skip", self.entry_id, target), "title": texts["skip"]},
-            ]
-        else:
-            actions = [
-                {"action": action_id("done", self.entry_id), "title": texts["done_all"]},
-                {"action": action_id("snooze", self.entry_id), "title": snooze},
-                {"action": "URI", "title": texts["open"], "uri": url},
-            ]
+        actions = self._actions(notification, occs, url)
+        self._due = [o.id for o in notification.due_now()]
         data: dict[str, Any] = {
             "tag": self.tag,
             "group": "rituals",
@@ -246,6 +252,52 @@ class RitualsNotifier:
             data["visibility"] = "private"
             data["subject"] = texts["title_private"]
         await self._async_send(message, data, title=title)
+
+    def _actions(self, notification: Notification, occs: list[Occurrence],
+                 url: str) -> list[dict[str, str]]:
+        """Phone buttons (3 at most on Android).
+
+        One item: Done, Snooze, Skip. Several: "All done" only when Done
+        validates every line; with two lines of which one is only listed
+        along (a quota, a late item), one Done button per line and Open;
+        otherwise "✓ <what is due>" for the items due now, Snooze and Open.
+        """
+        texts = self._texts()
+        snooze = texts["snooze"].format(minutes=self.snooze_minutes)
+        open_button = {"action": "URI", "title": texts["open"], "uri": url}
+        if len(occs) == 1:
+            target = occs[0].id
+            return [
+                {"action": action_id("done", self.entry_id, target), "title": texts["done"]},
+                {"action": action_id("snooze", self.entry_id, target), "title": snooze},
+                {"action": action_id("skip", self.entry_id, target), "title": texts["skip"]},
+            ]
+        due = notification.due_now()
+        if len(due) == len(occs):
+            return [
+                {"action": action_id("done", self.entry_id, DUE), "title": texts["done_all"]},
+                {"action": action_id("snooze", self.entry_id), "title": snooze},
+                open_button,
+            ]
+        if len(occs) == 2:
+            return [
+                *({"action": action_id("done", self.entry_id, o.id),
+                   "title": self._done_label(o)} for o in occs),
+                open_button,
+            ]
+        title = (self._done_label(due[0]) if len(due) == 1
+                 else f"✓ {len(due)}")
+        return [
+            {"action": action_id("done", self.entry_id, DUE), "title": title},
+            {"action": action_id("snooze", self.entry_id), "title": snooze},
+            open_button,
+        ]
+
+    def _done_label(self, occ: Occurrence) -> str:
+        name = self.manager.rituals[occ.ritual_id].name
+        if len(name) > DONE_LABEL_MAX:
+            name = name[: DONE_LABEL_MAX - 1].rstrip() + "…"
+        return self._texts()["done_one"].format(name=name)
 
     async def _async_send(self, message: str, data: dict[str, Any],
                           title: str | None = None) -> None:
@@ -268,7 +320,14 @@ class RitualsNotifier:
         if len(parts) != 4 or parts[0] != ACTION_PREFIX or parts[2] != self.entry_id:
             return
         verb, target = parts[1], parts[3]
-        targets = [target] if target != "*" else list(self._shown)
+        if target == DUE:
+            targets = list(self._due)
+            # Answered: what was only listed along does not stay on the phone.
+            self._shown = [i for i in self._shown if i in targets]
+        elif target == "*":
+            targets = list(self._shown)
+        else:
+            targets = [target]
         for occ_id in targets:
             try:
                 occ = self.manager.find(occ_id)

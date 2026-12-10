@@ -103,12 +103,28 @@ nada.
 
 ### Botones
 
-- Varios elementos: *Todo hecho*, *Posponer*, *Abrir*.
-- Un elemento: *Hecho*, *Posponer*, *Omitir*.
+El título muestra la hora del recordatorio que la ha disparado. Las
+líneas siguen este orden: lo que vence ahora, luego los recordatorios
+repetidos *(recordatorio)*, luego las cuotas *(1/3 esta semana)*. Un
+elemento pendiente de antes conserva su propia hora *(desde las 12:00)*.
+Un ritual *N veces por semana* o *N veces al día* solo aparece en sus
+propios recordatorios, nunca arrastrado por el de otro ritual. Los puntos
+de referencia nunca aparecen.
 
-La duración del aplazamiento se ajusta en las opciones de la persona
-(30 min por defecto). *Abrir* lleva al **panel Rituales**, directamente al ritual cuando la
-notificación muestra solo uno (una sesión se abre en modo guiado).
+- Un elemento: *Hecho*, *Posponer*, *Omitir*.
+- Varios elementos, todos pendientes ahora: *Todo hecho*, *Posponer*,
+  *Abrir*.
+- Dos elementos que no vencen ambos ahora (un retraso o una cuota): un
+  botón *✓ nombre* por elemento, y *Abrir*.
+- Más elementos: *✓ nombre* (o *✓ N*) marca solo lo que vence ahora,
+  *Posponer*, *Abrir*. Los retrasos y las cuotas se marcan desde el panel.
+
+Android muestra como máximo tres botones. Tras *Todo hecho* o *Posponer*,
+la notificación se actualiza sin sonido y no vuelve con los demás
+elementos. La duración del aplazamiento se ajusta en las opciones de la
+persona (30 min por defecto). *Abrir* lleva al **panel Rituales**,
+directamente al ritual cuando la notificación muestra solo uno (una sesión
+se abre en modo guiado).
 
 ### Horas de silencio y privacidad
 
