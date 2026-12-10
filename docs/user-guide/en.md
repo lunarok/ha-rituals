@@ -147,7 +147,8 @@ administrators can switch between all people. It has four tabs:
   activities with a duration.
 - **Week**: a grid ritual × day with the state of each occurrence and the
   progress of weekly quotas; browse past weeks.
-- **Sessions**: the guided mode, one exercise at a time. Adjust the reps of
+- **Sessions**: the guided mode, one exercise at a time (*Done* on a
+  session's line opens it too). Adjust the reps of
   each set with − / +, start the rest timer, skip an exercise, accept or
   refuse a proposed progression and see the trend of the load. *Finish the
   session* logs it. *Program* shows, imports or downloads the JSON program.

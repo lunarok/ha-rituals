@@ -124,13 +124,17 @@ export function itemRow(item, t, { compact = false } = {}) {
   if (item.dose) sub.push(esc(item.dose));
   if (!item.tracked) sub.push(t("reminder_only"));
   const state = item.done_today ? "done" : item.state;
+  // A session with a program: "Done" opens the guided mode to log the sets.
+  const guided = item.kind === "session" && item.has_program;
   const buttons = !item.tracked
     ? ""
     : closed
       ? `<button class="icon" data-act="reopen" title="${t("undo")}"><ha-icon icon="mdi:undo"></ha-icon></button>`
       : `<button class="icon" data-act="snooze" title="${t("snooze", { minutes: item.snooze_minutes })}"><ha-icon icon="mdi:alarm-snooze"></ha-icon></button>
          <button class="icon" data-act="skip" title="${t("skip")}"><ha-icon icon="mdi:debug-step-over"></ha-icon></button>
-         <button class="icon primary" data-act="done" title="${t("done")}"><ha-icon icon="mdi:check"></ha-icon></button>`;
+         ${guided
+           ? `<button class="icon primary" data-open="${esc(item.id)}" title="${t("start_session")}"><ha-icon icon="mdi:check"></ha-icon></button>`
+           : `<button class="icon primary" data-act="done" title="${t("done")}"><ha-icon icon="mdi:check"></ha-icon></button>`}`;
   return `<div class="item ${closed ? "closed" : ""}" data-occ="${esc(item.id)}">
     <span class="time">${item.timed ? fmtTime(item.due) : "·"}</span>
     <div class="main" data-open="${esc(item.id)}">

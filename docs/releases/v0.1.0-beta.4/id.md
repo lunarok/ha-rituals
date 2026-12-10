@@ -4,7 +4,7 @@ Rituals beta 4: **panel samping dan kartu dasbor**.
 Menu **Ritual** di bilah samping, terbuka untuk semua pengguna: masing-masing melihat orangnya sendiri, administrator dapat berpindah antarorang.
 - **Hari ini**: daftar hari ini dengan Selesai, Lewati, Tunda dan Batalkan; ketuk ritual untuk dosis, instruksi, tautan dan pengatur waktunya.
 - **Minggu**: kisi ritual × hari dengan status setiap kejadian dan kuota mingguan.
-- **Sesi**: mode terpandu, satu latihan sekali waktu: repetisi per set dengan − / +, pengatur waktu istirahat, lewati latihan, terima atau tolak progresi yang diusulkan, perkembangan beban. Impor dan unduh program.
+- **Sesi**: mode terpandu (juga lewat *Selesai* pada baris sesi), satu latihan sekali waktu: repetisi per set dengan − / +, pengatur waktu istirahat, lewati latihan, terima atau tolak progresi yang diusulkan, perkembangan beban. Impor dan unduh program.
 - **Riwayat**: 7 hingga 365 hari terakhir dan ekspor JSON.
 - Pembaruan langsung saat ritual dicentang di tempat lain.
 

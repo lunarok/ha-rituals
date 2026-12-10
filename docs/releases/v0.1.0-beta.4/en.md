@@ -4,7 +4,7 @@ Rituals beta 4: **sidebar panel and dashboard card**.
 A **Rituals** entry in the sidebar, open to every user: each one sees their own person, administrators can switch between people.
 - **Today**: the day's list with Done, Skip, Snooze and Undo; tap a ritual for its dose, instructions, link and timer.
 - **Week**: a ritual × day grid with the state of each occurrence and weekly quotas.
-- **Sessions**: guided mode, one exercise at a time: reps per set with − / +, rest timer, skip an exercise, accept or refuse a proposed progression, load trend. Program import and download.
+- **Sessions**: guided mode (also opened by *Done* on a session's line), one exercise at a time: reps per set with − / +, rest timer, skip an exercise, accept or refuse a proposed progression, load trend. Program import and download.
 - **History**: the last 7 to 365 days and the JSON export.
 - Live updates when a ritual is ticked elsewhere.
 

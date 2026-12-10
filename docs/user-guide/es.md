@@ -155,7 +155,8 @@ Tiene cuatro pestañas:
   temporizador para las actividades con duración.
 - **Semana**: una cuadrícula ritual × día con el estado de cada ocurrencia y
   el avance de las cuotas semanales; recorre las semanas pasadas.
-- **Sesiones**: el modo guiado, un ejercicio a la vez. Ajusta las
+- **Sesiones**: el modo guiado, un ejercicio a la vez (*Hecho* en la línea
+  de una sesión también lo abre). Ajusta las
   repeticiones de cada serie con − / +, inicia el temporizador de descanso,
   salta un ejercicio, acepta o rechaza una progresión propuesta y mira la
   evolución de la carga. *Terminar la sesión* la registra. *Programa*

@@ -155,7 +155,8 @@ Es hat vier Reiter:
   Anleitung, Link und ein Timer für Aktivitäten mit einer Dauer.
 - **Woche**: ein Raster Ritual × Tag mit dem Zustand jedes Vorkommens und
   dem Fortschritt der Wochenquoten; frühere Wochen lassen sich durchblättern.
-- **Trainings**: der geführte Modus, eine Übung nach der anderen. Passen Sie
+- **Trainings**: der geführte Modus, eine Übung nach der anderen (*Erledigt*
+  in der Zeile eines Trainings öffnet ihn ebenfalls). Passen Sie
   die Wiederholungen jedes Satzes mit − / + an, starten Sie den Pausentimer,
   überspringen Sie eine Übung, nehmen Sie eine vorgeschlagene Steigerung an
   oder lehnen Sie sie ab und sehen Sie den Verlauf der Last. *Training

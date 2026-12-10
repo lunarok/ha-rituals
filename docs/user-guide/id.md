@@ -150,7 +150,8 @@ dan administrator dapat berpindah antarorang. Panel ini punya empat tab:
   pengatur waktu untuk aktivitas yang punya durasi.
 - **Minggu**: kisi ritual × hari dengan status setiap kejadian dan kemajuan
   kuota mingguan; telusuri minggu-minggu sebelumnya.
-- **Sesi**: mode terpandu, satu latihan sekali waktu. Atur repetisi setiap
+- **Sesi**: mode terpandu, satu latihan sekali waktu (*Selesai* pada baris
+  sesi juga membukanya). Atur repetisi setiap
   set dengan − / +, mulai pengatur waktu istirahat, lewati latihan, terima
   atau tolak progresi yang diusulkan dan lihat perkembangan beban. *Selesaikan
   sesi* mencatatnya. *Program* menampilkan, mengimpor atau mengunduh program

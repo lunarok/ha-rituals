@@ -153,7 +153,8 @@ l'autre. Il a quatre onglets :
   minuteur pour les activités qui ont une durée.
 - **Semaine** : une grille rituel × jour avec l'état de chaque occurrence et
   l'avancement des quotas hebdomadaires ; naviguez dans les semaines passées.
-- **Séances** : le mode guidé, un exercice à la fois. Ajustez les
+- **Séances** : le mode guidé, un exercice à la fois (*Fait* sur la ligne
+  d'une séance l'ouvre aussi). Ajustez les
   répétitions de chaque série avec − / +, lancez le minuteur de repos,
   passez un exercice, acceptez ou refusez une progression proposée et voyez
   l'évolution de la charge. *Terminer la séance* l'enregistre. *Programme*
