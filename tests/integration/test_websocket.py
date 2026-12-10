@@ -291,3 +291,31 @@ async def test_persons_gives_the_files_version(hass: HomeAssistant, entry,
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "rituals/persons"})
     assert (await client.receive_json())["result"]["version"] == "abc123def456"
+
+
+async def test_stats(hass: HomeAssistant, entry, hass_ws_client, freezer) -> None:
+    gym = ritual_id(entry, "Gym")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "rituals/import_program", "entry_id": entry.entry_id,
+                                    "ritual_id": gym, "program": PROGRAM})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "rituals/log_session", "entry_id": entry.entry_id,
+                                    "ritual_id": gym,
+                                    "exercises": [{"exercise": "squat", "reps": [9, 8]}]})
+    assert (await client.receive_json())["success"]
+    manager = hass.config_entries.async_get_entry(entry.entry_id).runtime_data
+    vitamin = next(o for o in manager.today() if o.ritual_id == ritual_id(entry, "Vitamin D"))
+    manager.async_complete(vitamin.id)
+
+    await client.send_json_auto_id({"type": "rituals/stats", "entry_id": entry.entry_id,
+                                    "weeks": 4})
+    stats = (await client.receive_json())["result"]
+    assert stats["weeks"] == ["2026-02-09", "2026-02-16", "2026-02-23", "2026-03-02"]
+    by_name = {r["name"]: r for r in stats["rituals"]}
+    assert by_name["Vitamin D"]["rates"][-1] == 100.0
+    assert by_name["Gym"]["rates"][-1] == 50.0  # 1 of 2 this week
+    (session,) = stats["sessions"]
+    (squat,) = session["exercises"]
+    assert (squat["type"], squat["unit"], squat["current"]) == ("weight", "kg", 20)
+    assert [(p["value"], p["total"]) for p in squat["points"]] == [(20.0, 17)]

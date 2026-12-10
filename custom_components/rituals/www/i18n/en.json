@@ -171,5 +171,11 @@
   "stock_left": "{quantity} left · about {days} days",
   "stock_quantity_label": "Quantity",
   "restock_add": "Add",
-  "restock_set": "Set to"
+  "restock_set": "Set to",
+  "tab_stats": "Statistics",
+  "stats_weeks": "Last {weeks} weeks",
+  "stats_regularity": "Regularity",
+  "stats_loads": "Loads",
+  "stats_no_session": "No session in this period.",
+  "stats_sessions": "{count} session(s)"
 }

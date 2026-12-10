@@ -130,7 +130,7 @@ def test_panel_keys_used_by_the_scripts_exist() -> None:
     for script in (INTEGRATION / "www").glob("*.js"):
         used |= set(re.findall(r"\bt\(\"([a-z_]+)\"", script.read_text(encoding="utf-8")))
         used |= {f"{prefix}_{value}" for prefix, values in (
-            ("tab", ["today", "week", "sessions", "history"]),
+            ("tab", ["today", "week", "sessions", "stats", "history"]),
             ("state", ["pending", "done", "partial", "snoozed", "skipped", "missed"]),
             ("kind", [k.value for k in RitualKind]),
             ("quota", ["day", "week"]),

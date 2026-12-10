@@ -256,7 +256,7 @@ nunca se borra.
 La entrada **Rituales** de la barra lateral está abierta a todos los
 usuarios: cada uno ve su propia persona (la vinculada a su usuario de Home
 Assistant) y los administradores pueden cambiar entre todas las personas.
-Tiene cuatro pestañas:
+Tiene cinco pestañas:
 
 - **Hoy**: la lista del día con *Hecho*, *Omitir*, *Posponer* y *Deshacer*.
   Toca un ritual para ver su detalle: dosis, instrucciones, enlace y un
@@ -269,6 +269,8 @@ Tiene cuatro pestañas:
   salta un ejercicio, acepta o rechaza una progresión propuesta y mira la
   evolución de la carga. *Terminar la sesión* la registra. *Programa*
   abre el editor de programa.
+- **Estadísticas**: la regularidad semana a semana (global, y una fila por
+  ritual) y la curva de carga de cada ejercicio, de 4 a 52 semanas.
 - **Historial**: los últimos días (de 7 a 365) y la exportación JSON.
 
 Todo se actualiza al instante cuando un ritual se marca en otro lugar

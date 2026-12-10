@@ -171,5 +171,11 @@
   "stock_left": "Noch {quantity} · etwa {days} Tage",
   "stock_quantity_label": "Menge",
   "restock_add": "Hinzufügen",
-  "restock_set": "Setzen auf"
+  "restock_set": "Setzen auf",
+  "tab_stats": "Statistik",
+  "stats_weeks": "Letzte {weeks} Wochen",
+  "stats_regularity": "Regelmäßigkeit",
+  "stats_loads": "Lasten",
+  "stats_no_session": "Kein Training in diesem Zeitraum.",
+  "stats_sessions": "{count} Training(s)"
 }

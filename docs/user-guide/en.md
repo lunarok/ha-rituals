@@ -241,7 +241,7 @@ refused proposal comes back after the same number of sessions.
 
 The **Rituals** entry in the sidebar is open to every user: each one sees
 their own person (the person linked to their Home Assistant user), and
-administrators can switch between all people. It has four tabs:
+administrators can switch between all people. It has five tabs:
 
 - **Today**: the day's list with *Done*, *Skip*, *Snooze* and *Undo*. Tap
   a ritual for its details: dose, instructions, link and a timer for
@@ -253,6 +253,8 @@ administrators can switch between all people. It has four tabs:
   each set with − / +, start the rest timer, skip an exercise, accept or
   refuse a proposed progression and see the trend of the load. *Finish the
   session* logs it. *Program* opens the program editor.
+- **Statistics**: regularity week by week (overall, then one row per ritual) and
+  the load curve of each exercise, over 4 to 52 weeks.
 - **History**: the last days (7 to 365) and the JSON export.
 
 Everything updates live when a ritual is ticked elsewhere (notification,
