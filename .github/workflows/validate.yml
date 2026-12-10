@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   hassfest:
@@ -19,7 +23,8 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Brand assets are not published yet.
+          # Icons ship in custom_components/rituals/brand/ (HA 2026.3+),
+          # not in the home-assistant/brands repository this check looks at
           ignore: brands
 
   tests:
@@ -29,6 +34,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install pytest-homeassistant-custom-component ruff
+      - run: pip install -r requirements_test.txt ruff
       - run: ruff check custom_components tests
-      - run: pytest -q
+      - run: python -m pytest -q
