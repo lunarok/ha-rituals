@@ -1,0 +1,46 @@
+complete:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: rituals
+    ritual:
+      selector:
+        device:
+          integration: rituals
+    occurrence_id:
+      selector:
+        text:
+skip:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: rituals
+    ritual:
+      selector:
+        device:
+          integration: rituals
+    occurrence_id:
+      selector:
+        text:
+snooze:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: rituals
+    ritual:
+      selector:
+        device:
+          integration: rituals
+    occurrence_id:
+      selector:
+        text:
+    minutes:
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min

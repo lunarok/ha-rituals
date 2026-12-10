@@ -1,0 +1,53 @@
+"""Constants for the Rituals integration."""
+
+from __future__ import annotations
+
+from typing import Final
+
+DOMAIN: Final = "rituals"
+SUBENTRY_RITUAL: Final = "ritual"
+
+STORAGE_VERSION: Final = 1
+
+# Config entry data
+CONF_PERSON: Final = "person"
+
+# Person options
+CONF_NOTIFY_SERVICE: Final = "notify_service"
+CONF_QUIET_START: Final = "quiet_start"
+CONF_QUIET_END: Final = "quiet_end"
+CONF_GROUP_WINDOW: Final = "group_window"
+CONF_HIDE_LOCKSCREEN: Final = "hide_on_lockscreen"
+CONF_INSISTENT_DELAYS: Final = "insistent_delays"
+CONF_RETENTION_DAYS: Final = "retention_days"
+
+DEFAULT_GROUP_WINDOW: Final = 5
+DEFAULT_INSISTENT_DELAYS: Final = "15, 45"
+DEFAULT_RETENTION_DAYS: Final = 365
+
+# Ritual subentry data
+CONF_NAME: Final = "name"
+CONF_KIND: Final = "kind"
+CONF_RHYTHM: Final = "rhythm"
+CONF_TIMES: Final = "times"
+CONF_WEEKDAYS: Final = "weekdays"
+CONF_WEEKLY_TARGET: Final = "weekly_target"
+CONF_HINT_TIME: Final = "hint_time"
+CONF_PROFILE: Final = "profile"
+CONF_DOSE: Final = "dose"
+CONF_INSTRUCTIONS: Final = "instructions"
+CONF_DURATION: Final = "duration"
+CONF_LINK: Final = "link"
+
+PROFILES: Final = ("none", "simple", "insistent", "night")
+DEFAULT_PROFILE: Final = "simple"
+DEFAULT_EVENT_MINUTES: Final = 15
+
+ATTR_OCCURRENCE_ID: Final = "occurrence_id"
+ATTR_RITUAL: Final = "ritual"
+ATTR_PERSON_ENTRY: Final = "config_entry_id"
+ATTR_MINUTES: Final = "minutes"
+
+SERVICE_COMPLETE: Final = "complete"
+SERVICE_SKIP: Final = "skip"
+SERVICE_SNOOZE: Final = "snooze"

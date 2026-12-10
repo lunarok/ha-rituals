@@ -1,0 +1,259 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a person",
+        "description": "Each person has their own rituals, reminders and history.",
+        "data": {
+          "person": "Person"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This person is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Reminders and history",
+        "data": {
+          "notify_service": "Notification service",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "group_window": "Grouping window",
+          "insistent_delays": "Insistent follow-ups (minutes)",
+          "hide_on_lockscreen": "Hide details on the lock screen",
+          "retention_days": "Keep occurrence history"
+        },
+        "data_description": {
+          "notify_service": "Companion app service used for the single grouped notification.",
+          "group_window": "Reminders due within this window are sent in the same notification.",
+          "insistent_delays": "Comma-separated delays after the due time, e.g. 15, 45.",
+          "hide_on_lockscreen": "Generic title on the lock screen; details once unlocked.",
+          "retention_days": "Older occurrences are purged. Session logs are always kept."
+        }
+      }
+    },
+    "error": {
+      "invalid_delays": "Enter positive numbers separated by commas."
+    }
+  },
+  "config_subentries": {
+    "ritual": {
+      "initiate_flow": {
+        "user": "Add ritual",
+        "reconfigure": "Edit ritual"
+      },
+      "entry_type": "Ritual",
+      "step": {
+        "user": {
+          "title": "Ritual",
+          "data": {
+            "name": "Name",
+            "kind": "Type",
+            "rhythm": "Rhythm",
+            "profile": "Reminder profile"
+          },
+          "data_description": {
+            "profile": "None: tracked without notification. Night: listed silently."
+          }
+        },
+        "schedule": {
+          "title": "Schedule",
+          "data": {
+            "times": "Times",
+            "weekdays": "Days",
+            "weekly_target": "Times per week",
+            "hint_time": "Reminder time"
+          },
+          "data_description": {
+            "times": "One time per line, HH:MM.",
+            "hint_time": "Reminder while the weekly quota is not reached, on days not done yet."
+          }
+        },
+        "details": {
+          "title": "Details",
+          "data": {
+            "dose": "Quantity / dose",
+            "instructions": "Instructions",
+            "duration": "Duration",
+            "link": "Link (guided audio, video…)"
+          }
+        }
+      },
+      "error": {
+        "invalid_time": "Enter at least one valid time (HH:MM).",
+        "no_weekday": "Pick at least one day."
+      },
+      "abort": {
+        "reconfigure_successful": "Ritual updated."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "intake": "Intake",
+        "session": "Workout session",
+        "activity": "Activity"
+      }
+    },
+    "rhythm": {
+      "options": {
+        "daily": "Every day",
+        "weekdays": "Some days of the week",
+        "weekly_quota": "N times a week (flexible)"
+      }
+    },
+    "profile": {
+      "options": {
+        "none": "None",
+        "simple": "Simple",
+        "insistent": "Insistent",
+        "night": "Night (silent)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Calendar"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Today",
+        "state_attributes": {
+          "pending": {
+            "name": "To do"
+          },
+          "done": {
+            "name": "Done"
+          },
+          "skipped": {
+            "name": "Skipped"
+          },
+          "total": {
+            "name": "Total"
+          }
+        }
+      },
+      "week": {
+        "name": "This week",
+        "state_attributes": {
+          "quotas": {
+            "name": "Weekly quotas"
+          },
+          "missed": {
+            "name": "Missed"
+          }
+        }
+      },
+      "next_due": {
+        "name": "Next"
+      },
+      "streak": {
+        "name": "Streak"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Active"
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Today"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_occurrence": {
+      "message": "Unknown occurrence: {occurrence}."
+    },
+    "unknown_ritual": {
+      "message": "Unknown ritual."
+    },
+    "unknown_person": {
+      "message": "Unknown person."
+    },
+    "nothing_due": {
+      "message": "Nothing is due right now."
+    },
+    "no_target": {
+      "message": "Specify a person, a ritual or an occurrence."
+    }
+  },
+  "services": {
+    "complete": {
+      "name": "Complete",
+      "description": "Mark an occurrence as done.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "All items due now for this person."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "The current occurrence of this ritual."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Exact occurrence id (to-do item uid)."
+        }
+      }
+    },
+    "skip": {
+      "name": "Skip",
+      "description": "Skip an occurrence (excluded from completion rates).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "All items due now for this person."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "The current occurrence of this ritual."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Exact occurrence id (to-do item uid)."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Snooze",
+      "description": "Postpone the reminder of an occurrence.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Person",
+          "description": "All items due now for this person."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "The current occurrence of this ritual."
+        },
+        "occurrence_id": {
+          "name": "Occurrence",
+          "description": "Exact occurrence id (to-do item uid)."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Snooze duration."
+        }
+      }
+    }
+  }
+}
