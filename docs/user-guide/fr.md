@@ -201,6 +201,29 @@ un circuit, le repos vient après le dernier exercice du tour), et
 gauche et droite, et la progression suit le côté le plus faible. Les
 répétitions fixes (`"reps": {"min": 12, "max": 12}`) sont acceptées.
 
+### Variantes plus dures
+
+Une charge `level` peut passer à une **variante plus dure** de l'exercice
+(pompes sur les genoux, puis pompes). Un niveau est alors un objet avec ses
+propres `reps`, `instructions` et `media` ; chacun est facultatif et
+remplace celui de l'exercice tant que ce niveau est la charge actuelle. Noms
+simples et variantes peuvent se mélanger : les programmes existants restent
+valables.
+
+```json
+{"id": "pushups", "name": "Push-ups", "sets": 3, "reps": {"min": 8, "max": 15},
+ "load": {"type": "level", "levels": [
+   "Knee push-ups",
+   {"name": "Push-ups", "reps": {"min": 5, "max": 10},
+    "instructions": "Body straight, chest to the floor."}]}}
+```
+
+La progression suit la plage de répétitions du niveau actuel, et la
+proposition indique de repartir du minimum du niveau suivant (ici 5). Le
+mode guidé affiche les répétitions, consignes et média du niveau actuel.
+Dans l'éditeur, le bouton à côté d'un niveau ouvre ses détails ; laisser un
+champ vide reprend celui de l'exercice.
+
 ### Modifier le programme
 
 Dans le panneau, onglet **Séances**, *Programme* ouvre l'éditeur (*Créer le

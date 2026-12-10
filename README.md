@@ -68,7 +68,9 @@ Stable since 0.12.0. Available now:
   exercise fields: `rest_seconds` (also on a block; exercise > block >
   program, after the last exercise of a superset/circuit round) and
   `per_side` (reps logged as `[left, right]`, progression on the weaker
-  side); fixed reps (`min` = `max`) are allowed;
+  side); fixed reps (`min` = `max`) are allowed; a level can be a **harder
+  variant** with its own reps, instructions and media (knee push-ups, then
+  push-ups);
 - a **sidebar panel** for every user (Today, Week, Sessions in guided mode,
   Statistics, History) and a **dashboard card** `custom:rituals-card` (rituals of the
   day), both shipped with the integration: no resource to add. A page left

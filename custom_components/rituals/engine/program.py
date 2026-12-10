@@ -10,7 +10,8 @@ A program is a plain JSON document::
              "progression": {"rule": "double", "sessions_at_top": 2},
              "instructions": "...", "media": "https://..."}]}]}
 
-Load types: ``weight`` (unit, step), ``level`` (ordered ``levels``),
+Load types: ``weight`` (unit, step), ``level`` (ordered ``levels``: names,
+or variants ``{"name", "reps", "instructions", "media"}``, see ``levels.py``),
 ``bodyweight`` (no load), ``time`` (seconds per set, step). ``start`` is the
 initial load (first level by default). For ``time``, reps are seconds.
 
@@ -35,6 +36,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from datetime import date
 from typing import Any, Self
 
+from .levels import VARIANT_FIELDS, effective, level_names
 from .progression import proposal
 
 LOAD_TYPES = ("weight", "level", "bodyweight", "time")
@@ -148,9 +150,7 @@ def _validate_exercise(exercise: Any, where: str, errors: list[Issue]) -> dict[s
     out.setdefault("sets", 3)
     if not _int(out["sets"], 1):
         errors.append(Issue(f"{where}.sets", "sets", "whole number ≥ 1"))
-    reps = exercise.get("reps")
-    if not (isinstance(reps, Mapping) and _int(reps.get("min"), 1)
-            and _int(reps.get("max"), 1) and reps["min"] <= reps["max"]):
+    if not _valid_reps(exercise.get("reps")):
         errors.append(Issue(f"{where}.reps", "reps", "{\"min\": n, \"max\": m} with 1 ≤ n ≤ m"))
     load = dict(exercise.get("load") or {"type": "bodyweight"})
     kind = load.get("type")
@@ -167,14 +167,19 @@ def _validate_exercise(exercise: Any, where: str, errors: list[Issue]) -> dict[s
             errors.append(Issue(f"{where}.load.start", "start", "number ≥ 0"))
     elif kind == "level":
         levels = load.get("levels")
-        if not (isinstance(levels, list) and levels
-                and all(isinstance(x, str) and x for x in levels)
-                and len(set(levels)) == len(levels)):
+        if not isinstance(levels, list) or not levels:
             errors.append(Issue(f"{where}.load.levels", "levels", "list of distinct names"))
         else:
-            load.setdefault("start", levels[0])
-            if load["start"] not in levels:
-                errors.append(Issue(f"{where}.load.start", "start_level", "one of the levels"))
+            for l_index, level in enumerate(levels):
+                _validate_level(level, f"{where}.load.levels[{l_index}]", errors)
+            names = level_names(load)
+            valid = all(isinstance(n, str) and n for n in names)
+            if valid and len(set(names)) != len(names):
+                errors.append(Issue(f"{where}.load.levels", "levels", "list of distinct names"))
+            elif valid:
+                load.setdefault("start", names[0])
+                if load["start"] not in names:
+                    errors.append(Issue(f"{where}.load.start", "start_level", "one of the levels"))
     elif kind == "time":
         load.setdefault("step", 5)
         if not _int(load["step"], 1):
@@ -193,6 +198,32 @@ def _validate_exercise(exercise: Any, where: str, errors: list[Issue]) -> dict[s
         errors.append(Issue(f"{where}.per_side", "per_side", "true or false"))
     out["per_side"] = bool(exercise.get("per_side", False))
     return out
+
+
+def _valid_reps(reps: Any) -> bool:
+    return (isinstance(reps, Mapping) and _int(reps.get("min"), 1)
+            and _int(reps.get("max"), 1) and reps["min"] <= reps["max"])
+
+
+def _validate_level(level: Any, where: str, errors: list[Issue]) -> None:
+    """A level: a non-empty name, or a variant object (see ``levels.py``)."""
+    if isinstance(level, str):
+        if not level:
+            errors.append(Issue(where, "level_name", "required text"))
+        return
+    if not isinstance(level, Mapping):
+        errors.append(Issue(where, "level", "name or {\"name\": ...} object"))
+        return
+    if not isinstance(level.get("name"), str) or not level["name"]:
+        errors.append(Issue(f"{where}.name", "level_name", "required text"))
+    if "reps" in level and not _valid_reps(level["reps"]):
+        errors.append(Issue(f"{where}.reps", "reps", "{\"min\": n, \"max\": m} with 1 ≤ n ≤ m"))
+    for key in ("instructions", "media"):
+        if key in level and not isinstance(level[key], str):
+            errors.append(Issue(f"{where}.{key}", "text", "text"))
+    unknown = sorted(set(level) - {"name", *VARIANT_FIELDS})
+    if unknown:
+        errors.append(Issue(where, "level_keys", f"unknown keys: {', '.join(unknown)}"))
 
 
 def exercise_paths(program: Mapping[str, Any]) -> dict[str, str]:
@@ -245,7 +276,7 @@ def change_warnings(old: Mapping[str, Any] | None, new: Mapping[str, Any],
         base = {"exercise": ex_id, "name": exercise.get("name") or ex_id,
                 "path": paths[ex_id], "load": current}
         if load.get("type") == "level" and current is not None \
-                and current not in load.get("levels", []):
+                and current not in level_names(load):
             warnings.append({"code": "level_removed", **base})
         elif (current is not None and load.get("type") in ("weight", "level", "time")
               and load.get("start") != before.get("load", {}).get("start")
@@ -318,6 +349,11 @@ def normalize_reps(reps: Sequence[Any]) -> tuple[list[int], list[list[int]] | No
             sides.append([int(value), int(value)])
             weakest.append(int(value))
     return weakest, (sides if paired else None)
+
+
+def current_exercise(exercise: Mapping[str, Any], state: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The exercise with the details of its current level (variants)."""
+    return effective(exercise, (state or {}).get("load"))
 
 
 def find_exercise(program: Mapping[str, Any], exercise_id: str) -> dict[str, Any] | None:
