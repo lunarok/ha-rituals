@@ -12,5 +12,8 @@ Choose the person's Companion app service in the entry's options (*Configure*). 
 
 Pure reminders (completion not tracked) are shown once and leave at the next update. *Open* shows the person's list of the day until the sidebar panel arrives.
 
+### Five languages
+The interface, the notification, the user guide (`docs/user-guide/`) and these notes are now available in English, French, German, Spanish and Indonesian.
+
 ### Requirements
 - Home Assistant **2026.3** or later, Companion app on the phone.

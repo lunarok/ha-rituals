@@ -1,0 +1,265 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Añadir una persona",
+        "description": "Cada persona tiene sus propios rituales, recordatorios e historial.",
+        "data": {
+          "person": "Persona"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Esta persona ya está configurada."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Recordatorios e historial",
+        "data": {
+          "notify_service": "Servicio de notificación",
+          "quiet_start": "Inicio de las horas de silencio",
+          "quiet_end": "Fin de las horas de silencio",
+          "group_window": "Ventana de agrupación",
+          "insistent_delays": "Repeticiones del perfil insistente (minutos)",
+          "hide_on_lockscreen": "Ocultar el detalle en la pantalla de bloqueo",
+          "retention_days": "Conservar el historial de ocurrencias",
+          "snooze_minutes": "Botón Posponer"
+        },
+        "data_description": {
+          "notify_service": "Servicio de la app Companion usado para la notificación agrupada única.",
+          "group_window": "Los recordatorios que vencen dentro de esta ventana se envían en la misma notificación.",
+          "insistent_delays": "Retrasos tras la hora prevista, separados por comas, p. ej. 15, 45.",
+          "hide_on_lockscreen": "Título genérico en la pantalla de bloqueo; detalle una vez desbloqueado.",
+          "retention_days": "Las ocurrencias más antiguas se eliminan. Las sesiones se conservan siempre.",
+          "snooze_minutes": "Retraso del botón Posponer de la notificación."
+        }
+      }
+    },
+    "error": {
+      "invalid_delays": "Introduce números positivos separados por comas."
+    }
+  },
+  "config_subentries": {
+    "ritual": {
+      "initiate_flow": {
+        "user": "Añadir un ritual",
+        "reconfigure": "Editar el ritual"
+      },
+      "entry_type": "Ritual",
+      "step": {
+        "user": {
+          "title": "Ritual",
+          "data": {
+            "name": "Nombre",
+            "kind": "Tipo",
+            "rhythm": "Ritmo",
+            "profile": "Perfil de recordatorio",
+            "track": "Seguir la realización"
+          },
+          "data_description": {
+            "profile": "Ninguno: contado sin notificación. Noche: listado sin sonido.",
+            "track": "Desactivado: solo recordatorio, nada que marcar y no se cuenta. Activado: una ocurrencia omitida cuenta como no hecha."
+          }
+        },
+        "schedule": {
+          "title": "Horario",
+          "data": {
+            "times": "Horas",
+            "weekdays": "Días",
+            "target": "Número de veces",
+            "hint_time": "Hora del recordatorio"
+          },
+          "data_description": {
+            "times": "Una hora por línea, HH:MM. Opcional para N veces al día (horas de recordatorio).",
+            "hint_time": "Recordatorio mientras no se alcance la cuota semanal, los días aún no hechos."
+          }
+        },
+        "details": {
+          "title": "Detalles",
+          "data": {
+            "dose": "Cantidad / dosis",
+            "instructions": "Indicaciones",
+            "duration": "Duración",
+            "link": "Enlace (audio guiado, vídeo…)"
+          }
+        }
+      },
+      "error": {
+        "invalid_time": "Introduce al menos una hora válida (HH:MM).",
+        "no_weekday": "Elige al menos un día.",
+        "nothing_to_do": "Sin recordatorio ni seguimiento, este ritual no haría nada."
+      },
+      "abort": {
+        "reconfigure_successful": "Ritual actualizado."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "intake": "Toma",
+        "session": "Sesión de entrenamiento",
+        "activity": "Actividad"
+      }
+    },
+    "rhythm": {
+      "options": {
+        "daily": "Todos los días",
+        "weekdays": "Algunos días de la semana",
+        "weekly_quota": "N veces por semana (flexible)",
+        "daily_quota": "N veces al día (sin hora fija)"
+      }
+    },
+    "profile": {
+      "options": {
+        "none": "Ninguno",
+        "simple": "Simple",
+        "insistent": "Insistente",
+        "night": "Noche (silencioso)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Lunes",
+        "tue": "Martes",
+        "wed": "Miércoles",
+        "thu": "Jueves",
+        "fri": "Viernes",
+        "sat": "Sábado",
+        "sun": "Domingo"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Calendario"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Hoy",
+        "state_attributes": {
+          "pending": {
+            "name": "Pendiente"
+          },
+          "done": {
+            "name": "Hecho"
+          },
+          "skipped": {
+            "name": "Omitido"
+          },
+          "total": {
+            "name": "Total"
+          }
+        }
+      },
+      "week": {
+        "name": "Esta semana",
+        "state_attributes": {
+          "quotas": {
+            "name": "Cuotas semanales"
+          },
+          "missed": {
+            "name": "Perdidos"
+          }
+        }
+      },
+      "next_due": {
+        "name": "Próximo"
+      },
+      "streak": {
+        "name": "Racha"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Activo"
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Hoy"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_occurrence": {
+      "message": "Ocurrencia desconocida: {occurrence}."
+    },
+    "unknown_ritual": {
+      "message": "Ritual desconocido."
+    },
+    "unknown_person": {
+      "message": "Persona desconocida."
+    },
+    "nothing_due": {
+      "message": "No hay nada pendiente en este momento."
+    },
+    "no_target": {
+      "message": "Indica una persona, un ritual o una ocurrencia."
+    }
+  },
+  "services": {
+    "complete": {
+      "name": "Completar",
+      "description": "Marca una ocurrencia como hecha.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Persona",
+          "description": "Todo lo pendiente ahora para esta persona."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "La ocurrencia actual de este ritual."
+        },
+        "occurrence_id": {
+          "name": "Ocurrencia",
+          "description": "Identificador exacto de la ocurrencia (uid del elemento de la lista)."
+        }
+      }
+    },
+    "skip": {
+      "name": "Omitir",
+      "description": "Omite una ocurrencia (cuenta como no hecha cuando se sigue la realización).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Persona",
+          "description": "Todo lo pendiente ahora para esta persona."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "La ocurrencia actual de este ritual."
+        },
+        "occurrence_id": {
+          "name": "Ocurrencia",
+          "description": "Identificador exacto de la ocurrencia (uid del elemento de la lista)."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Posponer",
+      "description": "Pospone el recordatorio de una ocurrencia.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Persona",
+          "description": "Todo lo pendiente ahora para esta persona."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "La ocurrencia actual de este ritual."
+        },
+        "occurrence_id": {
+          "name": "Ocurrencia",
+          "description": "Identificador exacto de la ocurrencia (uid del elemento de la lista)."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Duración del aplazamiento."
+        }
+      }
+    }
+  }
+}

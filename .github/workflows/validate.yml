@@ -35,5 +35,5 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements_test.txt ruff
-      - run: ruff check custom_components tests
+      - run: ruff check custom_components tests scripts
       - run: python -m pytest -q

@@ -41,35 +41,12 @@ from .engine.notify import (
     build_notification,
     next_wakeup,
 )
+from .engine.texts import NOTIFICATION_TEXTS as TEXTS
 from .manager import RitualsManager, parse_time
 
 _LOGGER = logging.getLogger(__name__)
 
 EVENT_ACTION = "mobile_app_notification_action"
-
-TEXTS: dict[str, dict[str, str]] = {
-    "en": {
-        "title": "Rituals · {time}",
-        "title_private": "Rituals",
-        "followup": "reminder",
-        "done": "Done",
-        "done_all": "All done",
-        "snooze": "Snooze {minutes} min",
-        "skip": "Skip",
-        "open": "Open",
-    },
-    "fr": {
-        "title": "Rituels · {time}",
-        "title_private": "Rituels",
-        "followup": "relance",
-        "done": "Fait",
-        "done_all": "Tout fait",
-        "snooze": "Reporter {minutes} min",
-        "skip": "Sauter",
-        "open": "Ouvrir",
-    },
-}
-
 
 def parse_delays(value: str | None) -> tuple[int, ...]:
     """Parse ``"15, 45"``."""

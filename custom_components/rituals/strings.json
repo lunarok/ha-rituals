@@ -223,7 +223,7 @@
     },
     "skip": {
       "name": "Skip",
-      "description": "Skip an occurrence (excluded from completion rates).",
+      "description": "Skip an occurrence (counts as not done when completion is tracked).",
       "fields": {
         "config_entry_id": {
           "name": "Person",

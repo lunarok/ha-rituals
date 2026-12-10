@@ -1,0 +1,265 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tambah orang",
+        "description": "Setiap orang memiliki ritual, pengingat, dan riwayatnya sendiri.",
+        "data": {
+          "person": "Orang"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Orang ini sudah diatur."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pengingat dan riwayat",
+        "data": {
+          "notify_service": "Layanan notifikasi",
+          "quiet_start": "Awal jam tenang",
+          "quiet_end": "Akhir jam tenang",
+          "group_window": "Jendela pengelompokan",
+          "insistent_delays": "Pengingat ulang profil gigih (menit)",
+          "hide_on_lockscreen": "Sembunyikan detail di layar kunci",
+          "retention_days": "Simpan riwayat kejadian",
+          "snooze_minutes": "Tombol Tunda"
+        },
+        "data_description": {
+          "notify_service": "Layanan aplikasi Companion untuk satu notifikasi gabungan.",
+          "group_window": "Pengingat yang jatuh tempo dalam jendela ini dikirim dalam notifikasi yang sama.",
+          "insistent_delays": "Jeda setelah waktu jatuh tempo, dipisahkan koma, mis. 15, 45.",
+          "hide_on_lockscreen": "Judul umum di layar kunci; detail setelah dibuka.",
+          "retention_days": "Kejadian yang lebih lama dihapus. Sesi latihan selalu disimpan.",
+          "snooze_minutes": "Jeda tombol Tunda pada notifikasi."
+        }
+      }
+    },
+    "error": {
+      "invalid_delays": "Masukkan angka positif yang dipisahkan koma."
+    }
+  },
+  "config_subentries": {
+    "ritual": {
+      "initiate_flow": {
+        "user": "Tambah ritual",
+        "reconfigure": "Ubah ritual"
+      },
+      "entry_type": "Ritual",
+      "step": {
+        "user": {
+          "title": "Ritual",
+          "data": {
+            "name": "Nama",
+            "kind": "Jenis",
+            "rhythm": "Ritme",
+            "profile": "Profil pengingat",
+            "track": "Pantau penyelesaian"
+          },
+          "data_description": {
+            "profile": "Tidak ada: dihitung tanpa notifikasi. Malam: ditampilkan tanpa suara.",
+            "track": "Mati: hanya pengingat, tidak ada yang dicentang dan tidak dihitung. Nyala: kejadian yang dilewati dihitung tidak selesai."
+          }
+        },
+        "schedule": {
+          "title": "Jadwal",
+          "data": {
+            "times": "Waktu",
+            "weekdays": "Hari",
+            "target": "Jumlah kali",
+            "hint_time": "Waktu pengingat"
+          },
+          "data_description": {
+            "times": "Satu waktu per baris, HH:MM. Opsional untuk N kali sehari (waktu pengingat).",
+            "hint_time": "Pengingat selama kuota mingguan belum tercapai, pada hari yang belum dilakukan."
+          }
+        },
+        "details": {
+          "title": "Detail",
+          "data": {
+            "dose": "Jumlah / dosis",
+            "instructions": "Petunjuk",
+            "duration": "Durasi",
+            "link": "Tautan (audio terpandu, video…)"
+          }
+        }
+      },
+      "error": {
+        "invalid_time": "Masukkan setidaknya satu waktu yang valid (HH:MM).",
+        "no_weekday": "Pilih setidaknya satu hari.",
+        "nothing_to_do": "Tanpa pengingat dan tanpa pemantauan, ritual ini tidak akan melakukan apa pun."
+      },
+      "abort": {
+        "reconfigure_successful": "Ritual diperbarui."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "intake": "Asupan",
+        "session": "Sesi latihan",
+        "activity": "Aktivitas"
+      }
+    },
+    "rhythm": {
+      "options": {
+        "daily": "Setiap hari",
+        "weekdays": "Hari tertentu dalam seminggu",
+        "weekly_quota": "N kali seminggu (fleksibel)",
+        "daily_quota": "N kali sehari (tanpa waktu tetap)"
+      }
+    },
+    "profile": {
+      "options": {
+        "none": "Tidak ada",
+        "simple": "Sederhana",
+        "insistent": "Gigih",
+        "night": "Malam (senyap)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Senin",
+        "tue": "Selasa",
+        "wed": "Rabu",
+        "thu": "Kamis",
+        "fri": "Jumat",
+        "sat": "Sabtu",
+        "sun": "Minggu"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Kalender"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Hari ini",
+        "state_attributes": {
+          "pending": {
+            "name": "Belum"
+          },
+          "done": {
+            "name": "Selesai"
+          },
+          "skipped": {
+            "name": "Dilewati"
+          },
+          "total": {
+            "name": "Total"
+          }
+        }
+      },
+      "week": {
+        "name": "Minggu ini",
+        "state_attributes": {
+          "quotas": {
+            "name": "Kuota mingguan"
+          },
+          "missed": {
+            "name": "Terlewat"
+          }
+        }
+      },
+      "next_due": {
+        "name": "Berikutnya"
+      },
+      "streak": {
+        "name": "Beruntun"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Aktif"
+      }
+    },
+    "todo": {
+      "today": {
+        "name": "Hari ini"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_occurrence": {
+      "message": "Kejadian tidak dikenal: {occurrence}."
+    },
+    "unknown_ritual": {
+      "message": "Ritual tidak dikenal."
+    },
+    "unknown_person": {
+      "message": "Orang tidak dikenal."
+    },
+    "nothing_due": {
+      "message": "Tidak ada yang jatuh tempo saat ini."
+    },
+    "no_target": {
+      "message": "Tentukan orang, ritual, atau kejadian."
+    }
+  },
+  "services": {
+    "complete": {
+      "name": "Selesaikan",
+      "description": "Tandai kejadian sebagai selesai.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Orang",
+          "description": "Semua yang jatuh tempo sekarang untuk orang ini."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "Kejadian saat ini dari ritual ini."
+        },
+        "occurrence_id": {
+          "name": "Kejadian",
+          "description": "ID kejadian yang tepat (uid item daftar tugas)."
+        }
+      }
+    },
+    "skip": {
+      "name": "Lewati",
+      "description": "Lewati kejadian (dihitung tidak selesai jika penyelesaian dipantau).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Orang",
+          "description": "Semua yang jatuh tempo sekarang untuk orang ini."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "Kejadian saat ini dari ritual ini."
+        },
+        "occurrence_id": {
+          "name": "Kejadian",
+          "description": "ID kejadian yang tepat (uid item daftar tugas)."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Tunda",
+      "description": "Tunda pengingat sebuah kejadian.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Orang",
+          "description": "Semua yang jatuh tempo sekarang untuk orang ini."
+        },
+        "ritual": {
+          "name": "Ritual",
+          "description": "Kejadian saat ini dari ritual ini."
+        },
+        "occurrence_id": {
+          "name": "Kejadian",
+          "description": "ID kejadian yang tepat (uid item daftar tugas)."
+        },
+        "minutes": {
+          "name": "Menit",
+          "description": "Lama penundaan."
+        }
+      }
+    }
+  }
+}

@@ -223,7 +223,7 @@
     },
     "skip": {
       "name": "Sauter",
-      "description": "Saute une occurrence (exclue des taux de réalisation).",
+      "description": "Saute une occurrence (compte comme non faite quand la réalisation est suivie).",
       "fields": {
         "config_entry_id": {
           "name": "Personne",
