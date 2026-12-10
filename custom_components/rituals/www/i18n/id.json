@@ -171,5 +171,11 @@
   "stock_left": "Sisa {quantity} · sekitar {days} hari",
   "stock_quantity_label": "Jumlah",
   "restock_add": "Tambah",
-  "restock_set": "Tetapkan ke"
+  "restock_set": "Tetapkan ke",
+  "tab_stats": "Statistik",
+  "stats_weeks": "{weeks} minggu terakhir",
+  "stats_regularity": "Keteraturan",
+  "stats_loads": "Beban",
+  "stats_no_session": "Tidak ada sesi pada periode ini.",
+  "stats_sessions": "{count} sesi"
 }

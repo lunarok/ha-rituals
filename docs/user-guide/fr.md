@@ -258,7 +258,7 @@ main. L'historique n'est jamais purgé.
 L'entrée **Rituels** de la barre latérale est ouverte à tous les
 utilisateurs : chacun voit sa propre personne (celle liée à son utilisateur
 Home Assistant), et les administrateurs peuvent passer d'une personne à
-l'autre. Il a quatre onglets :
+l'autre. Il a cinq onglets :
 
 - **Aujourd'hui** : la liste du jour avec *Fait*, *Sauter*, *Reporter* et
   *Annuler*. Touchez un rituel pour son détail : dose, consignes, lien et
@@ -271,6 +271,9 @@ l'autre. Il a quatre onglets :
   passez un exercice, acceptez ou refusez une progression proposée et voyez
   l'évolution de la charge. *Terminer la séance* l'enregistre. *Programme*
   ouvre l'éditeur de programme.
+- **Statistiques** : la régularité semaine par semaine (globale, puis une
+  ligne par rituel) et la courbe de charge de chaque exercice, sur 4 à
+  52 semaines.
 - **Historique** : les derniers jours (7 à 365) et l'export JSON.
 
 Tout se met à jour en direct quand un rituel est coché ailleurs

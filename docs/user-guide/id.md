@@ -248,7 +248,7 @@ manual. Riwayat tidak pernah dihapus.
 
 Menu **Ritual** di bilah samping terbuka untuk semua pengguna: masing-masing
 melihat orangnya sendiri (orang yang terhubung ke pengguna Home Assistant-nya),
-dan administrator dapat berpindah antarorang. Panel ini punya empat tab:
+dan administrator dapat berpindah antarorang. Panel ini punya lima tab:
 
 - **Hari ini**: daftar hari ini dengan *Selesai*, *Lewati*, *Tunda* dan
   *Batalkan*. Ketuk ritual untuk detailnya: dosis, instruksi, tautan dan
@@ -260,6 +260,8 @@ dan administrator dapat berpindah antarorang. Panel ini punya empat tab:
   set dengan − / +, mulai pengatur waktu istirahat, lewati latihan, terima
   atau tolak progresi yang diusulkan dan lihat perkembangan beban. *Selesaikan
   sesi* mencatatnya. *Program* membuka editor program.
+- **Statistik**: keteraturan minggu demi minggu (keseluruhan, lalu satu
+  baris per ritual) dan kurva beban tiap latihan, selama 4 hingga 52 minggu.
 - **Riwayat**: hari-hari terakhir (7 hingga 365) dan ekspor JSON.
 
 Semuanya diperbarui langsung saat ritual dicentang di tempat lain

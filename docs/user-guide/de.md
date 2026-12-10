@@ -261,7 +261,7 @@ Last von Hand fest. Der Verlauf wird nie gelöscht.
 Der Eintrag **Rituale** in der Seitenleiste steht allen Benutzern offen:
 Jede Person sieht ihre eigene (die mit ihrem Home-Assistant-Benutzer
 verknüpfte Person), Administratoren können zwischen allen Personen wechseln.
-Es hat vier Reiter:
+Es hat fünf Reiter:
 
 - **Heute**: die Tagesliste mit *Erledigt*, *Überspringen*, *Verschieben*
   und *Rückgängig*. Tippen Sie auf ein Ritual für die Details: Dosis,
@@ -275,6 +275,8 @@ Es hat vier Reiter:
   oder lehnen Sie sie ab und sehen Sie den Verlauf der Last. *Training
   beenden* erfasst es. *Programm* öffnet den
   Programmeditor.
+- **Statistik**: Regelmäßigkeit Woche für Woche (gesamt, dann eine Zeile
+  pro Ritual) und die Lastkurve jeder Übung, über 4 bis 52 Wochen.
 - **Verlauf**: die letzten Tage (7 bis 365) und der JSON-Export.
 
 Alles aktualisiert sich sofort, wenn ein Ritual anderswo abgehakt wird

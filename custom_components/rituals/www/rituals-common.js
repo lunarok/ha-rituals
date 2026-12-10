@@ -122,6 +122,7 @@ export class RitualsApi {
   setLoad(entry_id, ritual_id, exercise, load) {
     return this.ws("set_load", { entry_id, ritual_id, exercise, load });
   }
+  stats(entry_id, weeks) { return this.ws("stats", { entry_id, weeks }); }
   exportData(entry_id) { return this.ws("export", { entry_id }); }
   subscribe(entry_id, callback) {
     return this.hass.connection.subscribeMessage(callback, {

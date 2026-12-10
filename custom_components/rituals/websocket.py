@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES, DOMAIN
 from .engine import program as prog
 from .engine import schedule
+from .engine import stats as stats_engine
 from .engine.model import Occurrence, QuotaPeriod
 from .engine.texts import LANGUAGES
 from .frontend import DATA_FRONTEND
@@ -36,7 +37,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for command in (
         ws_persons, ws_strings, ws_today, ws_week, ws_history, ws_subscribe,
         ws_action, ws_session, ws_log_session, ws_decide, ws_import_program,
-        ws_validate_program, ws_set_load, ws_restock, ws_export,
+        ws_validate_program, ws_set_load, ws_restock, ws_stats, ws_export,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -449,6 +450,43 @@ async def ws_restock(hass, connection, msg):
     manager = _manager(hass, connection, msg["entry_id"])
     manager.async_restock(msg["ritual_id"], msg["quantity"], msg["mode"])
     return {"stock": manager.stock(msg["ritual_id"])}
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "rituals/stats", vol.Required("entry_id"): str,
+     vol.Optional("weeks", default=12): vol.All(int, vol.Range(1, 52))}
+)
+@websocket_api.async_response
+@_wrap
+async def ws_stats(hass, connection, msg):
+    """Regularity week by week, and the load curve of each exercise."""
+    manager = _manager(hass, connection, msg["entry_id"])
+    today = dt_util.now().date()
+    starts = stats_engine.week_starts(today, msg["weeks"])
+    rates = stats_engine.weekly_rates(manager.between(starts[0], today), starts, today)
+    rituals = [
+        {"id": rid, "name": cfg.name, "kind": cfg.kind.value,
+         "rates": rates["rituals"][rid], "streak": manager.streak(rid)}
+        for rid, cfg in manager.rituals.items() if rid in rates["rituals"]
+    ]
+    sessions = []
+    for rid, cfg in manager.rituals.items():
+        program = manager.program(rid)
+        if not program:
+            continue
+        exercises = []
+        for exercise in prog.exercises(program):
+            state = manager.exercise_state(rid, exercise["id"])
+            load = exercise["load"]
+            exercises.append({
+                "id": exercise["id"], "name": exercise["name"], "type": load["type"],
+                "unit": load.get("unit"), "levels": load.get("levels"),
+                "current": state.get("load"),
+                "points": stats_engine.load_series(exercise, state, starts[0]),
+            })
+        sessions.append({"ritual_id": rid, "name": cfg.name, "exercises": exercises})
+    return {"weeks": rates["weeks"], "overall": rates["overall"], "rituals": rituals,
+            "sessions": sessions}
 
 
 @websocket_api.websocket_command(

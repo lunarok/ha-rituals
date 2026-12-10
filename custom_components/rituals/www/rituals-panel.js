@@ -7,7 +7,7 @@ import {
 } from "./rituals-common.js";
 import { openProgramEditor } from "./rituals-editor.js";
 
-const TABS = ["today", "week", "sessions", "history"];
+const TABS = ["today", "week", "sessions", "stats", "history"];
 const SYMBOLS = { done: "✓", partial: "◐", missed: "✗", skipped: "–", snoozed: "⏰", pending: "○" };
 
 const PANEL_STYLES = `
@@ -45,6 +45,22 @@ const PANEL_STYLES = `
   .card h3 { margin: 0; font-size: 1.1em; }
   .day { margin: 16px 0 6px; font-weight: 500; color: var(--secondary-text-color); }
   .scroll { overflow-x: auto; }
+  .stats h2 { font-size: 1.1em; font-weight: 500; margin: 20px 0 8px; }
+  .stats .panel-card { background: var(--card-background-color); border-radius: 12px;
+    border: 1px solid var(--divider-color); padding: 12px; }
+  .stats svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .stats svg text { font-size: 10px; fill: var(--secondary-text-color); }
+  .stats svg.bars { max-width: 560px; margin: 0 auto 8px; }
+  .heat { width: 100%; border-collapse: separate; border-spacing: 3px; }
+  .heat td { padding: 0; }
+  .heat td.name { padding-right: 8px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; max-width: 40vw; }
+  .heat td.cell { height: 22px; border-radius: 4px; min-width: 10px;
+    background: var(--secondary-background-color); }
+  .heat td.rate { padding-left: 8px; text-align: right; color: var(--secondary-text-color);
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ex-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .ex-cards .panel-card h3 { margin: 0 0 2px; font-size: 1em; }
   .banner { max-width: 900px; margin: 0 auto; padding: 0 12px; }
   .banner:empty { display: none; }
 `;
@@ -56,6 +72,7 @@ class RitualsPanel extends HTMLElement {
     this._tab = "today";
     this._weekOffset = 0;
     this._historyDays = 30;
+    this._statsWeeks = 12;
     this._data = null;
     this._started = false;
   }
@@ -146,6 +163,9 @@ class RitualsPanel extends HTMLElement {
       if (ev.target.matches("[data-days]")) {
         this._historyDays = Number(ev.target.value);
         this._load();
+      } else if (ev.target.matches("[data-weeks]")) {
+        this._statsWeeks = Number(ev.target.value);
+        this._load();
       }
     });
     this._markTab();
@@ -194,6 +214,7 @@ class RitualsPanel extends HTMLElement {
       if (this._tab === "today") this._data = await this._api.today(this._entry);
       else if (this._tab === "week") this._data = await this._api.week(this._entry, this._weekOffset);
       else if (this._tab === "sessions") this._data = await this._api.today(this._entry);
+      else if (this._tab === "stats") this._data = await this._api.stats(this._entry, this._statsWeeks);
       else this._data = await this._api.history(this._entry, this._historyDays);
     } catch (err) {
       this._main.innerHTML = `<p class="error">${t("error", { message: err.message || err.code })}</p>`;
@@ -207,6 +228,7 @@ class RitualsPanel extends HTMLElement {
       today: () => this._renderToday(),
       week: () => this._renderWeek(),
       sessions: () => this._renderSessions(),
+      stats: () => this._renderStats(),
       history: () => this._renderHistory(),
     };
     this._main.innerHTML = renderers[this._tab]();
@@ -267,6 +289,72 @@ class RitualsPanel extends HTMLElement {
           <button data-program="${esc(r.id)}">${r.has_program ? t("program") : t("create_program")}</button>
           ${r.has_program ? `<button class="primary" data-start="${esc(r.id)}">${t("start_session")}</button>` : ""}
         </div></div>`).join("")}</div>`;
+  }
+
+  _renderStats() {
+    const t = this._t;
+    const { weeks, overall, rituals, sessions } = this._data;
+    const locale = this._hass.locale?.language || this._hass.language;
+    const short = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
+    const pct = (v) => (v === null || v === undefined ? "—" : `${Math.round(v)} %`);
+    const choices = [4, 12, 26, 52];
+    const head = `<div class="summary"><span class="rate">
+        <select data-weeks>${choices.map((w) => `<option value="${w}" ${w === this._statsWeeks ? "selected" : ""}>${t("stats_weeks", { weeks: w })}</option>`).join("")}</select>
+      </span></div>`;
+    // Overall: one bar per week.
+    const n = weeks.length;
+    const bw = 300 / n;
+    const bars = overall.map((v, i) => {
+      const h = v === null ? 0 : (v / 100) * 80;
+      return `<rect x="${i * bw + bw * 0.15}" y="${90 - h}" width="${bw * 0.7}" height="${Math.max(h, v === null ? 0 : 1)}" rx="2"
+        fill="var(--primary-color)"><title>${esc(short(weeks[i]))} · ${pct(v)}</title></rect>`;
+    }).join("");
+    const step = Math.ceil(n / 6);
+    // Labels counted from the latest week, so the last one is always shown.
+    const labels = weeks.map((w, i) => ((n - 1 - i) % step === 0)
+      ? `<text x="${i * bw + bw / 2}" y="104" text-anchor="middle">${esc(short(w))}</text>` : "").join("");
+    const grid = [0, 50, 100].map((v) => `<line x1="0" x2="300" y1="${90 - v * 0.8}" y2="${90 - v * 0.8}" stroke="var(--divider-color)" stroke-dasharray="${v ? "2 3" : ""}"/>
+      <text x="-4" y="${93 - v * 0.8}" text-anchor="end">${v}</text>`).join("");
+    const regularity = `<h2>${t("stats_regularity")}</h2>
+      <div class="panel-card"><svg class="bars" viewBox="-24 0 328 110" role="img" aria-label="${t("stats_regularity")}">${grid}${bars}${labels}</svg>
+      ${rituals.length ? `<table class="heat">${rituals.map((r) => `<tr><td class="name">${esc(r.name)}</td>
+        ${r.rates.map((v, i) => `<td class="cell" title="${esc(short(weeks[i]))} · ${pct(v)}" style="${v === null ? "" : `background: rgba(var(--rgb-primary-color, 3,169,244), ${0.12 + (v / 100) * 0.88})`}"></td>`).join("")}
+        <td class="rate">${pct(r.rates.filter((v) => v !== null).slice(-1)[0])}</td></tr>`).join("")}</table>` : ""}
+      </div>`;
+    const loads = sessions.length ? `<h2>${t("stats_loads")}</h2>${sessions.map((s) => `
+      ${sessions.length > 1 ? `<div class="day">${esc(s.name)}</div>` : ""}
+      <div class="ex-cards">${s.exercises.map((ex) => this._exerciseCard(ex, short)).join("")}</div>`).join("")}` : "";
+    return `<div class="stats">${head}${regularity}${loads}</div>`;
+  }
+
+  _exerciseCard(ex, short) {
+    const t = this._t;
+    const unit = ex.type === "weight" ? ` ${ex.unit}` : ex.type === "time" ? ` ${t("seconds")}` : "";
+    const current = ex.type === "bodyweight" ? t("bodyweight") : ex.current === null || ex.current === undefined ? "—" : `${ex.current}${unit}`;
+    const points = ex.points.filter((p) => p.value !== null);
+    let chart = `<p class="muted">${t("stats_no_session")}</p>`;
+    if (points.length) {
+      const values = points.map((p) => p.value);
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (ex.type === "level") { min = 0; max = Math.max(max, (ex.levels || []).length - 1, 1); }
+      if (min === max) { min -= 1; max += 1; }
+      const x = (i) => (points.length === 1 ? 150 : (i / (points.length - 1)) * 300);
+      const y = (v) => 80 - ((v - min) / (max - min)) * 70;
+      const label = (v) => (ex.type === "level" ? (ex.levels || [])[Math.round(v)] ?? "" : `${Math.round(v * 10) / 10}`);
+      const path = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
+      const dots = points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="3" fill="var(--primary-color)">
+        <title>${esc(p.date)} · ${esc(ex.type === "bodyweight" ? `${p.total} ${t("reps")}` : `${p.load}${unit}`)} · ${esc(p.reps.join(" · "))}</title></circle>`).join("");
+      const ticks = (ex.type === "level" ? [...new Set([min, max, ...values])] : [min, max]).map((v) =>
+        `<text x="-4" y="${y(v) + 3}" text-anchor="end">${esc(label(v))}</text>`).join("");
+      chart = `<svg viewBox="${ex.type === "level" ? -70 : -30} 0 ${ex.type === "level" ? 374 : 334} 100" role="img" aria-label="${esc(ex.name)}">
+        <line x1="0" x2="300" y1="80" y2="80" stroke="var(--divider-color)"/>${ticks}
+        <polyline fill="none" stroke="var(--primary-color)" stroke-width="2" points="${path}"/>${dots}
+        <text x="0" y="96">${esc(short(points[0].date))}</text>
+        ${points.length > 1 ? `<text x="300" y="96" text-anchor="end">${esc(short(points[points.length - 1].date))}</text>` : ""}</svg>`;
+    }
+    return `<div class="panel-card"><h3>${esc(ex.name)}</h3>
+      <div class="muted">${t("load")}: <b>${esc(current)}</b> · ${t("stats_sessions", { count: ex.points.length })}</div>${chart}</div>`;
   }
 
   _renderHistory() {
