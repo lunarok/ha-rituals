@@ -38,6 +38,21 @@ Am Eintrag der Person *Ritual hinzufügen*. Drei Schritte:
 Jedes Ritual ist ein Gerät mit eigenen Entitäten. *Ritual bearbeiten*
 ändert es jederzeit.
 
+### Anleitungen in Markdown
+
+Die Anleitung eines Rituals und die einer Übung in einem Programm verstehen
+**Markdown**: Sie erscheinen formatiert im Panel, in der Karte und im
+geführten Training und als einfacher Text im Kalender (den auch Assist liest).
+
+- Absätze und einfache Zeilenumbrüche;
+- `**fett**` und `*kursiv*`;
+- Listen `- Eintrag` und `1. Eintrag`;
+- Links `[Text](https://…)`;
+- Überschriften `### Titel`;
+- Zitate `> Vorsicht…` für einen Warnhinweis.
+
+Bilder und reines HTML werden nicht unterstützt.
+
 ## Typen und Rhythmen
 
 Ein Ritual verbindet einen **Typ** (was) und einen **Rhythmus** (wann).
@@ -168,6 +183,38 @@ Zirkel kommt die Pause nach der letzten Übung der Runde), und
 und rechts ab, und die Steigerung folgt der schwächeren Seite. Feste
 Wiederholungen (`"reps": {"min": 12, "max": 12}`) sind erlaubt.
 
+### Programm bearbeiten
+
+Im Panel, Reiter **Trainings**, öffnet *Programm* den Editor (*Programm
+erstellen* für ein Training ohne Programm). Er hat zwei Reiter:
+
+- **Editor**: Programmname und Standardpause, dann eine Karte pro Block
+  (Kennung, Art *einzeln* / *Supersatz* / *Zirkel*, optionale Pause nach der
+  letzten Übung der Runde) mit seinen Übungen. Zugeklappt liest sich eine
+  Übung wie `A1 · Squat · 3 × 12–15 · 10 kg`; aufgeklappt ändern Sie Sätze,
+  Wiederholungen (*Fest* setzt Max auf Min), *pro Seite*, Last (Gewicht:
+  Einheit, Schritt, Start; Stufen: bearbeitbare Liste und Startstufe; Zeit:
+  Schritt in Sekunden; Körpergewicht), Progression, Pause, Anleitung
+  (*Schreiben* / *Vorschau*) und Medium. Pfeile verschieben Blöcke und
+  Übungen; Übungen lassen sich duplizieren.
+- **JSON**: das Programm als Text, zum Einfügen, Herunterladen oder Laden
+  einer Datei. Der Editor lädt nur aus gültigem JSON neu.
+
+Jede Änderung wird von Home Assistant geprüft: Ein Fehler erscheint unter
+seinem Feld, und *Speichern* bleibt gesperrt, bis er behoben ist. Vor dem
+Speichern listet der Editor auf, was die Änderung für den Verlauf bedeutet:
+
+- eine Übung mit Verlauf entfernt: der Verlauf bleibt erhalten, wird aber
+  nicht mehr angezeigt;
+- neue Kennung für dieselbe Übung: der Verlauf wird nicht übernommen;
+- Startlast geändert, obwohl die Übung schon eine aktuelle Last hat: die
+  aktuelle Last bleibt, außer Sie haken *Last … setzen* an;
+- aktuelle Stufe aus der Liste entfernt.
+
+Die **Kennung** einer Übung wird beim Anlegen aus ihrem Namen gebildet.
+Sobald die Übung einen Verlauf hat, ist sie gesperrt: Verlauf und Last
+hängen daran.
+
 ### Einheit erfassen
 
 `rituals.log_session` erfasst die Wiederholungen jedes Satzes (und die Last,
@@ -204,8 +251,8 @@ Es hat vier Reiter:
   die Wiederholungen jedes Satzes mit − / + an, starten Sie den Pausentimer,
   überspringen Sie eine Übung, nehmen Sie eine vorgeschlagene Steigerung an
   oder lehnen Sie sie ab und sehen Sie den Verlauf der Last. *Training
-  beenden* erfasst es. *Programm* zeigt, importiert oder lädt das
-  JSON-Programm herunter.
+  beenden* erfasst es. *Programm* öffnet den
+  Programmeditor.
 - **Verlauf**: die letzten Tage (7 bis 365) und der JSON-Export.
 
 Alles aktualisiert sich sofort, wenn ein Ritual anderswo abgehakt wird
@@ -272,6 +319,19 @@ Woche* erscheint als ein Ereignis pro Tag zu seiner Erinnerungszeit: die
 Tage, an denen es erledigt wurde, dann heute und die verbleibenden Tage,
 solange das Ziel nicht erreicht ist.
 
-**Panel oder Karte bleiben nach einem Update leer.** Laden Sie die Seite neu
-(in der Companion-App den Cache leeren). Ab 0.1.0-beta.6 ist das nicht mehr
-nötig: Jede Version stellt ihre Dateien unter einer neuen Adresse bereit.
+**Panel oder Karte bleiben nach einem Update leer.** Jede Version stellt
+ihre Dateien unter einer neuen Adresse bereit, und eine während eines
+Updates offene Seite zeigt *Rituals wurde aktualisiert* mit einer
+Schaltfläche *Neu laden*. Eine von Hand unter `/rituals_static/` angelegte
+Dashboard-Ressource funktioniert nicht mehr (die Adresse wurde in 0.12.0
+entfernt): eine Reparatur unter *Einstellungen → System → Reparaturen* weist
+darauf hin; entfernen Sie die Ressource, die Karte wird automatisch geladen.
+
+**Keine Erinnerung erreicht das Telefon.** Existiert der für eine Person
+gewählte Benachrichtigungsdienst nicht mehr (Companion-App entfernt, Telefon
+umbenannt), meldet das eine Reparatur: Wählen Sie in den Optionen der Person
+den aktuellen Dienst `notify.mobile_app_…`.
+
+**Was einem Fehlerbericht beifügen?** Die Diagnosedaten der Person
+(*Einstellungen → Geräte & Dienste → Rituals → ⋮ → Diagnosedaten
+herunterladen*). Namen, Dosen, Anleitungen und Links werden geschwärzt.

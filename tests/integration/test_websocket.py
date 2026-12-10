@@ -1,5 +1,6 @@
 """Websocket API of the panel and the card, and their registration."""
 
+from copy import deepcopy
 from datetime import datetime
 from unittest.mock import patch
 
@@ -151,7 +152,8 @@ async def test_other_users_see_nothing(hass: HomeAssistant, entry, hass_ws_clien
                                        hass_read_only_access_token) -> None:
     client = await hass_ws_client(hass, hass_read_only_access_token)
     await client.send_json_auto_id({"type": "rituals/persons"})
-    assert (await client.receive_json())["result"] == {"persons": [], "admin": False}
+    result = (await client.receive_json())["result"]
+    assert (result["persons"], result["admin"]) == ([], False)
     await client.send_json_auto_id({"type": "rituals/today", "entry_id": entry.entry_id})
     assert (await client.receive_json())["error"]["code"] == "forbidden"
     await client.send_json_auto_id({"type": "rituals/subscribe", "entry_id": entry.entry_id})
@@ -193,9 +195,99 @@ async def test_panel_and_card_registration(hass: HomeAssistant,
         assert common.status == 200
         assert "export function timeCell" in await common.text()
         assert "max-age" in common.headers.get("Cache-Control", "")
-        legacy = await client.get("/rituals_static/rituals-card.js")  # deprecated path
-        assert legacy.status == 200
-        assert "max-age" not in legacy.headers.get("Cache-Control", "")
+        legacy = await client.get("/rituals_static/rituals-card.js")  # removed in 0.12.0
+        assert legacy.status == 404
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         remove.assert_called_once_with(hass, "rituals")
+
+
+async def test_validate_program(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    gym = ritual_id(entry, "Gym")
+    client = await hass_ws_client(hass)
+
+    async def validate(program) -> dict:
+        await client.send_json_auto_id({"type": "rituals/validate_program",
+                                        "entry_id": entry.entry_id, "ritual_id": gym,
+                                        "program": program})
+        return (await client.receive_json())["result"]
+
+    async def stored() -> dict | None:
+        await client.send_json_auto_id({"type": "rituals/session", "entry_id": entry.entry_id,
+                                        "ritual_id": gym})
+        return (await client.receive_json())["result"]["program"]
+
+    # Valid, nothing to compare with yet; nothing saved.
+    assert await validate(PROGRAM) == {"valid": True, "errors": [], "warnings": []}
+    assert await stored() is None
+
+    # Errors come with the path of the field and a code.
+    broken = deepcopy(PROGRAM)
+    broken["blocks"][0]["exercises"][0]["reps"] = {"min": 12, "max": 8}
+    broken["blocks"][0]["exercises"][0]["sets"] = 0
+    result = await validate(broken)
+    assert not result["valid"]
+    assert [(e["path"], e["code"]) for e in result["errors"]] == [
+        ("blocks[0].exercises[0].sets", "sets"), ("blocks[0].exercises[0].reps", "reps")]
+    result = await validate("{not json")
+    assert not result["valid"] and result["errors"][0]["code"] == "json"
+
+    # Stored program with history and a current load.
+    program = deepcopy(PROGRAM)
+    program["blocks"][0]["exercises"].append(
+        {"id": "row", "name": "Row", "sets": 2, "reps": {"min": 8, "max": 12},
+         "load": {"type": "level", "levels": ["Light", "Medium", "Heavy"],
+                  "start": "Medium"}})
+    program["blocks"][0]["exercises"].append(
+        {"id": "plank", "name": "Plank", "sets": 2, "reps": {"min": 30, "max": 60},
+         "load": {"type": "time", "step": 5}})
+    await client.send_json_auto_id({"type": "rituals/import_program", "entry_id": entry.entry_id,
+                                    "ritual_id": gym, "program": program})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "rituals/log_session", "entry_id": entry.entry_id,
+                                    "ritual_id": gym, "exercises": [
+                                        {"exercise": "squat", "reps": [8, 8]},
+                                        {"exercise": "plank", "reps": [30, 30]}]})
+    assert (await client.receive_json())["success"]
+
+    changed = deepcopy(program)
+    squat, row, plank = changed["blocks"][0]["exercises"]
+    squat["load"]["start"] = 25  # current load 20 is kept
+    row["load"]["levels"] = ["Light", "Heavy"]  # current level removed
+    row["load"]["start"] = "Light"
+    plank["id"] = "plank-hold"  # same name, new id: history does not follow
+    result = await validate(changed)
+    assert result["valid"]
+    assert sorted((w["code"], w["exercise"]) for w in result["warnings"]) == [
+        ("id_changed", "plank"), ("level_removed", "row"), ("start_changed", "squat")]
+    start = next(w for w in result["warnings"] if w["code"] == "start_changed")
+    assert (start["load"], start["start"], start["unit"]) == (20, 25, "kg")
+    assert start["path"] == "blocks[0].exercises[0]"
+    renamed = next(w for w in result["warnings"] if w["code"] == "id_changed")
+    assert renamed["id"] == "plank-hold" and renamed["path"] == "blocks[0].exercises[2]"
+
+    # An exercise with history removed; one without history removed silently.
+    del changed["blocks"][0]["exercises"][1:]
+    result = await validate(changed)
+    assert [(w["code"], w["exercise"]) for w in result["warnings"]
+            if w["code"] != "start_changed"] == [("removed", "plank")]
+
+    # "Set load" from the editor's warning.
+    await client.send_json_auto_id({"type": "rituals/set_load", "entry_id": entry.entry_id,
+                                    "ritual_id": gym, "exercise": "squat", "load": 25})
+    assert (await client.receive_json())["result"]["exercises"]["squat"]["load"] == 25
+
+    # Validation never saves.
+    assert await stored() == (await stored())
+    assert [e["id"] for e in (await stored())["blocks"][0]["exercises"]] == [
+        "squat", "row", "plank"]
+    assert (await stored())["blocks"][0]["exercises"][0]["load"]["start"] == 20
+
+
+async def test_persons_gives_the_files_version(hass: HomeAssistant, entry,
+                                               hass_ws_client) -> None:
+    hass.data.setdefault("rituals_frontend", {})["version"] = "abc123def456"
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "rituals/persons"})
+    assert (await client.receive_json())["result"]["version"] == "abc123def456"

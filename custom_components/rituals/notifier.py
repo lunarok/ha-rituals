@@ -44,6 +44,7 @@ from .engine.notify import (
 )
 from .engine.texts import NOTIFICATION_TEXTS as TEXTS
 from .manager import RitualsManager, parse_time
+from .repairs import async_check_notify_service
 
 _LOGGER = logging.getLogger(__name__)
 DUE = "due"  # action target: the items due at the notification's moment
@@ -302,6 +303,9 @@ class RitualsNotifier:
     async def _async_send(self, message: str, data: dict[str, Any],
                           title: str | None = None) -> None:
         assert self.service
+        if not async_check_notify_service(self.hass, self.manager.entry, self.service):
+            _LOGGER.warning("Notification service %s not found", self.service)
+            return
         domain, _, name = self.service.partition(".")
         payload: dict[str, Any] = {"message": message, "data": data}
         if title:

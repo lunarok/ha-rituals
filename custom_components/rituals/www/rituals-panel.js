@@ -2,9 +2,10 @@
 // Deep links (used by the notification's "Open" button):
 //   /rituals?person=<entry_id>&ritual=<ritual_id>&exercise=<id>&view=<tab>
 import {
-  RitualsApi, STYLES, download, esc, itemRow, loadStrings, openItemDialog,
-  openSessionDialog, pickPerson, renderImport, timeCell,
+  RitualsApi, STYLES, checkVersion, download, esc, itemRow, loadStrings, onReconnect,
+  openItemDialog, openSessionDialog, pickPerson, timeCell,
 } from "./rituals-common.js";
+import { openProgramEditor } from "./rituals-editor.js";
 
 const TABS = ["today", "week", "sessions", "history"];
 const SYMBOLS = { done: "✓", partial: "◐", missed: "✗", skipped: "–", snoozed: "⏰", pending: "○" };
@@ -44,6 +45,8 @@ const PANEL_STYLES = `
   .card h3 { margin: 0; font-size: 1.1em; }
   .day { margin: 16px 0 6px; font-weight: 500; color: var(--secondary-text-color); }
   .scroll { overflow-x: auto; }
+  .banner { max-width: 900px; margin: 0 auto; padding: 0 12px; }
+  .banner:empty { display: none; }
 `;
 
 class RitualsPanel extends HTMLElement {
@@ -81,6 +84,8 @@ class RitualsPanel extends HTMLElement {
 
   disconnectedCallback() {
     this._unsubscribe();
+    if (this._offReconnect) this._offReconnect();
+    this._offReconnect = null;
     this._started = false;
     this._ready = false;
   }
@@ -105,6 +110,8 @@ class RitualsPanel extends HTMLElement {
       if (!this._person) return;
       await this._selectPerson(this._person.entry_id);
       this._ready = true;
+      this._checkVersion();
+      if (!this._offReconnect) this._offReconnect = onReconnect(this._hass, () => this._checkVersion());
       this._followLink();
     } catch (err) {
       this.shadowRoot.innerHTML = `<style>${STYLES}</style><p class="error" style="padding:16px">${esc(err.message || err.code || err)}</p>`;
@@ -121,6 +128,7 @@ class RitualsPanel extends HTMLElement {
         ${persons.length > 1 ? `<select data-person aria-label="${t("person")}">${persons.map((p) =>
           `<option value="${esc(p.entry_id)}" ${p.entry_id === this._person?.entry_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}
       </div>
+      <div class="banner"></div>
       <div class="tabs">${TABS.map((tab) => `<button data-tab="${tab}">${t(`tab_${tab}`)}</button>`).join("")}</div>
       <main>${this._person ? `<p class="muted">${t("loading")}</p>` : `<p>${t("no_person")}</p>`}</main>`;
     const menu = this.shadowRoot.querySelector("ha-menu-button");
@@ -141,6 +149,10 @@ class RitualsPanel extends HTMLElement {
       }
     });
     this._markTab();
+  }
+
+  _checkVersion() {
+    if (this._main) checkVersion(this._api, this.shadowRoot.querySelector(".banner"), this._t);
   }
 
   _markTab() {
@@ -252,7 +264,7 @@ class RitualsPanel extends HTMLElement {
         <div class="muted">${r.has_program ? "" : t("no_program_short")}
           ${r.streak ? t("streak", { count: r.streak }) : ""} ${r.enabled ? "" : `· ${t("paused")}`}</div>
         <div class="actions">
-          <button data-program="${esc(r.id)}">${t("program")}</button>
+          <button data-program="${esc(r.id)}">${r.has_program ? t("program") : t("create_program")}</button>
           ${r.has_program ? `<button class="primary" data-start="${esc(r.id)}">${t("start_session")}</button>` : ""}
         </div></div>`).join("")}</div>`;
   }
@@ -323,23 +335,11 @@ class RitualsPanel extends HTMLElement {
     });
   }
 
-  async _openProgram(ritualId) {
-    const t = this._t;
-    const data = await this._api.session(this._entry, ritualId);
-    const dialog = document.createElement("dialog");
-    dialog.innerHTML = `<div class="head"><h2>${esc(data.name)} · ${t("program")}</h2>
-      <button class="icon" data-close><ha-icon icon="mdi:close"></ha-icon></button></div>
-      <div class="body"></div><div class="foot"></div>`;
-    this.shadowRoot.appendChild(dialog);
-    dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
-    dialog.addEventListener("close", () => dialog.remove());
-    renderImport(dialog, {
-      api: this._api, entryId: this._entry, ritualId, t,
-      intro: data.program ? t("program_help") : t("no_program"),
-      current: data.program,
+  _openProgram(ritualId) {
+    openProgramEditor(this.shadowRoot, {
+      api: this._api, entryId: this._entry, ritualId, t: this._t,
       onChange: () => this._refreshSoon(),
     });
-    dialog.showModal();
   }
 
   /** Open what the URL asks for, once, then clean the URL. */

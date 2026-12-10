@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import CONF_NOTIFY_SERVICE, DOMAIN
 from .frontend import async_register_frontend, async_remove_panel
 from .manager import RitualsManager
 from .notifier import RitualsNotifier
+from .repairs import async_check_notify_service, async_remove_entry_issues
 from .services import async_setup_services
 from .websocket import async_register_websocket
 
@@ -46,6 +48,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> b
     notifier.async_start()
     await async_register_frontend(hass)
     entry.async_on_unload(notifier.async_stop)
+    # Phone services register late at startup: check once everything is up.
+    @callback
+    def _check_notify(_hass: HomeAssistant) -> None:
+        async_check_notify_service(hass, entry, entry.options.get(CONF_NOTIFY_SERVICE))
+
+    entry.async_on_unload(async_at_started(hass, _check_notify))
     # Options and added/removed/edited rituals: reload.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
@@ -97,7 +105,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> None:
-    """Delete stored history when a person is removed."""
+    """Delete stored history and open issues when a person is removed."""
+    async_remove_entry_issues(hass, entry.entry_id)
     from homeassistant.helpers.storage import Store
 
     from .const import STORAGE_VERSION

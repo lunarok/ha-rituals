@@ -16,9 +16,21 @@ follow-ups.
 The interface, the notification texts, the user guide and the release notes
 are available in English, French, German, Spanish and Indonesian.
 
+## Screenshots
+
+Sample data, from the test environment.
+
+| Today | Week |
+| --- | --- |
+| ![Today: the rituals of the day, with Done / Skip / Snooze](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/panel-today.png) | ![Week: one row per ritual, one column per day](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/panel-week.png) |
+
+| Instructions (Markdown) | Guided session | Program editor | Dashboard card |
+| --- | --- | --- | --- |
+| ![A ritual with Markdown instructions and its timer](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/dialog-markdown.png) | ![Guided session: sets, rest timer, progression proposal](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/session-guided.png) | ![Visual program editor](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/program-editor.png) | ![Dashboard card](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/card.png) |
+
 ## Status
 
-Early development (0.1.0 beta). Available now:
+Stable since 0.12.0. Available now:
 
 - one config entry per **person** (`person.*`), with options for reminders
   (notification service, quiet hours, grouping window, follow-up delays,
@@ -51,7 +63,15 @@ Early development (0.1.0 beta). Available now:
   side); fixed reps (`min` = `max`) are allowed;
 - a **sidebar panel** for every user (Today, Week, Sessions in guided mode,
   History) and a **dashboard card** `custom:rituals-card` (rituals of the
-  day), both shipped with the integration: no resource to add.
+  day), both shipped with the integration: no resource to add. A page left
+  open across an update offers to reload;
+- instructions in **Markdown** (bold, lists, links, headings, quotes),
+  shown formatted in the panel and the card, as plain text in the calendar;
+- a **visual program editor** (blocks, exercises, loads, levels,
+  progression), with the JSON kept as a second tab and every change checked
+  before saving;
+- **diagnostics** (personal text redacted) and **repair issues** (missing
+  notification service, outdated dashboard resource).
 
 ## Notifications
 

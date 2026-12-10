@@ -38,6 +38,22 @@ Sur l'entrée de la personne, *Ajouter un rituel*. Trois étapes :
 Chaque rituel est un appareil avec ses propres entités. *Modifier le
 rituel* le change à tout moment.
 
+### Consignes en Markdown
+
+Les consignes d'un rituel, et celles d'un exercice dans un programme,
+acceptent le **Markdown** : elles s'affichent mises en forme dans le panneau,
+la carte et la séance guidée, et en texte simple dans le calendrier (qu'Assist
+lit aussi).
+
+- paragraphes et sauts de ligne simples ;
+- `**gras**` et `*italique*` ;
+- listes `- élément` et `1. élément` ;
+- liens `[texte](https://…)` ;
+- titres `### Titre` ;
+- citations `> Attention…` pour un avertissement.
+
+Les images et le HTML brut ne sont pas pris en charge.
+
 ## Types et rythmes
 
 Un rituel combine un **type** (quoi) et un **rythme** (quand).
@@ -165,6 +181,39 @@ un circuit, le repos vient après le dernier exercice du tour), et
 gauche et droite, et la progression suit le côté le plus faible. Les
 répétitions fixes (`"reps": {"min": 12, "max": 12}`) sont acceptées.
 
+### Modifier le programme
+
+Dans le panneau, onglet **Séances**, *Programme* ouvre l'éditeur (*Créer le
+programme* pour une séance qui n'en a pas). Il a deux onglets :
+
+- **Éditeur** : le nom du programme et le repos par défaut, puis une carte
+  par bloc (identifiant, type *seul* / *superset* / *circuit*, repos
+  facultatif après le dernier exercice du tour) avec ses exercices. Replié,
+  un exercice se lit `A1 · Squat · 3 × 12–15 · 10 kg` ; dépliez-le pour
+  changer ses séries, ses répétitions (*Fixe* aligne max sur min), *par
+  côté*, la charge (poids : unité, pas, départ ; niveaux : liste modifiable
+  et niveau de départ ; temps : pas en secondes ; poids du corps), la
+  progression, le repos, les consignes (*Écrire* / *Aperçu*) et le média.
+  Les flèches déplacent blocs et exercices ; un exercice se duplique.
+- **JSON** : le programme en texte, à coller, télécharger ou charger depuis
+  un fichier. L'éditeur ne se recharge que depuis un JSON valide.
+
+Chaque modification est vérifiée par Home Assistant : une erreur s'affiche
+sous son champ et *Enregistrer* reste désactivé tant qu'elle n'est pas
+corrigée. Avant d'enregistrer, l'éditeur liste l'effet du changement sur
+l'historique :
+
+- exercice supprimé qui a un historique : l'historique est conservé mais ne
+  s'affiche plus ;
+- nouvel identifiant pour le même exercice : l'historique ne suit pas ;
+- charge de départ modifiée alors que l'exercice a déjà une charge courante :
+  la charge courante est conservée, sauf si vous cochez *Fixer la charge à…* ;
+- niveau courant retiré de la liste.
+
+L'**identifiant** d'un exercice est tiré de son nom à la création. Dès que
+l'exercice a un historique, il est verrouillé : l'historique et la charge y
+sont rattachés.
+
 ### Enregistrer une séance
 
 `rituals.log_session` enregistre les répétitions de chaque série (et la
@@ -201,7 +250,7 @@ l'autre. Il a quatre onglets :
   répétitions de chaque série avec − / +, lancez le minuteur de repos,
   passez un exercice, acceptez ou refusez une progression proposée et voyez
   l'évolution de la charge. *Terminer la séance* l'enregistre. *Programme*
-  affiche, importe ou télécharge le programme JSON.
+  ouvre l'éditeur de programme.
 - **Historique** : les derniers jours (7 à 365) et l'export JSON.
 
 Tout se met à jour en direct quand un rituel est coché ailleurs
@@ -267,7 +316,19 @@ leurs consignes. Un rituel *N fois par semaine* apparaît comme un événement
 par jour à son heure de rappel : les jours où il a été fait, puis aujourd'hui
 et les jours restants tant que l'objectif n'est pas atteint.
 
-**Le panneau ou la carte reste vide après une mise à jour.** Rechargez la
-page (sur l'application compagnon, videz son cache). À partir de la
-0.1.0-beta.6, ce n'est plus nécessaire : chaque version sert ses fichiers à
-une nouvelle adresse.
+**Le panneau ou la carte reste vide après une mise à jour.** Chaque version
+sert ses fichiers à une nouvelle adresse, et une page restée ouverte pendant
+une mise à jour affiche *Rituals a été mis à jour* avec un bouton
+*Recharger*. Une ressource de tableau de bord ajoutée à la main sous
+`/rituals_static/` ne fonctionne plus (l'adresse a été retirée en 0.12.0) :
+une réparation dans *Paramètres → Système → Réparations* le signale ;
+supprimez la ressource, la carte est chargée automatiquement.
+
+**Aucun rappel n'arrive sur le téléphone.** Si le service de notification
+choisi pour une personne n'existe plus (application compagnon supprimée,
+téléphone renommé), une réparation le signale : choisissez le service
+`notify.mobile_app_…` actuel dans les options de la personne.
+
+**Que joindre à un rapport de bug ?** Les diagnostics de la personne
+(*Paramètres → Appareils et services → Rituals → ⋮ → Télécharger les
+diagnostics*). Les noms, doses, consignes et liens sont masqués.

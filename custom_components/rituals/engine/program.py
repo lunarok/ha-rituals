@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import date
-from typing import Any
+from typing import Any, Self
 
 from .progression import proposal
 
@@ -42,10 +42,32 @@ BLOCK_TYPES = ("single", "superset", "circuit")
 WEIGHT_UNITS = ("kg", "lb")
 
 
-class ProgramError(ValueError):
-    """Invalid program; ``errors`` lists every problem found."""
+class Issue(str):
+    """One problem: ``"path: message"``, with ``path`` and ``code`` attached.
 
-    def __init__(self, errors: list[str]) -> None:
+    A ``str`` so that existing callers keep joining the messages; the panel
+    uses ``path`` to show it under the field and ``code`` to translate it.
+    """
+
+    path: str
+    code: str
+    message: str
+
+    def __new__(cls, path: str, code: str, message: str) -> Self:
+        """Build ``path: message``."""
+        issue = super().__new__(cls, f"{path}: {message}" if path else message)
+        issue.path, issue.code, issue.message = path, code, message
+        return issue
+
+    def as_dict(self) -> dict[str, str]:
+        """For the websocket API."""
+        return {"path": self.path, "code": self.code, "message": self.message}
+
+
+class ProgramError(ValueError):
+    """Invalid program; ``errors`` lists every problem found (``Issue``)."""
+
+    def __init__(self, errors: list[Issue]) -> None:
         """Initialize."""
         super().__init__("; ".join(errors))
         self.errors = errors
@@ -61,27 +83,27 @@ def _number(value: Any) -> bool:
 
 def validate_program(data: Any) -> dict[str, Any]:
     """Check a program and return it normalized (defaults filled in)."""
-    errors: list[str] = []
+    errors: list[Issue] = []
     if not isinstance(data, Mapping):
-        raise ProgramError(["the program must be a JSON object"])
+        raise ProgramError([Issue("", "object", "the program must be a JSON object")])
     program: dict[str, Any] = {
         "name": data.get("name"),
         "rest_seconds": data.get("rest_seconds", 90),
         "blocks": [],
     }
     if not isinstance(program["name"], str) or not program["name"].strip():
-        errors.append("name: required text")
+        errors.append(Issue("name", "required", "required text"))
     if not _int(program["rest_seconds"], 0):
-        errors.append("rest_seconds: whole number of seconds")
+        errors.append(Issue("rest_seconds", "seconds", "whole number of seconds ≥ 0"))
     blocks = data.get("blocks")
     if not isinstance(blocks, list) or not blocks:
-        errors.append("blocks: at least one block")
+        errors.append(Issue("blocks", "no_block", "at least one block"))
         blocks = []
     seen: set[str] = set()
     for b_index, block in enumerate(blocks):
         where = f"blocks[{b_index}]"
         if not isinstance(block, Mapping):
-            errors.append(f"{where}: object expected")
+            errors.append(Issue(f"{where}", "object", "object expected"))
             continue
         out_block = {
             "id": str(block.get("id", b_index + 1)),
@@ -91,19 +113,19 @@ def validate_program(data: Any) -> dict[str, Any]:
         if "rest_seconds" in block:
             out_block["rest_seconds"] = block["rest_seconds"]
             if not _int(block["rest_seconds"], 0):
-                errors.append(f"{where}.rest_seconds: whole number of seconds ≥ 0")
+                errors.append(Issue(f"{where}.rest_seconds", "seconds", "whole number of seconds ≥ 0"))
         if out_block["type"] not in BLOCK_TYPES:
-            errors.append(f"{where}.type: one of {', '.join(BLOCK_TYPES)}")
+            errors.append(Issue(f"{where}.type", "block_type", f"one of {', '.join(BLOCK_TYPES)}"))
         exercises = block.get("exercises")
         if not isinstance(exercises, list) or not exercises:
-            errors.append(f"{where}.exercises: at least one exercise")
+            errors.append(Issue(f"{where}.exercises", "no_exercise", "at least one exercise"))
             exercises = []
         for e_index, exercise in enumerate(exercises):
             out = _validate_exercise(exercise, f"{where}.exercises[{e_index}]", errors)
             if out is None:
                 continue
             if out["id"] in seen:
-                errors.append(f"{where}.exercises[{e_index}].id: '{out['id']}' used twice")
+                errors.append(Issue(f"{where}.exercises[{e_index}].id", "duplicate_id", f"'{out['id']}' used twice"))
             seen.add(out["id"])
             out_block["exercises"].append(out)
         program["blocks"].append(out_block)
@@ -112,65 +134,125 @@ def validate_program(data: Any) -> dict[str, Any]:
     return program
 
 
-def _validate_exercise(exercise: Any, where: str, errors: list[str]) -> dict[str, Any] | None:
+def _validate_exercise(exercise: Any, where: str, errors: list[Issue]) -> dict[str, Any] | None:
     if not isinstance(exercise, Mapping):
-        errors.append(f"{where}: object expected")
+        errors.append(Issue(f"{where}", "object", "object expected"))
         return None
     out = dict(exercise)
     ex_id = exercise.get("id")
     if not isinstance(ex_id, str) or not ex_id.strip() or "|" in ex_id:
-        errors.append(f"{where}.id: required text (without '|')")
+        errors.append(Issue(f"{where}.id", "id", "required text (without '|')"))
     if not isinstance(exercise.get("name", ex_id), str):
-        errors.append(f"{where}.name: text")
+        errors.append(Issue(f"{where}.name", "text", "text"))
     out.setdefault("name", ex_id)
     out.setdefault("sets", 3)
     if not _int(out["sets"], 1):
-        errors.append(f"{where}.sets: whole number ≥ 1")
+        errors.append(Issue(f"{where}.sets", "sets", "whole number ≥ 1"))
     reps = exercise.get("reps")
     if not (isinstance(reps, Mapping) and _int(reps.get("min"), 1)
             and _int(reps.get("max"), 1) and reps["min"] <= reps["max"]):
-        errors.append(f"{where}.reps: {{\"min\": n, \"max\": m}} with 1 ≤ n ≤ m")
+        errors.append(Issue(f"{where}.reps", "reps", "{\"min\": n, \"max\": m} with 1 ≤ n ≤ m"))
     load = dict(exercise.get("load") or {"type": "bodyweight"})
     kind = load.get("type")
     if kind not in LOAD_TYPES:
-        errors.append(f"{where}.load.type: one of {', '.join(LOAD_TYPES)}")
+        errors.append(Issue(f"{where}.load.type", "load_type", f"one of {', '.join(LOAD_TYPES)}"))
     elif kind == "weight":
         load.setdefault("unit", "kg")
         if load["unit"] not in WEIGHT_UNITS:
-            errors.append(f"{where}.load.unit: kg or lb")
+            errors.append(Issue(f"{where}.load.unit", "unit", "kg or lb"))
         if not _number(load.get("step")) or load["step"] <= 0:
-            errors.append(f"{where}.load.step: positive number")
+            errors.append(Issue(f"{where}.load.step", "step", "positive number"))
         load.setdefault("start", 0)
         if not _number(load["start"]) or load["start"] < 0:
-            errors.append(f"{where}.load.start: number ≥ 0")
+            errors.append(Issue(f"{where}.load.start", "start", "number ≥ 0"))
     elif kind == "level":
         levels = load.get("levels")
         if not (isinstance(levels, list) and levels
                 and all(isinstance(x, str) and x for x in levels)
                 and len(set(levels)) == len(levels)):
-            errors.append(f"{where}.load.levels: list of distinct names")
+            errors.append(Issue(f"{where}.load.levels", "levels", "list of distinct names"))
         else:
             load.setdefault("start", levels[0])
             if load["start"] not in levels:
-                errors.append(f"{where}.load.start: one of the levels")
+                errors.append(Issue(f"{where}.load.start", "start_level", "one of the levels"))
     elif kind == "time":
         load.setdefault("step", 5)
         if not _int(load["step"], 1):
-            errors.append(f"{where}.load.step: whole number of seconds")
+            errors.append(Issue(f"{where}.load.step", "time_step", "whole number of seconds ≥ 1"))
         load.setdefault("start", None)
     out["load"] = load
     rule = dict(exercise.get("progression") or {})
     rule.setdefault("rule", "double")
     rule.setdefault("sessions_at_top", 2)
     if rule["rule"] not in ("double", "none") or not _int(rule["sessions_at_top"], 1):
-        errors.append(f"{where}.progression: rule double|none, sessions_at_top ≥ 1")
+        errors.append(Issue(f"{where}.progression", "progression", "rule double|none, sessions_at_top ≥ 1"))
     out["progression"] = rule
     if "rest_seconds" in exercise and not _int(exercise["rest_seconds"], 0):
-        errors.append(f"{where}.rest_seconds: whole number of seconds ≥ 0")
+        errors.append(Issue(f"{where}.rest_seconds", "seconds", "whole number of seconds ≥ 0"))
     if not isinstance(exercise.get("per_side", False), bool):
-        errors.append(f"{where}.per_side: true or false")
+        errors.append(Issue(f"{where}.per_side", "per_side", "true or false"))
     out["per_side"] = bool(exercise.get("per_side", False))
     return out
+
+
+def exercise_paths(program: Mapping[str, Any]) -> dict[str, str]:
+    """``exercise id → "blocks[i].exercises[j]"``."""
+    return {
+        exercise["id"]: f"blocks[{b}].exercises[{e}]"
+        for b, block in enumerate(program.get("blocks", []))
+        for e, exercise in enumerate(block.get("exercises", []))
+    }
+
+
+def change_warnings(old: Mapping[str, Any] | None, new: Mapping[str, Any],
+                    states: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """What replacing ``old`` by ``new`` does to the exercises' history and loads.
+
+    Nothing is lost (states are kept by exercise id), but some of it stops
+    showing or no longer matches the program:
+
+    - ``removed``: an exercise with history is gone (history kept, not shown);
+    - ``id_changed``: same name, new id: a new exercise, the history stays
+      with the old id;
+    - ``start_changed``: ``load.start`` changed but the exercise already has a
+      current load, which is kept (use *Set load* to change it);
+    - ``level_removed``: the current level is no longer in the levels.
+    """
+    warnings: list[dict[str, Any]] = []
+    old_exercises = {e["id"]: e for e in exercises(old or {})}
+    new_exercises = {e["id"]: e for e in exercises(new)}
+    paths = exercise_paths(new)
+    new_by_name = {e.get("name"): e for e in new_exercises.values()}
+    for ex_id, exercise in old_exercises.items():
+        state = states.get(ex_id) or {}
+        if ex_id in new_exercises or not state.get("history"):
+            continue
+        twin = new_by_name.get(exercise.get("name"))
+        if twin is not None and twin["id"] not in old_exercises:
+            warnings.append({"code": "id_changed", "exercise": ex_id, "id": twin["id"],
+                             "name": exercise.get("name") or ex_id,
+                             "path": paths[twin["id"]]})
+        else:
+            warnings.append({"code": "removed", "exercise": ex_id,
+                             "name": exercise.get("name") or ex_id, "path": ""})
+    for ex_id, exercise in new_exercises.items():
+        state = states.get(ex_id)
+        before = old_exercises.get(ex_id)
+        if not state or before is None:
+            continue
+        load = exercise.get("load", {})
+        current = state.get("load")
+        base = {"exercise": ex_id, "name": exercise.get("name") or ex_id,
+                "path": paths[ex_id], "load": current}
+        if load.get("type") == "level" and current is not None \
+                and current not in load.get("levels", []):
+            warnings.append({"code": "level_removed", **base})
+        elif (current is not None and load.get("type") in ("weight", "level", "time")
+              and load.get("start") != before.get("load", {}).get("start")
+              and current != load.get("start")):
+            warnings.append({"code": "start_changed", **base, "start": load.get("start"),
+                             "unit": load.get("unit", "")})
+    return warnings
 
 
 def exercises(program: Mapping[str, Any]) -> Iterator[dict[str, Any]]:

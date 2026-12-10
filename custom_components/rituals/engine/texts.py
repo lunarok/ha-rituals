@@ -7,6 +7,8 @@ same keys and placeholders as English.
 
 from __future__ import annotations
 
+import re
+
 LANGUAGES: tuple[str, ...] = ("en", "fr", "de", "es", "id")
 
 NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
@@ -152,3 +154,53 @@ def calendar_texts(language: str) -> dict[str, str]:
     """Calendar texts in ``language`` (``fr-CA`` → ``fr``), English otherwise."""
     lang = (language or "en").split("-")[0].lower()
     return CALENDAR_TEXTS.get(lang, CALENDAR_TEXTS["en"])
+
+
+# -- Markdown → plain text ---------------------------------------------------
+
+_LINK = re.compile(r"!?\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
+_QUOTE = re.compile(r"^\s{0,3}>\s?")
+_RULE = re.compile(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$")
+_BULLET = re.compile(r"^(\s*)[*+-]\s+")
+_STRONG = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")
+_EM_STAR = re.compile(r"(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])")
+_EM_UNDERSCORE = re.compile(r"(?<!\w)_(?=\S)(.+?)(?<=\S)_(?!\w)")
+_STRIKE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
+_CODE = re.compile(r"`([^`]*)`")
+_TAG = re.compile(r"</?[A-Za-z][^>]*>")
+
+
+def plain_text(markdown: str | None) -> str:
+    """Instructions written in Markdown, as readable plain text.
+
+    For the calendar (read by apps and Assist) and anything else that is not
+    the panel: emphasis and heading marks go, bullets become ``- `` and
+    numbers stay, a link ``[text](url)`` becomes ``text (url)``, a quote loses
+    its ``>``. Raw HTML tags are dropped.
+    """
+    if not markdown:
+        return ""
+    lines: list[str] = []
+    for raw in markdown.replace("\r\n", "\n").split("\n"):
+        line = raw.rstrip()
+        if _RULE.match(line):
+            continue
+        line = _QUOTE.sub("", line)
+        if heading := _HEADING.match(line):
+            line = heading.group(1)
+        line = _BULLET.sub(lambda m: f"{m.group(1)}- ", line)
+        line = _CODE.sub(lambda m: m.group(1), line)
+        line = _LINK.sub(
+            lambda m: m.group(2) if m.group(1) in ("", m.group(2))
+            else f"{m.group(1)} ({m.group(2)})",
+            line,
+        )
+        line = _TAG.sub("", line)
+        line = _STRONG.sub(lambda m: m.group(2), line)
+        line = _STRIKE.sub(lambda m: m.group(1), line)
+        line = _EM_STAR.sub(lambda m: m.group(1), line)
+        line = _EM_UNDERSCORE.sub(lambda m: m.group(1), line)
+        lines.append(line)
+    text = "\n".join(lines)
+    return re.sub(r"\n{3,}", "\n\n", text).strip("\n").rstrip()

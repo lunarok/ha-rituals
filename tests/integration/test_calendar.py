@@ -108,3 +108,23 @@ async def test_weekly_quota_one_event_per_day(hass: HomeAssistant, freezer) -> N
     assert [e["start"][8:10] for e in week] == ["04", "05", "06"]
     assert all(e["description"] == "Done" for e in week)
     assert all(e["summary"] == "Walk (3/3)" for e in week)
+
+
+async def test_markdown_instructions_become_plain_text(hass: HomeAssistant, freezer) -> None:
+    await hass.config.async_set_time_zone("Europe/Paris")
+    freezer.move_to(paris(4, 7))
+    assert await async_setup_component(
+        hass, "person", {"person": [{"id": "alex", "name": "Alex"}]})
+    entry = MockConfigEntry(domain=DOMAIN, title="Alex", data={"person": "person.alex"},
+                            unique_id="person.alex", subentries_data=[
+        sub("Stretch", kind="activity", times=["08:00"], instructions=(
+            "### Warm-up\n4 sets of **10**\n\n1. **Squat**, *slow*\n2. Push-up\n"
+            "- [Video](https://example.org/v)\n> **Careful**: no pain")),
+    ])
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    stretch = by_summary(await events(hass, paris(4, 0), paris(5, 0)), "Stretch")[0]
+    assert stretch["description"] == (
+        "Warm-up\n4 sets of 10\n\n1. Squat, slow\n2. Push-up\n"
+        "- Video (https://example.org/v)\nCareful: no pain\nTo do")

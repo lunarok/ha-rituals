@@ -23,6 +23,7 @@ from .engine import program as prog
 from .engine import schedule
 from .engine.model import Occurrence, QuotaPeriod
 from .engine.texts import LANGUAGES
+from .frontend import DATA_FRONTEND
 from .manager import RitualsManager
 
 I18N = Path(__file__).parent / "www" / "i18n"
@@ -34,7 +35,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     """Register the commands."""
     for command in (
         ws_persons, ws_strings, ws_today, ws_week, ws_history, ws_subscribe,
-        ws_action, ws_session, ws_log_session, ws_decide, ws_import_program, ws_export,
+        ws_action, ws_session, ws_log_session, ws_decide, ws_import_program,
+        ws_validate_program, ws_set_load, ws_export,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -172,7 +174,13 @@ async def ws_persons(hass, connection, msg):
             "person": manager.person_entity_id,
             "self": bool(person and person.attributes.get("user_id") == connection.user.id),
         })
-    return {"persons": result, "admin": connection.user.is_admin}
+    return {
+        "persons": result,
+        "admin": connection.user.is_admin,
+        # Files version served now: a page loaded before an update compares it
+        # with its own and offers to reload.
+        "version": hass.data.get(DATA_FRONTEND, {}).get("version"),
+    }
 
 
 def _load_strings(language: str) -> dict[str, str]:
@@ -376,18 +384,55 @@ async def ws_decide(hass, connection, msg):
 async def ws_import_program(hass, connection, msg):
     """Import a program from the panel (object or JSON text)."""
     manager = _manager(hass, connection, msg["entry_id"])
+    manager.async_import_program(msg["ritual_id"], _parse_program(msg["program"]))
+    hass.config_entries.async_schedule_reload(manager.entry.entry_id)
+    return {"ok": True}
+
+
+def _parse_program(data: Any) -> Any:
+    """A program sent as an object or as JSON text."""
+    if not isinstance(data, str):
+        return data
+    try:
+        return json.loads(data)
+    except ValueError as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="invalid_program",
+            translation_placeholders={"errors": str(err)},
+        ) from err
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "rituals/validate_program", vol.Required("entry_id"): str,
+     vol.Required("ritual_id"): str, vol.Required("program"): vol.Any(dict, str)}
+)
+@websocket_api.async_response
+@_wrap
+async def ws_validate_program(hass, connection, msg):
+    """Check a program before saving it: errors by field, and warnings."""
+    manager = _manager(hass, connection, msg["entry_id"])
     data = msg["program"]
     if isinstance(data, str):
         try:
             data = json.loads(data)
         except ValueError as err:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="invalid_program",
-                translation_placeholders={"errors": str(err)},
-            ) from err
-    manager.async_import_program(msg["ritual_id"], data)
-    hass.config_entries.async_schedule_reload(manager.entry.entry_id)
-    return {"ok": True}
+            return {"valid": False, "warnings": [], "errors": [
+                {"path": "", "code": "json", "message": str(err)}]}
+    return manager.check_program(msg["ritual_id"], data)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "rituals/set_load", vol.Required("entry_id"): str,
+     vol.Required("ritual_id"): str, vol.Required("exercise"): str,
+     vol.Required("load"): vol.Any(float, int, str)}
+)
+@websocket_api.async_response
+@_wrap
+async def ws_set_load(hass, connection, msg):
+    """Set the current load of an exercise (program editor)."""
+    manager = _manager(hass, connection, msg["entry_id"])
+    manager.async_set_load(msg["ritual_id"], msg["exercise"], msg["load"])
+    return _session_dict(manager, msg["ritual_id"])
 
 
 @websocket_api.websocket_command(
