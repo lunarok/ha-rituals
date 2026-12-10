@@ -15,7 +15,7 @@ L'interface est disponible en français.
 
 ## Status
 
-Early development (0.1.0). Available now:
+Early development (0.1.0 beta). Available now:
 
 - one config entry per **person** (`person.*`), with options for reminders
   (notification service, quiet hours, grouping window, follow-up delays,
@@ -52,10 +52,33 @@ untracked rituals (pure reminders) are never counted. For "N times a day" and
 "N times a week", the occurrence is the day's or week's quota (0…N); a weekly
 quota is proposed each day until reached, except on days already done.
 
+## Icon
+
+A looped arrow around a check mark: a habit, done again and again. The
+arrow's colour follows the day, from morning orange through sage and
+eucalyptus to evening indigo, with a lighter variant for dark mode.
+
+The PNG files are in `custom_components/rituals/brand/` (`icon.png` 256×256,
+`icon@2x.png` 512×512, and the `dark_` variants). Home Assistant 2026.3 and
+later reads this folder directly, so no PR to `home-assistant/brands` is
+needed. The SVG sources and the script that writes them are in
+`assets/brand/`.
+
+## Releases
+
+1. In a pull request, bump `version` in
+   `custom_components/rituals/manifest.json` and, optionally, write the notes
+   in `docs/releases/vX.Y.Z.md` (otherwise GitHub generates them from the
+   merged pull requests).
+2. Once merged: *Actions → Release → Run workflow* on `main`. The workflow
+   checks the version is new, runs the validation, tags `vX.Y.Z` and
+   publishes the release with `rituals.zip`, which HACS installs. A version
+   with a suffix (`0.1.0-beta.1`) is published as a pre-release.
+
 ## Development
 
 ```bash
-pip install pytest-homeassistant-custom-component
+pip install -r requirements_test.txt
 pytest
 ```
 
