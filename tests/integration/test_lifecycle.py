@@ -71,7 +71,7 @@ async def test_created_mid_afternoon(hass: HomeAssistant, freezer) -> None:
     async_fire_time_changed(hass, paris(5, 19))
     await hass.async_block_till_done()
     # 19:00 and the quota's 17:00 hint: nothing from before the creation.
-    assert [c.data["message"] for c in calls] == ["• Quota (0/2)\n• Three"]
+    assert [c.data["message"] for c in calls] == ["• Three\n• Quota (0/2 this week)"]
     assert entry.state.value == "loaded"
 
 

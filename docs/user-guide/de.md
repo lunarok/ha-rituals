@@ -105,12 +105,29 @@ eine weitere hinzuzufügen. Ein abgehakter Eintrag, egal wo, aktualisiert sie
 
 ### Schaltflächen
 
-- Mehrere Einträge: *Alles erledigt*, *Später*, *Öffnen*.
-- Ein Eintrag: *Erledigt*, *Später*, *Überspringen*.
+Der Titel zeigt die Uhrzeit der auslösenden Erinnerung. Die Zeilen
+folgen dieser Reihenfolge: was jetzt fällig ist, dann erneute Erinnerungen
+*(Erinnerung)*, dann Kontingente *(1/3 diese Woche)*. Ein früher offen
+gebliebener Eintrag behält seine eigene Uhrzeit *(seit 12:00)*. Ein Ritual
+*N-mal pro Woche* oder *N-mal pro Tag* erscheint nur bei seinen eigenen
+Erinnerungen, nie im Schlepptau eines anderen Rituals. Orientierungspunkte
+erscheinen nie.
 
-Die Dauer von *Später* wird in den Optionen der Person eingestellt
-(standardmäßig 30 Min.). *Öffnen* führt zum **Rituale-Panel**, direkt zum Ritual, wenn die
-Benachrichtigung nur eines zeigt (ein Training öffnet sich im geführten Modus).
+- Ein Eintrag: *Erledigt*, *Später*, *Überspringen*.
+- Mehrere Einträge, alle jetzt fällig: *Alles erledigt*, *Später*,
+  *Öffnen*.
+- Zwei Einträge, nicht beide jetzt fällig (ein verspäteter Eintrag oder
+  ein Kontingent): eine Schaltfläche *✓ Name* pro Eintrag und *Öffnen*.
+- Mehr Einträge: *✓ Name* (oder *✓ N*) hakt nur ab, was jetzt fällig
+  ist, *Später*, *Öffnen*. Verspätete Einträge und Kontingente werden im
+  Panel abgehakt.
+
+Android zeigt höchstens drei Schaltflächen. Nach *Alles erledigt* oder
+*Später* wird die Benachrichtigung ohne Ton aktualisiert und kommt nicht
+mit den übrigen Einträgen zurück. Die Dauer von *Später* wird in den
+Optionen der Person eingestellt (standardmäßig 30 Min.). *Öffnen* führt
+zum **Rituale-Panel**, direkt zum Ritual, wenn die Benachrichtigung nur
+eines zeigt (ein Training öffnet sich im geführten Modus).
 
 ### Ruhezeit und Privatsphäre
 

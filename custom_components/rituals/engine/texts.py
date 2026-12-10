@@ -19,6 +19,10 @@ NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
         "snooze": "Snooze {minutes} min",
         "skip": "Skip",
         "open": "Open",
+        "late": "since {time}",
+        "quota_week": "{count}/{target} this week",
+        "quota_day": "{count}/{target} today",
+        "done_one": "✓ {name}",
     },
     "fr": {
         "title": "Rituels · {time}",
@@ -29,6 +33,10 @@ NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
         "snooze": "Reporter {minutes} min",
         "skip": "Sauter",
         "open": "Ouvrir",
+        "late": "depuis {time}",
+        "quota_week": "{count}/{target} cette semaine",
+        "quota_day": "{count}/{target} aujourd'hui",
+        "done_one": "✓ {name}",
     },
     "de": {
         "title": "Rituale · {time}",
@@ -39,6 +47,10 @@ NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
         "snooze": "{minutes} Min. später",
         "skip": "Überspringen",
         "open": "Öffnen",
+        "late": "seit {time}",
+        "quota_week": "{count}/{target} diese Woche",
+        "quota_day": "{count}/{target} heute",
+        "done_one": "✓ {name}",
     },
     "es": {
         "title": "Rituales · {time}",
@@ -49,6 +61,10 @@ NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
         "snooze": "Posponer {minutes} min",
         "skip": "Omitir",
         "open": "Abrir",
+        "late": "desde las {time}",
+        "quota_week": "{count}/{target} esta semana",
+        "quota_day": "{count}/{target} hoy",
+        "done_one": "✓ {name}",
     },
     "id": {
         "title": "Ritual · {time}",
@@ -59,6 +75,10 @@ NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
         "snooze": "Tunda {minutes} mnt",
         "skip": "Lewati",
         "open": "Buka",
+        "late": "sejak {time}",
+        "quota_week": "{count}/{target} minggu ini",
+        "quota_day": "{count}/{target} hari ini",
+        "done_one": "✓ {name}",
     },
 }
 

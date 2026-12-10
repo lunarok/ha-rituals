@@ -1,6 +1,6 @@
 """The single grouped notification, end to end."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -115,13 +115,14 @@ async def test_spec_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory
     # 8:30: C is due, B still there: one notification for both.
     await tick(hass, freezer, paris(8, 30))
     assert len(calls) == 4
-    assert lines(calls[-1]) == ["• B (reminder)", "• C"]
+    # Due now first, then the follow-up; the title gives this reminder.
+    assert lines(calls[-1]) == ["• C", "• B (reminder)"]
+    assert calls[-1].data["title"] == "Rituals · 08:30"
+    done = calls[-1].data["data"]["actions"][0]
+    assert done["title"] == "All done"
 
     # "All done" from the phone: everything closed, notification cleared.
-    hass.bus.async_fire(
-        "mobile_app_notification_action",
-        {"action": f"RITUALS|done|{entry.entry_id}|*"},
-    )
+    hass.bus.async_fire("mobile_app_notification_action", {"action": done["action"]})
     await hass.async_block_till_done()
     assert calls[-1].data["message"] == "clear_notification"
     assert calls[-1].data["data"] == {"tag": tag}
@@ -165,3 +166,103 @@ async def test_no_service_no_notification(hass: HomeAssistant,
     _, calls = await setup(hass, freezer, paris(7, 50), notify_service="")
     await tick(hass, freezer, paris(8, 0))
     assert calls == []
+
+
+
+def press(hass: HomeAssistant, action: str) -> None:
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+
+
+async def setup_with(hass: HomeAssistant, freezer: FrozenDateTimeFactory, start: datetime,
+                     subentries: list) -> tuple[MockConfigEntry, list[ServiceCall]]:
+    freezer.move_to(start)
+    assert await async_setup_component(
+        hass, "person", {"person": [{"id": "alex", "name": "Alex"}]})
+    calls = async_mock_service(hass, "notify", "mobile_app_alex")
+    entry = MockConfigEntry(domain=DOMAIN, title="Alex", data={"person": "person.alex"},
+                            unique_id="person.alex",
+                            options={"notify_service": "notify.mobile_app_alex"},
+                            subentries_data=subentries)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry, calls
+
+
+def weekly(name: str, hint: str) -> ConfigSubentryData:
+    return ConfigSubentryData(
+        subentry_type="ritual", title=name, unique_id=None,
+        data={"created_at": "2026-01-01T00:00:00+01:00", "name": name, "kind": "activity",
+              "rhythm": "weekly_quota", "target": 2, "hint_time": hint,
+              "profile": "simple"})
+
+
+async def test_quota_does_not_ride_along(hass: HomeAssistant,
+                                         freezer: FrozenDateTimeFactory, paris) -> None:
+    """A quota reminded in the morning is not listed with an afternoon ritual."""
+    entry, calls = await setup_with(hass, freezer, paris(10, 50), [
+        weekly("Grip", "11:00:00"), ritual("Swim", "17:30")])
+    await tick(hass, freezer, paris(11, 0))
+    assert calls[-1].data["title"] == "Rituals · 11:00"
+    assert lines(calls[-1]) == ["• Grip (0/2 this week)"]
+    await tick(hass, freezer, paris(17, 30))
+    assert calls[-1].data["title"] == "Rituals · 17:30"
+    assert lines(calls[-1]) == ["• Swim"]
+    actions = calls[-1].data["data"]["actions"]
+    assert [a["title"] for a in actions] == ["Done", "Snooze 30 min", "Skip"]
+    press(hass, actions[0]["action"])
+    await hass.async_block_till_done()
+    grip = next(o for o in entry.runtime_data.today() if o.quota)
+    assert grip.count == 0  # untouched
+
+
+async def test_quota_at_the_same_time(hass: HomeAssistant,
+                                      freezer: FrozenDateTimeFactory, paris) -> None:
+    """Listed together: Done validates the timed ritual, not the quota."""
+    entry, calls = await setup_with(hass, freezer, paris(17, 20), [
+        weekly("Grip", "17:30:00"), ritual("Swim", "17:30")])
+    await tick(hass, freezer, paris(17, 30))
+    assert lines(calls[-1]) == ["• Swim", "• Grip (0/2 this week)"]
+    actions = calls[-1].data["data"]["actions"]
+    # Two lines, one only along: one Done button per line, then Open.
+    assert [a["title"] for a in actions] == ["✓ Swim", "✓ Grip", "Open"]
+    press(hass, actions[0]["action"])
+    await hass.async_block_till_done()
+    manager = entry.runtime_data
+    assert next(o for o in manager.today() if o.quota).count == 0
+    assert all(o.state.value == "done" for o in manager.today() if not o.quota)
+    # Next day at 17:30, both are reminded again.
+    await tick(hass, freezer, paris(17, 29) + timedelta(days=1))
+    await tick(hass, freezer, paris(17, 30) + timedelta(days=1))
+    assert lines(calls[-1]) == ["• Swim", "• Grip (0/2 this week)"]
+
+
+async def test_late_item_keeps_its_time(hass: HomeAssistant,
+                                        freezer: FrozenDateTimeFactory, paris) -> None:
+    entry, calls = await setup_with(hass, freezer, paris(11, 50), [
+        ritual("Lunch", "12:00"), ritual("Dinner", "19:00"), ritual("Tea", "19:00")])
+    await tick(hass, freezer, paris(12, 0))
+    await tick(hass, freezer, paris(19, 0))
+    assert calls[-1].data["title"] == "Rituals · 19:00"
+    assert lines(calls[-1]) == ["• Dinner", "• Tea", "• Lunch (since 12:00)"]
+    actions = calls[-1].data["data"]["actions"]
+    # Done validates what is due at 19:00 only: "✓ 2", not "All done".
+    assert [a["title"] for a in actions] == ["✓ 2", "Snooze 30 min", "Open"]
+    press(hass, actions[0]["action"])
+    await hass.async_block_till_done()
+    states = {entry.runtime_data.rituals[o.ritual_id].name: o.state.value
+              for o in entry.runtime_data.today()}
+    assert states == {"Lunch": "pending", "Dinner": "done", "Tea": "done"}
+    # Answered: the late item does not stay on the phone.
+    assert calls[-1].data["message"] == "clear_notification"
+
+
+async def test_quota_alone_done_counts(hass: HomeAssistant,
+                                       freezer: FrozenDateTimeFactory, paris) -> None:
+    entry, calls = await setup_with(hass, freezer, paris(10, 50), [weekly("Grip", "11:00:00")])
+    await tick(hass, freezer, paris(11, 0))
+    actions = calls[-1].data["data"]["actions"]
+    assert actions[0]["title"] == "Done"
+    press(hass, actions[0]["action"])
+    await hass.async_block_till_done()
+    assert next(o for o in entry.runtime_data.today() if o.quota).count == 1

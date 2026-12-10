@@ -97,12 +97,25 @@ sound**, or removes it when nothing is left.
 
 ### Buttons
 
-- Several items: *All done*, *Snooze*, *Open*.
-- One item: *Done*, *Snooze*, *Skip*.
+The title shows the time of the reminder that triggered it. Lines read in
+this order: what is due now, then follow-ups *(reminder)*, then quotas
+*(1/3 this week)*. An item still pending from earlier keeps its own time
+*(since 12:00)*. A *N per week* or *N per day* ritual only appears at its
+own reminders, never riding along with another ritual's. Landmarks never
+appear.
 
-The snooze duration is set in the person's options (30 min by default).
-*Open* leads to the **Rituals panel**, straight on the ritual when
-the notification shows only one (a session opens on its guided mode).
+- One item: *Done*, *Snooze*, *Skip*.
+- Several items, all due now: *All done*, *Snooze*, *Open*.
+- Two items, not both due now (a late item or a quota): one *✓ name*
+  button per item, and *Open*.
+- More items: *✓ name* (or *✓ N*) ticks only what is due now, *Snooze*,
+  *Open*. Earlier items and quotas are ticked from the panel.
+
+Android shows at most three buttons. After *All done* or *Snooze*, the
+notification updates silently and does not come back with the other
+items. The snooze duration is set in the person's options (30 min by
+default). *Open* leads to the **Rituals panel**, straight on the ritual
+when the notification shows only one (a session opens on its guided mode).
 
 ### Quiet hours and privacy
 

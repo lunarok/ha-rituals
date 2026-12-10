@@ -104,12 +104,28 @@ rien.
 
 ### Boutons
 
-- Plusieurs éléments : *Tout fait*, *Reporter*, *Ouvrir*.
-- Un seul élément : *Fait*, *Reporter*, *Sauter*.
+Le titre porte l'heure du rappel qui l'a déclenchée. Les lignes suivent
+cet ordre : ce qui est dû maintenant, puis les relances *(relance)*, puis
+les quotas *(1/3 cette semaine)*. Un élément resté en attente plus tôt
+garde sa propre heure *(depuis 12:00)*. Un rituel *N fois par semaine* ou
+*N fois par jour* n'apparaît qu'à ses propres rappels, jamais à la
+remorque d'un autre rituel. Les repères n'apparaissent jamais.
 
-La durée du report se règle dans les options de la personne (30 min par
-défaut). *Ouvrir* mène au **panneau Rituels**, directement sur le rituel quand
-la notification n'en montre qu'un (une séance s'ouvre en mode guidé).
+- Un seul élément : *Fait*, *Reporter*, *Sauter*.
+- Plusieurs éléments, tous dus maintenant : *Tout fait*, *Reporter*,
+  *Ouvrir*.
+- Deux éléments qui ne sont pas tous dus maintenant (un retard ou un
+  quota) : un bouton *✓ nom* par élément, et *Ouvrir*.
+- Plus d'éléments : *✓ nom* (ou *✓ N*) ne coche que ce qui est dû
+  maintenant, *Reporter*, *Ouvrir*. Les retards et les quotas se cochent
+  depuis le panneau.
+
+Android affiche au plus trois boutons. Après *Tout fait* ou *Reporter*, la
+notification se met à jour sans son et ne revient pas avec les autres
+éléments. La durée du report se règle dans les options de la personne
+(30 min par défaut). *Ouvrir* mène au **panneau Rituels**, directement sur
+le rituel quand la notification n'en montre qu'un (une séance s'ouvre en
+mode guidé).
 
 ### Horaires calmes et confidentialité
 

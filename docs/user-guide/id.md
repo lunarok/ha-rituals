@@ -101,11 +101,26 @@ ada yang tersisa.
 
 ### Tombol
 
-- Beberapa item: *Semua selesai*, *Tunda*, *Buka*.
-- Satu item: *Selesai*, *Tunda*, *Lewati*.
+Judul menampilkan jam pengingat yang memicunya. Baris mengikuti urutan
+ini: yang jatuh tempo sekarang, lalu pengingat ulang *(pengingat ulang)*, lalu
+kuota *(1/3 minggu ini)*. Item yang tertunda sejak tadi tetap memakai jamnya
+sendiri *(sejak 12:00)*. Ritual *N kali per minggu* atau *N kali per hari*
+hanya muncul pada pengingatnya sendiri, tidak pernah ikut terbawa pengingat
+ritual lain. Penanda tidak pernah muncul.
 
-Durasi penundaan diatur di opsi orang tersebut (bawaan 30 menit). *Buka*
-membuka **panel Ritual**, langsung ke ritualnya bila notifikasi hanya
+- Satu item: *Selesai*, *Tunda*, *Lewati*.
+- Beberapa item, semuanya jatuh tempo sekarang: *Semua selesai*, *Tunda*,
+  *Buka*.
+- Dua item yang tidak keduanya jatuh tempo sekarang (terlambat atau kuota):
+  satu tombol *✓ nama* per item, dan *Buka*.
+- Lebih banyak item: *✓ nama* (atau *✓ N*) hanya mencentang yang jatuh
+  tempo sekarang, *Tunda*, *Buka*. Item terlambat dan kuota dicentang dari
+  panel.
+
+Android menampilkan paling banyak tiga tombol. Setelah *Semua selesai* atau
+*Tunda*, notifikasi diperbarui tanpa suara dan tidak kembali bersama item
+lainnya. Durasi penundaan diatur di opsi orang tersebut (bawaan 30 menit).
+*Buka* membuka **panel Ritual**, langsung ke ritualnya bila notifikasi hanya
 menampilkan satu (sesi latihan terbuka dalam mode terpandu).
 
 ### Jam tenang dan privasi
