@@ -10,6 +10,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
 from .manager import RitualsManager
+from .notifier import RitualsNotifier
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -36,6 +37,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: RitualsConfigEntry) -> b
     await manager.async_load()
     entry.runtime_data = manager
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    notifier = RitualsNotifier(hass, manager)
+    notifier.async_start()
+    entry.async_on_unload(notifier.async_stop)
     # Options and added/removed/edited rituals: reload.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True

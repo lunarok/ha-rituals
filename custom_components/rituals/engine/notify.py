@@ -149,9 +149,11 @@ def build_notification(
         if not occ.tracked and not any(since is None or b > since for b in bases):
             # A pure reminder is shown once, then dropped on the next update.
             continue
-        notification.items.append(
-            NotificationItem(occ, followup=occ.tracked and bases[-1] + window < now)
+        # Labelled as a follow-up once one of its follow-up moments has come.
+        followup = occ.tracked and any(
+            b + timedelta(minutes=m) <= now for b in bases for m in profile.followups
         )
+        notification.items.append(NotificationItem(occ, followup=followup))
         if not silent and profile.sound and any(
             (since is None or t > since) and t <= horizon
             for t in reminder_times(occ, profile, quiet)

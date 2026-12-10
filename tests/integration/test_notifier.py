@@ -1,0 +1,160 @@
+"""The single grouped notification, end to end."""
+
+from datetime import datetime
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    async_mock_service,
+)
+
+DOMAIN = "rituals"
+
+
+def ritual(name: str, at: str, profile: str = "simple") -> ConfigSubentryData:
+    return ConfigSubentryData(
+        subentry_type="ritual", title=name, unique_id=None,
+        data={"name": name, "kind": "intake", "rhythm": "daily", "times": [at],
+              "profile": profile},
+    )
+
+
+async def setup(hass: HomeAssistant, freezer: FrozenDateTimeFactory, start: datetime,
+                **options) -> tuple[MockConfigEntry, list[ServiceCall]]:
+    freezer.move_to(start)
+    assert await async_setup_component(
+        hass, "person", {"person": [{"id": "alex", "name": "Alex"}]}
+    )
+    calls = async_mock_service(hass, "notify", "mobile_app_alex")
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Alex", data={"person": "person.alex"},
+        unique_id="person.alex",
+        options={"notify_service": "notify.mobile_app_alex", "group_window": 5,
+                 "insistent_delays": "15, 45", **options},
+        subentries_data=[ritual("A", "08:00"), ritual("B", "08:00", "insistent"),
+                         ritual("C", "08:30")],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry, calls
+
+
+async def tick(hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: datetime) -> None:
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await hass.async_block_till_done()
+
+
+def lines(call: ServiceCall) -> list[str]:
+    return call.data["message"].split("\n")
+
+
+@pytest.fixture
+async def paris(hass: HomeAssistant):
+    await hass.config.async_set_time_zone("Europe/Paris")
+    tz = dt_util.get_time_zone("Europe/Paris")
+    return lambda h, m=0: datetime(2026, 3, 2, h, m, tzinfo=tz)
+
+
+async def test_spec_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory,
+                             paris) -> None:
+    entry, calls = await setup(hass, freezer, paris(7, 50))
+    assert calls == []
+
+    await tick(hass, freezer, paris(8, 0))
+    assert len(calls) == 1
+    first = calls[-1]
+    assert lines(first) == ["• A", "• B"]
+    assert first.data["data"]["alert_once"] is False
+    tag = first.data["data"]["tag"]
+    actions = first.data["data"]["actions"]
+    assert [a["action"] for a in actions][2] == "URI"
+    assert [a["action"].split("|")[1] for a in actions[:2]] == ["done", "snooze"]
+
+    # A ticked in the to-do list at 8:10: silent update, B only, single-item buttons.
+    await tick(hass, freezer, paris(8, 10))
+    items = await hass.services.async_call(
+        "todo", "get_items", {"entity_id": "todo.rituals_alex"},
+        blocking=True, return_response=True,
+    )
+    uid_a = next(i["uid"] for i in items["todo.rituals_alex"]["items"]
+                 if i["summary"].startswith("A"))
+    await hass.services.async_call(
+        "todo", "update_item",
+        {"entity_id": "todo.rituals_alex", "item": uid_a, "status": "completed"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert len(calls) == 2
+    assert lines(calls[-1]) == ["• B"]
+    assert calls[-1].data["data"]["alert_once"] is True
+    assert calls[-1].data["data"]["tag"] == tag
+    assert [a["action"].split("|")[1] for a in calls[-1].data["data"]["actions"]] == [
+        "done", "snooze", "skip"]
+
+    # 8:15: follow-up of B (insistent), audible.
+    await tick(hass, freezer, paris(8, 15))
+    assert len(calls) == 3
+    assert lines(calls[-1]) == ["• B (reminder)"]
+    assert calls[-1].data["data"]["alert_once"] is False
+
+    # 8:30: C is due, B still there: one notification for both.
+    await tick(hass, freezer, paris(8, 30))
+    assert len(calls) == 4
+    assert lines(calls[-1]) == ["• B (reminder)", "• C"]
+
+    # "All done" from the phone: everything closed, notification cleared.
+    hass.bus.async_fire(
+        "mobile_app_notification_action",
+        {"action": f"RITUALS|done|{entry.entry_id}|*"},
+    )
+    await hass.async_block_till_done()
+    assert calls[-1].data["message"] == "clear_notification"
+    assert calls[-1].data["data"] == {"tag": tag}
+    assert hass.states.get("sensor.rituals_alex_today").state == "100.0"
+
+    # 8:45 (B's second follow-up) and later: nothing more.
+    count = len(calls)
+    await tick(hass, freezer, paris(9, 0))
+    assert len(calls) == count
+
+
+async def test_snooze_button(hass: HomeAssistant, freezer: FrozenDateTimeFactory,
+                             paris) -> None:
+    entry, calls = await setup(hass, freezer, paris(7, 50), snooze_minutes=20)
+    await tick(hass, freezer, paris(8, 0))
+    hass.bus.async_fire(
+        "mobile_app_notification_action", {"action": f"RITUALS|snooze|{entry.entry_id}|*"}
+    )
+    await hass.async_block_till_done()
+    assert calls[-1].data["message"] == "clear_notification"
+    await tick(hass, freezer, paris(8, 20))
+    assert lines(calls[-1]) == ["• A", "• B"]
+    assert calls[-1].data["data"]["alert_once"] is False
+
+
+async def test_quiet_hours_and_privacy(hass: HomeAssistant, freezer: FrozenDateTimeFactory,
+                                       paris) -> None:
+    _, calls = await setup(hass, freezer, paris(7, 50), quiet_start="22:00:00",
+                           quiet_end="08:20:00", hide_on_lockscreen=True)
+    await tick(hass, freezer, paris(8, 0))
+    assert calls == []
+    await tick(hass, freezer, paris(8, 20))
+    assert len(calls) == 1
+    # B's first follow-up (8:15) fell in the quiet hours.
+    assert lines(calls[-1]) == ["• A", "• B (reminder)"]
+    assert calls[-1].data["data"]["visibility"] == "private"
+
+
+async def test_no_service_no_notification(hass: HomeAssistant,
+                                          freezer: FrozenDateTimeFactory, paris) -> None:
+    _, calls = await setup(hass, freezer, paris(7, 50), notify_service="")
+    await tick(hass, freezer, paris(8, 0))
+    assert calls == []

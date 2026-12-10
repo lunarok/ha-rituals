@@ -29,11 +29,32 @@ Early development (0.1.0 beta). Available now:
   `sensor.rituals_<person>_week` (completion rates);
 - entities per ritual (one device each): next due time, streak, active/paused
   switch;
-- services `rituals.complete`, `rituals.skip`, `rituals.snooze`.
+- services `rituals.complete`, `rituals.skip`, `rituals.snooze`;
+- **one grouped notification** per person (see below).
 
-Coming next: the single grouped notification (one notification at a time per
-person, replaced in place, actionable), workout programs with double
-progression, the sidebar panel and a dashboard card.
+Coming next: workout programs with double progression, the sidebar panel and
+a dashboard card.
+
+## Notifications
+
+Pick the person's Companion app service in the entry's options. Rituals then
+keeps **at most one notification** on the phone:
+
+- when something is due, one notification lists everything due now
+  (including items due within the grouping window, 5 min by default) and
+  pending items whose profile plans a follow-up;
+- it always uses the same tag, so each update **replaces** the previous one;
+- ticking an item anywhere (notification, to-do list, service) updates it
+  **silently**, or clears it when nothing is left;
+- buttons: *All done*, *Snooze*, *Open* for several items; *Done*, *Snooze*,
+  *Skip* for one;
+- reminder profiles: *none* (counted, never notified), *simple*, *insistent*
+  (follow-ups, 15 and 45 min by default), *night* (listed without sound);
+- quiet hours postpone reminders to their end; *Hide details on the lock
+  screen* makes the notification private on Android.
+
+Pure reminders (completion not tracked) appear once and leave at the next
+update.
 
 ## Installation (HACS)
 
