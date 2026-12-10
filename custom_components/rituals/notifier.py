@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.util import dt as dt_util
 
@@ -292,7 +293,8 @@ class RitualsNotifier:
         for occ_id in targets:
             try:
                 occ = self.manager.find(occ_id)
-            except Exception:  # noqa: BLE001 - stale button
+            except ServiceValidationError:
+                _LOGGER.debug("Ignoring action on unknown occurrence %s", occ_id)
                 continue
             if not occ.is_open:
                 continue
