@@ -95,7 +95,7 @@ export class RitualsApi {
   constructor(hass) { this.hass = hass; }
   ws(type, data = {}) { return this.hass.callWS({ type: `rituals/${type}`, ...data }); }
   persons() { return this.ws("persons"); }
-  today(entry_id) { return this.ws("today", { entry_id }); }
+  today(entry_id, offset = 0) { return this.ws("today", { entry_id, offset }); }
   week(entry_id, offset) { return this.ws("week", { entry_id, offset }); }
   history(entry_id, days) { return this.ws("history", { entry_id, days }); }
   action(entry_id, occurrence_id, action) {
@@ -122,7 +122,11 @@ export class RitualsApi {
   setLoad(entry_id, ritual_id, exercise, load) {
     return this.ws("set_load", { entry_id, ritual_id, exercise, load });
   }
-  stats(entry_id, weeks) { return this.ws("stats", { entry_id, weeks }); }
+  stats(entry_id, weeks) {
+    return weeks === "day"
+      ? this.ws("stats", { entry_id, granularity: "day", days: 30 })
+      : this.ws("stats", { entry_id, weeks });
+  }
   exportData(entry_id) { return this.ws("export", { entry_id }); }
   subscribe(entry_id, callback) {
     return this.hass.connection.subscribeMessage(callback, {
@@ -192,6 +196,9 @@ export const STYLES = `
     font-variant-numeric: tabular-nums; }
   .set button { width: 48px; height: 48px; border-radius: 50%; font-size: 1.4em; padding: 0; }
   .timer { font-size: 2em; font-variant-numeric: tabular-nums; text-align: center; margin: 8px 0; }
+  .block-note { padding: 4px 12px; margin: 8px 0; border-left: 3px solid var(--primary-color);
+    background: var(--secondary-background-color); border-radius: 0 8px 8px 0; font-size: .9em; }
+  .block-note .block { margin: 4px 0; }
   .proposal { padding: 12px; border-radius: 12px;
     background: rgba(var(--rgb-primary-color, 3,169,244), .12); }
   textarea { width: 100%; box-sizing: border-box; min-height: 140px; font-family: monospace;
@@ -231,7 +238,8 @@ export function itemRow(item, t, { compact = false } = {}) {
   const state = item.done_today ? "done" : item.state;
   // A session with a program: "Done" opens the guided mode to log the sets.
   const guided = item.kind === "session" && item.has_program;
-  const buttons = !item.tracked
+  // Tomorrow's items are shown, not acted on.
+  const buttons = !item.tracked || item.upcoming
     ? ""
     : closed
       ? `<button class="icon" data-act="reopen" title="${t("undo")}"><ha-icon icon="mdi:undo"></ha-icon></button>`
@@ -290,7 +298,7 @@ export function makeDialog(root, title) {
 /** Details of an intake or activity, with its buttons and timer. */
 export function openItemDialog(root, { api, entryId, item, t, onChange }) {
   if (item.kind === "session") {
-    return openSessionDialog(root, { api, entryId, ritualId: item.ritual_id, item, t, onChange });
+    return openSessionDialog(root, { api, entryId, ritualId: item.ritual_id, item, t, onChange, preview: !!item.upcoming });
   }
   const dialog = makeDialog(root, item.name);
   const body = dialog.querySelector(".body");
@@ -327,7 +335,7 @@ export function openItemDialog(root, { api, entryId, item, t, onChange }) {
   });
   const foot = dialog.querySelector(".foot");
   const open = item.state === "pending" || item.state === "snoozed";
-  if (item.tracked && open && !item.done_today) {
+  if (item.tracked && open && !item.done_today && !item.upcoming) {
     foot.innerHTML = `<button data-act="snooze">${t("snooze", { minutes: item.snooze_minutes })}</button>
       <button data-act="skip">${t("skip")}</button>
       <button class="primary" data-act="done">${t("done")}</button>`;
@@ -424,7 +432,7 @@ function download(name, data) {
 export { download };
 
 /** Guided session: one exercise at a time, sets, rest timer, progression. */
-export async function openSessionDialog(root, { api, entryId, ritualId, item, exerciseId, t, onChange }) {
+export async function openSessionDialog(root, { api, entryId, ritualId, item, exerciseId, t, onChange, preview = false }) {
   const dialog = makeDialog(root, item ? item.name : "…");
   const body = dialog.querySelector(".body");
   const foot = dialog.querySelector(".foot");
@@ -438,7 +446,8 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   }
   dialog.querySelector("h2").textContent = data.name;
   if (!data.program) {
-    body.innerHTML = `<p>${t("no_program_short")}</p>`;
+    body.innerHTML = `${mdSlot(data.instructions)}<p>${t("no_program_short")}</p>`;
+    renderMarkdown(body);
     foot.innerHTML = `<button class="primary" data-create>${t("create_program")}</button>`;
     foot.querySelector("[data-create]").addEventListener("click", async () => {
       dialog.close();
@@ -448,6 +457,23 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
     return dialog;
   }
   const exercises = data.program.blocks.flatMap((b) => b.exercises);
+  // Block note shown on the first exercise of its block.
+  const blockNotes = {};
+  for (const block of data.program.blocks) if (block.note && block.exercises.length) blockNotes[block.exercises[0].id] = block.note;
+  const notes = data.program.notes;
+  const instructions = data.instructions && data.instructions.trim() !== (notes || "").trim() ? data.instructions : "";
+  // Intro screen first (not when the link asks for a given exercise).
+  let intro = !exerciseId || preview;
+  let started = !intro;
+  if (notes || instructions) {
+    const info = document.createElement("button");
+    info.className = "icon";
+    info.dataset.notes = "";
+    info.title = t("program_notes");
+    info.innerHTML = `<ha-icon icon="mdi:information-outline"></ha-icon>`;
+    dialog.querySelector("[data-close]").before(info);
+    info.addEventListener("click", () => { intro = true; render(); });
+  }
   const logged = {};
   const skipped = new Set();
   let index = Math.max(0, exercises.findIndex((e) => e.id === exerciseId));
@@ -467,7 +493,16 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   const stepper = (value, i, side) => `<button data-step="-1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>−</button>
         <span class="value">${value}</span>
         <button data-step="1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>+</button>`;
+  const renderIntro = () => {
+    body.innerHTML = `<h3 style="margin:4px 0">${esc(data.program.name)}</h3>
+      <div class="muted">${t("session_summary", { blocks: data.program.blocks.length, exercises: exercises.length, minutes: data.minutes ?? "?" })}</div>
+      ${mdSlot(notes)}${mdSlot(instructions)}`;
+    renderMarkdown(body);
+    foot.innerHTML = preview ? `<button data-close-foot>${t("close")}</button>`
+      : `<button class="primary" data-begin>${t(started ? "resume" : "begin")}</button>`;
+  };
   const render = () => {
+    if (intro) { renderIntro(); return; }
     const state = data.exercises[exercises[index].id] || {};
     const ex = atLevel(exercises[index], state.load);
     const history = state.history || [];
@@ -476,6 +511,7 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
     const proposal = state.proposal;
     body.innerHTML = `
       <div class="muted">${t("exercise_of", { index: index + 1, total: exercises.length })}</div>
+      ${blockNotes[ex.id] ? `<div class="block-note">${mdSlot(blockNotes[ex.id])}</div>` : ""}
       <h3 style="margin:4px 0">${esc(ex.name)}</h3>
       <div>${t("load")}: <b>${loadLabel(ex, state, t)}</b>
         ${state.since ? `<span class="muted">${t("since", { date: state.since })}</span>` : ""}</div>
@@ -537,6 +573,13 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   foot.addEventListener("click", async (ev) => {
     const button = ev.target.closest("button");
     if (!button) return;
+    if (button.dataset.closeFoot !== undefined) { dialog.close(); return; }
+    if (button.dataset.begin !== undefined) {
+      intro = false;
+      started = true;
+      render();
+      return;
+    }
     if (button.dataset.nav) {
       index += Number(button.dataset.nav);
       render();

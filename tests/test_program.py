@@ -169,3 +169,30 @@ def test_fixed_reps_raise_the_load() -> None:
     assert record_session(exercise, state, date(2026, 3, 4), [12, 12, 12]) is None
     assert record_session(exercise, state, date(2026, 3, 6), [12, 12, 12]) == {
         "from": 10, "to": 12.0, "reps": 12}
+
+
+def test_program_and_block_notes() -> None:
+    data = {"name": "P", "notes": "Breathe out on effort.", "blocks": [
+        {"id": "A", "note": "Alternate A1 and A2.", "exercises": [
+            {"id": "x", "reps": {"min": 12, "max": 12}}]},
+        {"id": "B", "note": "  ", "exercises": [{"id": "y", "reps": {"min": 5, "max": 8}}]}]}
+    program = validate_program(data)
+    assert program["notes"] == "Breathe out on effort."
+    assert program["blocks"][0]["note"] == "Alternate A1 and A2."
+    assert "note" not in program["blocks"][1]  # blank = absent
+    assert validate_program(program) == program  # import ↔ export round trip
+    with pytest.raises(ProgramError) as err:
+        validate_program({**data, "notes": 3, "blocks": [{**data["blocks"][0], "note": ["x"]}]})
+    assert {i.path for i in err.value.errors} == {"notes", "blocks[0].note"}
+
+
+def test_top_streak() -> None:
+    program = validate_program({"name": "P", "blocks": [{"id": "A", "exercises": [
+        {"id": "x", "sets": 2, "reps": {"min": 8, "max": 10},
+         "load": {"type": "weight", "step": 2.5, "start": 20},
+         "progression": {"sessions_at_top": 3}}]}]})
+    exercise = program["blocks"][0]["exercises"][0]
+    state = prog.initial_state(exercise, date(2026, 3, 1))
+    for day, reps in ((2, [9, 8]), (3, [10, 10]), (4, [10, 11])):
+        prog.record_session(exercise, state, date(2026, 3, day), reps)
+    assert prog.top_streak(exercise, state) == 2

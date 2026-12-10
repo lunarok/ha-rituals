@@ -385,6 +385,12 @@ def completion_rate(occs: Iterable[Occurrence], day: date | None = None) -> floa
     counts as not done. Quotas weigh their target; with ``day``, a weekly
     quota proposed that day counts as one item, done if logged that day.
     """
+    done, total = completion_counts(occs, day)
+    return round(100 * done / total, 1) if total else None
+
+
+def completion_counts(occs: Iterable[Occurrence], day: date | None = None) -> tuple[int, int]:
+    """(done, due) behind ``completion_rate``."""
     total = done = 0
     for occ in occs:
         if not occ.tracked:
@@ -402,7 +408,7 @@ def completion_rate(occs: Iterable[Occurrence], day: date | None = None) -> floa
         total += 1
         if occ.state in CLOSED_OK_STATES:
             done += 1
-    return round(100 * done / total, 1) if total else None
+    return done, total
 
 
 def _complete(occ: Occurrence) -> bool:

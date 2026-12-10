@@ -2,11 +2,12 @@
 
 from copy import deepcopy
 from datetime import datetime
+from types import MappingProxyType
 from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.config_entries import ConfigSubentry, ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -319,3 +320,65 @@ async def test_stats(hass: HomeAssistant, entry, hass_ws_client, freezer) -> Non
     (squat,) = session["exercises"]
     assert (squat["type"], squat["unit"], squat["current"]) == ("weight", "kg", 20)
     assert [(p["value"], p["total"]) for p in squat["points"]] == [(20.0, 17)]
+
+
+async def test_stats_every_ritual_and_days(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    """A ritual with nothing due yet is still listed, with its creation day;
+    the day view gives one rate per day."""
+    hass.config_entries.async_add_subentry(entry, ConfigSubentry(
+        subentry_type="ritual", title="NSDR", unique_id=None,
+        data=MappingProxyType({"created_at": "2026-03-02T08:00:00+01:00", "name": "NSDR",
+                               "kind": "activity", "rhythm": "daily", "times": ["07:00"],
+                               "profile": "none"})))
+    await hass.async_block_till_done()
+    manager = hass.config_entries.async_get_entry(entry.entry_id).runtime_data
+    vitamin = next(o for o in manager.today() if o.ritual_id == ritual_id(entry, "Vitamin D"))
+    manager.async_complete(vitamin.id)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "rituals/stats", "entry_id": entry.entry_id, "weeks": 4})
+    stats = (await client.receive_json())["result"]
+    by_name = {r["name"]: r for r in stats["rituals"]}
+    assert set(by_name) == {"Vitamin D", "Gym", "NSDR"}
+    assert by_name["NSDR"]["rates"] == [None] * 4
+    assert by_name["NSDR"]["since"] == "2026-03-02"
+    assert by_name["Vitamin D"]["since"] == "2026-01-01"
+
+    await client.send_json_auto_id({"type": "rituals/stats", "entry_id": entry.entry_id,
+                                    "granularity": "day", "days": 30})
+    stats = (await client.receive_json())["result"]
+    assert stats["granularity"] == "day" and len(stats["periods"]) == 30
+    assert stats["periods"][-1] == "2026-03-02"
+    # Today: vitamin done, Gym's weekly quota proposed and not done yet.
+    assert stats["overall"][-1] == 50.0
+    # Yesterday (a Sunday): vitamin missed; last week's quota already counted its days.
+    assert stats["overall"][-2] is not None
+    assert len({r["name"] for r in stats["rituals"]}) == 3
+
+
+async def test_tomorrow_and_session_intro(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "rituals/today", "entry_id": entry.entry_id, "offset": 1})
+    tomorrow = (await client.receive_json())["result"]
+    assert tomorrow["date"] == "2026-03-03" and tomorrow["rate"] is None
+    assert [i["name"] for i in tomorrow["items"] if i["timed"]] == ["Vitamin D"]
+    assert all(i["state"] == "pending" for i in tomorrow["items"])
+
+    gym = ritual_id(entry, "Gym")
+    program = {**PROGRAM, "notes": "Breathe out on effort.",
+               "blocks": [{**PROGRAM["blocks"][0], "note": "Alternate A1 and A2."}]}
+    await client.send_json_auto_id({"type": "rituals/import_program", "entry_id": entry.entry_id,
+                                    "ritual_id": gym, "program": program})
+    assert (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "rituals/session", "entry_id": entry.entry_id,
+                                    "ritual_id": gym})
+    session = (await client.receive_json())["result"]
+    assert session["program"]["notes"] == "Breathe out on effort."
+    assert session["program"]["blocks"][0]["note"] == "Alternate A1 and A2."
+    assert session["minutes"] >= 5
+    await client.send_json_auto_id({"type": "rituals/today", "entry_id": entry.entry_id})
+    rituals = {r["name"]: r for r in (await client.receive_json())["result"]["rituals"]}
+    assert rituals["Gym"]["notes"] == "Breathe out on effort."
+    assert rituals["Gym"]["loads"][0] == {
+        "id": "squat", "name": "Squat", "type": "weight", "unit": "kg", "load": 20,
+        "at_top": 0, "needed": 1, "proposal": False}
+    assert "loads" not in rituals["Vitamin D"]

@@ -60,3 +60,24 @@ def test_load_series() -> None:
         {"date": "2026-02-01", "load": None, "reps": [10, 12]}]})
     assert body[0]["value"] == 22
     assert load_series(weight, None) == []
+
+
+def test_daily_rates() -> None:
+    from engine.stats import daily_rates, day_list
+    today = date(2026, 3, 4)  # Wednesday
+    days = day_list(today, 4)
+    assert days == [date(2026, 3, 1), date(2026, 3, 2), date(2026, 3, 3), date(2026, 3, 4)]
+    quota = occ("q", date(2026, 3, 2), OccurrenceState.PENDING, quota=QuotaPeriod.WEEK,
+                target=2, count=1)
+    quota.days_done = [date(2026, 3, 3)]
+    occs = [
+        occ("a", date(2026, 3, 1)), occ("a", date(2026, 3, 2), OccurrenceState.MISSED),
+        occ("a", date(2026, 3, 3)), occ("a", date(2026, 3, 4), OccurrenceState.PENDING),
+        quota,
+    ]
+    result = daily_rates(occs, days, today)
+    # Mar 1: a done. Mar 2: a missed, quota proposed (not done). Mar 3: both done.
+    # Mar 4: a pending, quota proposed (1 of 2 reached before, not done today).
+    assert result["overall"] == [100.0, 0.0, 100.0, 0.0]
+    assert result["rituals"]["q"] == [None, 0.0, 100.0, 0.0]
+    assert result["rituals"]["a"] == [100.0, 0.0, 100.0, 0.0]

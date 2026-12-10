@@ -8,8 +8,8 @@ from datetime import date, timedelta
 from typing import Any
 
 from .levels import level_names
-from .model import Occurrence
-from .schedule import completion_rate, week_start
+from .model import Occurrence, QuotaPeriod
+from .schedule import completion_counts, completion_rate, week_start
 
 
 def week_starts(today: date, weeks: int) -> list[date]:
@@ -40,6 +40,66 @@ def weekly_rates(occs: Iterable[Occurrence], starts: Sequence[date],
             for start in starts
         ]
     return {"weeks": [s.isoformat() for s in starts], "overall": overall, "rituals": rituals}
+
+
+def day_list(today: date, days: int) -> list[date]:
+    """The last ``days`` days, today last."""
+    return [today - timedelta(days=n) for n in range(days - 1, -1, -1)]
+
+
+def _weekly_quota_on(occ: Occurrence, day: date) -> tuple[int, int] | None:
+    """(due, done) of a weekly quota on one day, or None if not proposed.
+
+    Same as the day's rate sensor at the end of that day: proposed while not
+    reached before that day; done if logged that day. A skip that day counts
+    as not done.
+    """
+    monday = occ.day
+    if not monday <= day < monday + timedelta(days=7):
+        return None
+    if day in occ.days_done:
+        return 1, 1
+    before = len([d for d in occ.days_done if d < day])
+    if before >= occ.target:
+        return None
+    return 1, 0
+
+
+def daily_rates(occs: Iterable[Occurrence], days: Sequence[date],
+                today: date) -> dict[str, Any]:
+    """Completion rate of each day, overall and per ritual.
+
+    The rate of a day is the one ``sensor.rituals_<person>_today`` shows at
+    the end of that day: timed occurrences and daily quotas of the day, plus
+    the weekly quotas proposed that day.
+    """
+    wanted = set(days)
+    timed: dict[date, list[Occurrence]] = defaultdict(list)
+    weekly: list[Occurrence] = []
+    for occ in occs:
+        if not occ.tracked:
+            continue
+        if occ.quota is QuotaPeriod.WEEK:
+            weekly.append(occ)
+        elif occ.day in wanted and occ.day <= today:
+            timed[occ.day].append(occ)
+
+    def rate(day: date, ritual_id: str | None) -> float | None:
+        if day > today:
+            return None
+        done, due = completion_counts(
+            [o for o in timed.get(day, []) if ritual_id in (None, o.ritual_id)])
+        for occ in weekly:
+            if ritual_id in (None, occ.ritual_id) and (pair := _weekly_quota_on(occ, day)):
+                due, done = due + pair[0], done + pair[1]
+        return round(100 * done / due, 1) if due else None
+
+    ids = sorted({o.ritual_id for o in weekly} | {o.ritual_id for v in timed.values() for o in v})
+    return {
+        "days": [d.isoformat() for d in days],
+        "overall": [rate(d, None) for d in days],
+        "rituals": {rid: [rate(d, rid) for d in days] for rid in ids},
+    }
 
 
 def load_series(exercise: Mapping[str, Any], state: Mapping[str, Any] | None,

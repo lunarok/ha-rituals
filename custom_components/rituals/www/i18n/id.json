@@ -1,6 +1,7 @@
 {
   "title": "Ritual",
   "tab_today": "Hari ini",
+  "tab_tomorrow": "Besok",
   "tab_week": "Minggu",
   "tab_sessions": "Sesi",
   "tab_history": "Riwayat",
@@ -9,6 +10,7 @@
   "error": "Terjadi kesalahan: {message}",
   "no_person": "Belum ada orang yang diatur untuk akun Anda. Minta administrator menambahkan Anda di Rituals.",
   "nothing_today": "Tidak ada rencana hari ini.",
+  "nothing_tomorrow": "Tidak ada rencana besok.",
   "rate_today": "{rate}% selesai hari ini",
   "rate_week": "{rate}% selesai minggu ini",
   "no_rate": "Belum ada yang jatuh tempo",
@@ -183,5 +185,19 @@
   "stats_regularity": "Keteraturan",
   "stats_loads": "Beban",
   "stats_no_session": "Tidak ada sesi pada periode ini.",
-  "stats_sessions": "{count} sesi"
+  "stats_sessions": "{count} sesi",
+  "program_notes": "Catatan program",
+  "program_notes_help": "Aturan umum, ditampilkan sebelum sesi dimulai (ⓘ selama sesi).",
+  "block_note": "Catatan blok",
+  "block_note_help": "Ditampilkan di atas latihan pertama blok.",
+  "session_summary": "{blocks} blok · {exercises} latihan · ~{minutes} mnt",
+  "begin": "Mulai",
+  "resume": "Lanjutkan",
+  "exercise": "Latihan",
+  "at_top_head": "Sesi di maksimum",
+  "progression_pending": "Sebuah progresi menunggu jawabanmu",
+  "see_curves": "Lihat kurva di Statistik",
+  "stats_days": "{days} hari terakhir",
+  "stats_not_created": "belum dibuat",
+  "stats_no_data": "tidak ada jadwal"
 }

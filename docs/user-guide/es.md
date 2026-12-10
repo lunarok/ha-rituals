@@ -222,6 +222,19 @@ propuesta indica volver a empezar el nivel siguiente desde su propio mínimo
 nivel actual. En el editor, el botón junto a un nivel abre sus detalles;
 dejar un campo vacío usa el del ejercicio.
 
+### Notas
+
+Dos textos Markdown opcionales: `notes` en el programa (reglas generales,
+mostradas en la pantalla de introducción de la sesión guiada y en la
+pestaña Sesiones) y `note` en un bloque (mostrada encima del primer
+ejercicio del bloque). El editor tiene un campo para cada uno.
+
+```json
+{"name": "Full body A", "notes": "Espirar en el esfuerzo.",
+ "blocks": [{"id": "A", "type": "superset",
+   "note": "Alternar A1 y A2, descanso tras A2.", "exercises": []}]}
+```
+
 ### Editar el programa
 
 En el panel, pestaña **Sesiones**, *Programa* abre el editor (*Crear el
@@ -279,11 +292,13 @@ nunca se borra.
 La entrada **Rituales** de la barra lateral está abierta a todos los
 usuarios: cada uno ve su propia persona (la vinculada a su usuario de Home
 Assistant) y los administradores pueden cambiar entre todas las personas.
-Tiene cinco pestañas:
+Tiene seis pestañas:
 
 - **Hoy**: la lista del día con *Hecho*, *Omitir*, *Posponer* y *Deshacer*.
   Toca un ritual para ver su detalle: dosis, instrucciones, enlace y un
   temporizador para las actividades con duración.
+- **Mañana**: la lista del día siguiente, solo lectura, para ver lo que
+  viene (una sesión muestra su pantalla de introducción).
 - **Semana**: una cuadrícula ritual × día con el estado de cada ocurrencia y
   el avance de las cuotas semanales; recorre las semanas pasadas.
 - **Sesiones**: el modo guiado, un ejercicio a la vez (*Hecho* en la línea
@@ -292,8 +307,19 @@ Tiene cinco pestañas:
   salta un ejercicio, acepta o rechaza una progresión propuesta y mira la
   evolución de la carga. *Terminar la sesión* la registra. *Programa*
   abre el editor de programa.
+  Una sesión se abre con una **pantalla de introducción**: nombre del
+  programa, notas, instrucciones del ritual, resumen (bloques · ejercicios
+  · ~minutos) y *Empezar*; ⓘ vuelve a mostrar las notas durante la sesión,
+  y la nota de un bloque aparece encima de su primer ejercicio. Cada
+  tarjeta de sesión muestra las notas del programa (plegadas si son largas)
+  y una tabla de cargas actuales con las sesiones al máximo (↑: una
+  progresión espera).
 - **Estadísticas**: la regularidad semana a semana (global, y una fila por
   ritual) y la curva de carga de cada ejercicio, de 4 a 52 semanas.
+  Se listan todos los rituales seguidos, aunque aún no tengan nada
+  previsto; los periodos anteriores a la creación de un ritual aparecen
+  rayados (*aún no creado*) y no cuentan. *Últimos 30 días* muestra una
+  barra por día, la tasa del sensor del día al final de cada día.
 - **Historial**: los últimos días (de 7 a 365) y la exportación JSON.
 
 Todo se actualiza al instante cuando un ritual se marca en otro lugar

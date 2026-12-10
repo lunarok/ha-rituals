@@ -145,19 +145,37 @@ def _snooze_minutes(manager: RitualsManager) -> int:
 
 
 def _rituals(manager: RitualsManager) -> list[dict[str, Any]]:
-    return [
-        {
+    result = []
+    for rid, cfg in manager.rituals.items():
+        program = manager.program(rid)
+        row = {
             "id": rid,
             "name": cfg.name,
             "kind": cfg.kind.value,
             "rhythm": cfg.rhythm.kind.value,
             "enabled": manager.is_enabled(rid),
             "tracked": cfg.track,
-            "has_program": manager.program(rid) is not None,
+            "has_program": program is not None,
             "streak": manager.streak(rid) if cfg.track else None,
         }
-        for rid, cfg in manager.rituals.items()
-    ]
+        if program is not None:
+            row["notes"] = program.get("notes")
+            row["loads"] = [_load_row(manager, rid, exercise) for exercise in prog.exercises(program)]
+        result.append(row)
+    return result
+
+
+def _load_row(manager: RitualsManager, ritual_id: str, exercise: dict[str, Any]) -> dict[str, Any]:
+    """Current load of an exercise, for the Sessions tab."""
+    state = manager.exercise_state(ritual_id, exercise["id"])
+    load = exercise["load"]
+    return {
+        "id": exercise["id"], "name": exercise["name"], "type": load["type"],
+        "unit": load.get("unit"), "load": state.get("load"),
+        "at_top": prog.top_streak(exercise, state),
+        "needed": int(exercise.get("progression", {}).get("sessions_at_top", 2)),
+        "proposal": bool(state.get("proposal")),
+    }
 
 
 # -- commands ---------------------------------------------------------------
@@ -205,18 +223,20 @@ async def ws_strings(hass, connection, msg):
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): "rituals/today", vol.Required("entry_id"): str}
+    {vol.Required("type"): "rituals/today", vol.Required("entry_id"): str,
+     vol.Optional("offset", default=0): vol.All(int, vol.Range(0, 1))}
 )
 @websocket_api.async_response
 @_wrap
 async def ws_today(hass, connection, msg):
-    """Occurrences of the day."""
+    """Occurrences of the day (``offset`` 1: tomorrow, no rate yet)."""
     manager = _manager(hass, connection, msg["entry_id"])
-    occs = manager.today()
-    today = dt_util.now().date()
+    day = dt_util.now().date() + timedelta(days=msg["offset"])
+    occs = manager.day(day)
     return {
-        "date": today.isoformat(),
-        "rate": schedule.completion_rate([o for o in occs if o.tracked], today),
+        "date": day.isoformat(),
+        "rate": None if msg["offset"] else schedule.completion_rate(
+            [o for o in occs if o.tracked], day),
         "items": [occurrence_dict(manager, o) for o in occs],
         "rituals": _rituals(manager),
     }
@@ -318,10 +338,13 @@ def _session_dict(manager: RitualsManager, ritual_id: str) -> dict[str, Any]:
                 "sessions_at_load": len(prog.sessions_at_current_load(state)),
                 "rest": prog.rest_after(program, exercise["id"]),
             }
+    cfg = manager.rituals[ritual_id]
     return {
         "ritual_id": ritual_id,
-        "name": manager.rituals[ritual_id].name,
+        "name": cfg.name,
+        "instructions": cfg.instructions,
         "program": program,
+        "minutes": prog.estimated_minutes(program) if program else None,
         "exercises": exercises,
     }
 
@@ -455,20 +478,44 @@ async def ws_restock(hass, connection, msg):
 
 @websocket_api.websocket_command(
     {vol.Required("type"): "rituals/stats", vol.Required("entry_id"): str,
-     vol.Optional("weeks", default=12): vol.All(int, vol.Range(1, 52))}
+     vol.Optional("weeks", default=12): vol.All(int, vol.Range(1, 52)),
+     vol.Optional("granularity", default="week"): vol.In(["week", "day"]),
+     vol.Optional("days", default=30): vol.All(int, vol.Range(7, 92))}
 )
 @websocket_api.async_response
 @_wrap
 async def ws_stats(hass, connection, msg):
-    """Regularity week by week, and the load curve of each exercise."""
+    """Regularity week by week (or day by day), and the load curve of each exercise.
+
+    Every tracked, active ritual is listed, even with nothing due yet in the
+    period; ``since`` is its creation day (periods before it are "not created
+    yet", not 0 %).
+    """
     manager = _manager(hass, connection, msg["entry_id"])
     today = dt_util.now().date()
-    starts = stats_engine.week_starts(today, msg["weeks"])
-    rates = stats_engine.weekly_rates(manager.between(starts[0], today), starts, today)
+    since = {rid: (start.date() if (start := manager.start_of(rid)) else None)
+             for rid in manager.rituals}
+    if msg["granularity"] == "day":
+        days = stats_engine.day_list(today, msg["days"])
+        first = days[0]
+        occs = [o for o in manager.between(first, today)
+                if o.quota is QuotaPeriod.WEEK or not since[o.ritual_id] or o.day >= since[o.ritual_id]]
+        rates = stats_engine.daily_rates(occs, days, today)
+        periods = rates["days"]
+    else:
+        starts = stats_engine.week_starts(today, msg["weeks"])
+        first = starts[0]
+        occs = [o for o in manager.between(first, today)
+                if o.quota is QuotaPeriod.WEEK or not since[o.ritual_id] or o.day >= since[o.ritual_id]]
+        rates = stats_engine.weekly_rates(occs, starts, today)
+        periods = rates["weeks"]
     rituals = [
         {"id": rid, "name": cfg.name, "kind": cfg.kind.value,
-         "rates": rates["rituals"][rid], "streak": manager.streak(rid)}
-        for rid, cfg in manager.rituals.items() if rid in rates["rituals"]
+         "since": since[rid].isoformat() if since[rid] else None,
+         "rates": rates["rituals"].get(rid) or [None] * len(periods),
+         "streak": manager.streak(rid)}
+        for rid, cfg in manager.rituals.items()
+        if cfg.track and manager.is_enabled(rid)
     ]
     sessions = []
     for rid, cfg in manager.rituals.items():
@@ -483,11 +530,12 @@ async def ws_stats(hass, connection, msg):
                 "id": exercise["id"], "name": exercise["name"], "type": load["type"],
                 "unit": load.get("unit"), "levels": level_names(load),
                 "current": state.get("load"),
-                "points": stats_engine.load_series(exercise, state, starts[0]),
+                "points": stats_engine.load_series(exercise, state, first),
             })
         sessions.append({"ritual_id": rid, "name": cfg.name, "exercises": exercises})
-    return {"weeks": rates["weeks"], "overall": rates["overall"], "rituals": rituals,
-            "sessions": sessions}
+    return {"granularity": msg["granularity"], "periods": periods,
+            "weeks": rates.get("weeks", []), "overall": rates["overall"],
+            "rituals": rituals, "sessions": sessions}
 
 
 @websocket_api.websocket_command(

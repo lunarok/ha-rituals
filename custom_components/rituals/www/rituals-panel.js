@@ -3,11 +3,11 @@
 //   /rituals?person=<entry_id>&ritual=<ritual_id>&exercise=<id>&view=<tab>
 import {
   RitualsApi, STYLES, checkVersion, download, esc, itemRow, loadStrings, onReconnect,
-  openItemDialog, openSessionDialog, pickPerson, timeCell,
+  mdSlot, openItemDialog, openSessionDialog, pickPerson, renderMarkdown, timeCell,
 } from "./rituals-common.js";
 import { openProgramEditor } from "./rituals-editor.js";
 
-const TABS = ["today", "week", "sessions", "stats", "history"];
+const TABS = ["today", "tomorrow", "week", "sessions", "stats", "history"];
 const SYMBOLS = { done: "✓", partial: "◐", missed: "✗", skipped: "–", snoozed: "⏰", pending: "○" };
 
 const PANEL_STYLES = `
@@ -59,6 +59,22 @@ const PANEL_STYLES = `
     background: var(--secondary-background-color); }
   .heat td.rate { padding-left: 8px; text-align: right; color: var(--secondary-text-color);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .heat.days { border-spacing: 1px 3px; }
+  .heat.days td.cell { min-width: 3px; border-radius: 2px; }
+  .heat td.cell.empty { background: none; box-shadow: inset 0 0 0 1px var(--divider-color); }
+  .heat td.cell.before, .legend .cell.before { background: repeating-linear-gradient(45deg,
+    transparent 0 3px, var(--divider-color) 3px 4px); }
+  .legend { font-size: .8em; margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .legend .cell { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+  .legend .cell.empty { box-shadow: inset 0 0 0 1px var(--divider-color); }
+  .legend .cell + * { margin-right: 8px; }
+  table.loads { width: 100%; border-collapse: collapse; font-size: .9em; }
+  table.loads th { text-align: left; font-weight: 500; color: var(--secondary-text-color); padding: 2px 4px; }
+  table.loads td { padding: 4px; border-top: 1px solid var(--divider-color); }
+  table.loads td:last-child, table.loads th:last-child { text-align: right; white-space: nowrap; }
+  table.loads td.up { color: var(--primary-color); font-weight: 500; }
+  .notes { font-size: .9em; }
+  .notes summary { cursor: pointer; color: var(--secondary-text-color); }
   .ex-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .ex-cards .panel-card h3 { margin: 0 0 2px; font-size: 1em; }
   .banner { max-width: 900px; margin: 0 auto; padding: 0 12px; }
@@ -164,7 +180,8 @@ class RitualsPanel extends HTMLElement {
         this._historyDays = Number(ev.target.value);
         this._load();
       } else if (ev.target.matches("[data-weeks]")) {
-        this._statsWeeks = Number(ev.target.value);
+        // "day": the last 30 days; otherwise a number of weeks.
+        this._statsWeeks = ev.target.value === "day" ? "day" : Number(ev.target.value);
         this._load();
       }
     });
@@ -212,6 +229,10 @@ class RitualsPanel extends HTMLElement {
     const t = this._t;
     try {
       if (this._tab === "today") this._data = await this._api.today(this._entry);
+      else if (this._tab === "tomorrow") {
+        this._data = await this._api.today(this._entry, 1);
+        for (const item of this._data.items) item.upcoming = true;
+      }
       else if (this._tab === "week") this._data = await this._api.week(this._entry, this._weekOffset);
       else if (this._tab === "sessions") this._data = await this._api.today(this._entry);
       else if (this._tab === "stats") this._data = await this._api.stats(this._entry, this._statsWeeks);
@@ -226,12 +247,14 @@ class RitualsPanel extends HTMLElement {
   _render() {
     const renderers = {
       today: () => this._renderToday(),
+      tomorrow: () => this._renderTomorrow(),
       week: () => this._renderWeek(),
       sessions: () => this._renderSessions(),
       stats: () => this._renderStats(),
       history: () => this._renderHistory(),
     };
     this._main.innerHTML = renderers[this._tab]();
+    renderMarkdown(this._main);
   }
 
   _rate(rate, key) {
@@ -247,6 +270,17 @@ class RitualsPanel extends HTMLElement {
       ${items.length
         ? `<div class="items">${items.map((item) => itemRow(item, t)).join("")}</div>`
         : `<p class="muted">${t("nothing_today")}</p>`}`;
+  }
+
+  _renderTomorrow() {
+    const { items, date } = this._data;
+    const t = this._t;
+    const locale = this._hass.locale?.language || this._hass.language;
+    const day = new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+    return `<div class="summary"><span class="rate">${esc(day)}</span></div>
+      ${items.length
+        ? `<div class="items">${items.map((item) => itemRow(item, t)).join("")}</div>`
+        : `<p class="muted">${t("nothing_tomorrow")}</p>`}`;
   }
 
   _renderWeek() {
@@ -285,41 +319,79 @@ class RitualsPanel extends HTMLElement {
         <h3>${esc(r.name)}</h3>
         <div class="muted">${r.has_program ? "" : t("no_program_short")}
           ${r.streak ? t("streak", { count: r.streak }) : ""} ${r.enabled ? "" : `· ${t("paused")}`}</div>
+        ${this._notesBlock(r.notes)}
+        ${this._loadsTable(r.loads)}
         <div class="actions">
           <button data-program="${esc(r.id)}">${r.has_program ? t("program") : t("create_program")}</button>
           ${r.has_program ? `<button class="primary" data-start="${esc(r.id)}">${t("start_session")}</button>` : ""}
         </div></div>`).join("")}</div>`;
   }
 
+  /** Program notes: shown whole when short, folded after a few lines. */
+  _notesBlock(notes) {
+    if (!notes) return "";
+    const lines = notes.trim().split("\n");
+    if (lines.length <= 3 && notes.length <= 240) return `<div class="notes">${mdSlot(notes, "")}</div>`;
+    return `<details class="notes"><summary>${esc(lines[0].replace(/[#*_>`]/g, "").trim())}…</summary>${mdSlot(notes, "")}</details>`;
+  }
+
+  /** Current loads of a program's exercises, with a link to their curves. */
+  _loadsTable(loads) {
+    if (!loads || !loads.length) return "";
+    const t = this._t;
+    const value = (l) => (l.type === "bodyweight" ? t("bodyweight") : l.load === null || l.load === undefined ? "—"
+      : l.type === "weight" ? `${l.load} ${l.unit}` : l.type === "time" ? `${l.load} ${t("seconds")}` : l.load);
+    return `<table class="loads"><thead><tr><th>${t("exercise")}</th><th>${t("load")}</th><th>${t("at_top_head")}</th></tr></thead>
+      <tbody>${loads.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(value(l))}</td>
+        <td class="${l.proposal ? "up" : ""}" title="${l.proposal ? t("progression_pending") : ""}">${l.at_top}/${l.needed}${l.proposal ? " ↑" : ""}</td></tr>`).join("")}</tbody></table>
+      <a href="#" class="muted" data-goto="stats">${t("see_curves")}</a>`;
+  }
+
   _renderStats() {
     const t = this._t;
-    const { weeks, overall, rituals, sessions } = this._data;
+    const { granularity, periods, overall, rituals, sessions } = this._data;
+    const byDay = granularity === "day";
     const locale = this._hass.locale?.language || this._hass.language;
     const short = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
     const pct = (v) => (v === null || v === undefined ? "—" : `${Math.round(v)} %`);
-    const choices = [4, 12, 26, 52];
+    const choices = [["day", t("stats_days", { days: 30 })], ...[4, 12, 26, 52].map((w) => [String(w), t("stats_weeks", { weeks: w })])];
+    const current = byDay ? "day" : String(this._statsWeeks);
     const head = `<div class="summary"><span class="rate">
-        <select data-weeks>${choices.map((w) => `<option value="${w}" ${w === this._statsWeeks ? "selected" : ""}>${t("stats_weeks", { weeks: w })}</option>`).join("")}</select>
+        <select data-weeks>${choices.map(([v, label]) => `<option value="${v}" ${v === current ? "selected" : ""}>${label}</option>`).join("")}</select>
       </span></div>`;
-    // Overall: one bar per week.
-    const n = weeks.length;
+    // Overall: one bar per week (or day).
+    const n = periods.length;
     const bw = 300 / n;
     const bars = overall.map((v, i) => {
       const h = v === null ? 0 : (v / 100) * 80;
-      return `<rect x="${i * bw + bw * 0.15}" y="${90 - h}" width="${bw * 0.7}" height="${Math.max(h, v === null ? 0 : 1)}" rx="2"
-        fill="var(--primary-color)"><title>${esc(short(weeks[i]))} · ${pct(v)}</title></rect>`;
+      return `<rect x="${i * bw + bw * 0.15}" y="${90 - h}" width="${bw * 0.7}" height="${Math.max(h, v === null ? 0 : 1)}" rx="${byDay ? 1 : 2}"
+        fill="var(--primary-color)"><title>${esc(short(periods[i]))} · ${pct(v)}</title></rect>`;
     }).join("");
     const step = Math.ceil(n / 6);
-    // Labels counted from the latest week, so the last one is always shown.
-    const labels = weeks.map((w, i) => ((n - 1 - i) % step === 0)
+    // Labels counted from the latest period, so the last one is always shown.
+    const labels = periods.map((w, i) => ((n - 1 - i) % step === 0)
       ? `<text x="${i * bw + bw / 2}" y="104" text-anchor="middle">${esc(short(w))}</text>` : "").join("");
     const grid = [0, 50, 100].map((v) => `<line x1="0" x2="300" y1="${90 - v * 0.8}" y2="${90 - v * 0.8}" stroke="var(--divider-color)" stroke-dasharray="${v ? "2 3" : ""}"/>
       <text x="-4" y="${93 - v * 0.8}" text-anchor="end">${v}</text>`).join("");
+    // A period that ends before the ritual existed is "not created yet", not 0 %.
+    const periodEnd = (iso) => {
+      const d = new Date(`${iso}T12:00:00`);
+      if (!byDay) d.setDate(d.getDate() + 6);
+      return d.toLocaleDateString("sv");
+    };
+    const cell = (r, v, i) => {
+      if (r.since && periodEnd(periods[i]) < r.since) {
+        return `<td class="cell before" title="${esc(short(periods[i]))} · ${t("stats_not_created")}"></td>`;
+      }
+      if (v === null) return `<td class="cell empty" title="${esc(short(periods[i]))} · ${t("stats_no_data")}"></td>`;
+      return `<td class="cell" title="${esc(short(periods[i]))} · ${pct(v)}" style="background: rgba(var(--rgb-primary-color, 3,169,244), ${0.12 + (v / 100) * 0.88})"></td>`;
+    };
     const regularity = `<h2>${t("stats_regularity")}</h2>
       <div class="panel-card"><svg class="bars" viewBox="-24 0 328 110" role="img" aria-label="${t("stats_regularity")}">${grid}${bars}${labels}</svg>
-      ${rituals.length ? `<table class="heat">${rituals.map((r) => `<tr><td class="name">${esc(r.name)}</td>
-        ${r.rates.map((v, i) => `<td class="cell" title="${esc(short(weeks[i]))} · ${pct(v)}" style="${v === null ? "" : `background: rgba(var(--rgb-primary-color, 3,169,244), ${0.12 + (v / 100) * 0.88})`}"></td>`).join("")}
-        <td class="rate">${pct(r.rates.filter((v) => v !== null).slice(-1)[0])}</td></tr>`).join("")}</table>` : ""}
+      ${rituals.length ? `<table class="heat ${byDay ? "days" : ""}">${rituals.map((r) => `<tr><td class="name">${esc(r.name)}</td>
+        ${r.rates.map((v, i) => cell(r, v, i)).join("")}
+        <td class="rate">${pct(r.rates.filter((v) => v !== null).slice(-1)[0])}</td></tr>`).join("")}</table>
+        <div class="legend muted"><span class="cell before"></span> ${t("stats_not_created")} <span class="cell empty"></span> ${t("stats_no_data")}</div>` : ""}
       </div>`;
     const loads = sessions.length ? `<h2>${t("stats_loads")}</h2>${sessions.map((s) => `
       ${sessions.length > 1 ? `<div class="day">${esc(s.name)}</div>` : ""}
@@ -385,9 +457,14 @@ class RitualsPanel extends HTMLElement {
   }
 
   async _click(ev) {
-    const target = ev.target.closest("button, [data-open]");
+    const target = ev.target.closest("button, [data-open], [data-goto]");
     if (!target) return;
     const d = target.dataset;
+    if (d.goto) {
+      ev.preventDefault();
+      this._show(d.goto);
+      return;
+    }
     const onChange = () => this._refreshSoon();
     if (d.act) {
       const row = target.closest("[data-occ]");

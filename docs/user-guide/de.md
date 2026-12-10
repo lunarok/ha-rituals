@@ -227,6 +227,19 @@ Vorschlag sagt, mit der nächsten Stufe bei deren Minimum neu zu beginnen
 aktuellen Stufe. Im Editor öffnet die Schaltfläche neben einer Stufe deren
 Details; ein leeres Feld übernimmt das der Übung.
 
+### Notizen
+
+Zwei optionale Markdown-Texte: `notes` am Programm (allgemeine Regeln,
+auf dem Einführungsbildschirm der geführten Einheit und im Reiter
+Einheiten angezeigt) und `note` an einem Block (über der ersten Übung des
+Blocks angezeigt). Der Editor hat für jeden ein Feld.
+
+```json
+{"name": "Full body A", "notes": "Bei der Anstrengung ausatmen.",
+ "blocks": [{"id": "A", "type": "superset",
+   "note": "A1 und A2 abwechseln, Pause nach A2.", "exercises": []}]}
+```
+
 ### Programm bearbeiten
 
 Im Panel, Reiter **Trainings**, öffnet *Programm* den Editor (*Programm
@@ -283,11 +296,13 @@ Last von Hand fest. Der Verlauf wird nie gelöscht.
 Der Eintrag **Rituale** in der Seitenleiste steht allen Benutzern offen:
 Jede Person sieht ihre eigene (die mit ihrem Home-Assistant-Benutzer
 verknüpfte Person), Administratoren können zwischen allen Personen wechseln.
-Es hat fünf Reiter:
+Es hat sechs Reiter:
 
 - **Heute**: die Tagesliste mit *Erledigt*, *Überspringen*, *Verschieben*
   und *Rückgängig*. Tippen Sie auf ein Ritual für die Details: Dosis,
   Anleitung, Link und ein Timer für Aktivitäten mit einer Dauer.
+- **Morgen**: die Liste des nächsten Tages, nur lesend, um zu sehen,
+  was kommt (eine Einheit zeigt ihren Einführungsbildschirm).
 - **Woche**: ein Raster Ritual × Tag mit dem Zustand jedes Vorkommens und
   dem Fortschritt der Wochenquoten; frühere Wochen lassen sich durchblättern.
 - **Trainings**: der geführte Modus, eine Übung nach der anderen (*Erledigt*
@@ -297,8 +312,19 @@ Es hat fünf Reiter:
   oder lehnen Sie sie ab und sehen Sie den Verlauf der Last. *Training
   beenden* erfasst es. *Programm* öffnet den
   Programmeditor.
+  Eine Einheit öffnet sich mit einem **Einführungsbildschirm**:
+  Programmname, Notizen, Anleitung des Rituals, Zusammenfassung (Blöcke ·
+  Übungen · ~Minuten) und *Starten*; ⓘ zeigt die Notizen während der
+  Einheit erneut, und die Notiz eines Blocks erscheint über seiner ersten
+  Übung. Jede Einheitenkarte zeigt die Programmnotizen (lang: eingeklappt)
+  und eine Tabelle der aktuellen Lasten mit den Einheiten am Maximum
+  (↑: eine Progression wartet).
 - **Statistik**: Regelmäßigkeit Woche für Woche (gesamt, dann eine Zeile
   pro Ritual) und die Lastkurve jeder Übung, über 4 bis 52 Wochen.
+  Alle verfolgten Rituale werden aufgeführt, auch ohne bisher Fälliges;
+  Zeiträume vor der Erstellung eines Rituals sind schraffiert (*noch
+  nicht erstellt*) und zählen nicht. *Letzte 30 Tage* zeigt einen Balken
+  pro Tag, den Wert des Tagessensors am Ende jedes Tages.
 - **Verlauf**: die letzten Tage (7 bis 365) und der JSON-Export.
 
 Alles aktualisiert sich sofort, wenn ein Ritual anderswo abgehakt wird
