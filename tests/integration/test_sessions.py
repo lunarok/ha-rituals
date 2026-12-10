@@ -1,6 +1,6 @@
 """Workout programs, sessions and double progression through the services."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -142,3 +142,19 @@ async def test_errors(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     result = await call(hass, "import_program",
                         {"ritual": workout, "program": json.dumps(PROGRAM)})
     assert result["exercises"] == ["squat", "pushup"]
+
+
+async def test_calendar_summarizes_the_program(hass: HomeAssistant,
+                                               entry: MockConfigEntry) -> None:
+    workout = device(hass, entry, "Workout")
+    await call(hass, "import_program", {"ritual": workout, "program": PROGRAM})
+    start = dt_util.now().replace(hour=0, minute=0)
+    result = await hass.services.async_call(
+        "calendar", "get_events",
+        {"entity_id": "calendar.rituals_alex", "start_date_time": start.isoformat(),
+         "end_date_time": (start + timedelta(days=1)).isoformat()},
+        blocking=True, return_response=True)
+    event = next(e for e in result["calendar.rituals_alex"]["events"]
+                 if e["summary"] == "Workout")
+    # 2 sets × (12 reps × 4 s) chained, 2 sets × (15 × 4 s + 90 s): ~10 min.
+    assert event["description"] == "1 blocks, 2 exercises, about 10 min\nTo do"

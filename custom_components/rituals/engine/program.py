@@ -196,6 +196,26 @@ def rest_after(program: Mapping[str, Any], exercise_id: str) -> int:
     return default
 
 
+SECONDS_PER_REP = 4  # rough pace, for the duration estimate only
+
+
+def estimated_minutes(program: Mapping[str, Any]) -> int:
+    """Rough length of a session: work (reps × pace, or seconds) plus rests.
+
+    Rounded up to 5 minutes; only meant for a summary line.
+    """
+    seconds = 0
+    for exercise in exercises(program):
+        reps = int(exercise["reps"]["max"])
+        per_set = reps if exercise.get("load", {}).get("type") == "time" else (
+            reps * SECONDS_PER_REP)
+        if exercise.get("per_side"):
+            per_set *= 2
+        seconds += int(exercise.get("sets", 1)) * (
+            per_set + rest_after(program, exercise["id"]))
+    return max(5, -(-seconds // 300) * 5)
+
+
 def normalize_reps(reps: Sequence[Any]) -> tuple[list[int], list[list[int]] | None]:
     """Reps per set, and per side when given as ``[left, right]`` pairs.
 

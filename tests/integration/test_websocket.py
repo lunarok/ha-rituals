@@ -159,7 +159,8 @@ async def test_other_users_see_nothing(hass: HomeAssistant, entry, hass_ws_clien
 
 
 async def test_panel_and_card_registration(hass: HomeAssistant,
-                                           freezer: FrozenDateTimeFactory) -> None:
+                                           freezer: FrozenDateTimeFactory,
+                                           hass_client) -> None:
     hass.config.components.add("frontend")
     hass.config.language = "fr"
     with (
@@ -180,9 +181,21 @@ async def test_panel_and_card_registration(hass: HomeAssistant,
         assert kwargs["frontend_url_path"] == "rituals"
         assert kwargs["webcomponent_name"] == "rituals-panel"
         assert kwargs["sidebar_title"] == "Rituels"
-        assert kwargs["module_url"].startswith("/rituals_static/rituals-panel.js?v=")
+        # The version is a path segment: relative imports inherit it.
+        version = hass.data["rituals_frontend"]["version"]
+        assert len(version) == 12
+        assert kwargs["module_url"] == f"/rituals_static/{version}/rituals-panel.js"
         assert kwargs["require_admin"] is False
-        assert extra.call_args.args[1].startswith("/rituals_static/rituals-card.js?v=")
+        assert extra.call_args.args[1] == f"/rituals_static/{version}/rituals-card.js"
+
+        client = await hass_client()
+        common = await client.get(f"/rituals_static/{version}/rituals-common.js")
+        assert common.status == 200
+        assert "export function timeCell" in await common.text()
+        assert "max-age" in common.headers.get("Cache-Control", "")
+        legacy = await client.get("/rituals_static/rituals-card.js")  # deprecated path
+        assert legacy.status == 200
+        assert "max-age" not in legacy.headers.get("Cache-Control", "")
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         remove.assert_called_once_with(hass, "rituals")

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from engine.model import WEEKDAYS, RhythmKind, RitualKind
 from engine.notify import DEFAULT_PROFILES
-from engine.texts import LANGUAGES, NOTIFICATION_TEXTS
+from engine.texts import CALENDAR_TEXTS, LANGUAGES, NOTIFICATION_TEXTS, calendar_texts
 
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / "rituals"
 TRANSLATIONS = INTEGRATION / "translations"
@@ -137,3 +137,15 @@ def test_panel_keys_used_by_the_scripts_exist() -> None:
         ) for value in values if f"`{prefix}_${{" in script.read_text(encoding="utf-8")}
     assert used, "no text found in the scripts"
     assert used <= set(reference), used - set(reference)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_calendar_texts(language: str) -> None:
+    reference = CALENDAR_TEXTS[REFERENCE]
+    texts = CALENDAR_TEXTS[language]
+    assert set(texts) == set(reference)
+    for key, value in texts.items():
+        assert value.strip(), f"{language}: {key} is empty"
+        assert set(PLACEHOLDER.findall(value)) == set(PLACEHOLDER.findall(reference[key]))
+    assert calendar_texts(f"{language}-XX") is texts
+    assert calendar_texts("xx") is CALENDAR_TEXTS["en"]

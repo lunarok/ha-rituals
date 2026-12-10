@@ -242,3 +242,16 @@ installées côte à côte.
 **Que devient mon historique ?** Les occurrences sont conservées un an par
 défaut (*Conservation de l'historique des occurrences* dans les options) ;
 les séances seront toujours conservées.
+
+**Assist peut-il répondre aux questions sur ma journée ?** Oui : exposez
+`calendar.rituals_<personne>` à Assist. Chaque événement porte la dose, les
+consignes et le lien du rituel (et un résumé pour une séance avec programme),
+puis son état (« À faire », « Fait à 08:12 »…) ; les repères ne portent que
+leurs consignes. Un rituel *N fois par semaine* apparaît comme un événement
+par jour à son heure de rappel : les jours où il a été fait, puis aujourd'hui
+et les jours restants tant que l'objectif n'est pas atteint.
+
+**Le panneau ou la carte reste vide après une mise à jour.** Rechargez la
+page (sur l'application compagnon, videz son cache). À partir de la
+0.1.0-beta.6, ce n'est plus nécessaire : chaque version sert ses fichiers à
+une nouvelle adresse.
