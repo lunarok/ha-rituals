@@ -93,6 +93,9 @@
             "instructions": "Indicaciones",
             "duration": "Duración",
             "link": "Enlace (audio guiado, vídeo…)"
+          },
+          "data_description": {
+            "instructions": "Se acepta Markdown: **negrita**, *cursiva*, listas, enlaces, ### títulos, > citas."
           }
         }
       },
@@ -414,6 +417,16 @@
           "description": "JSON (todo) o CSV (una fila por sesión y por ocurrencia)."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_service_missing": {
+      "title": "Rituals: no se encuentra el servicio de notificación de {person}",
+      "description": "El servicio `{service}` elegido para {person} no existe, así que ningún recordatorio llega al teléfono. Ocurre cuando se eliminó la aplicación Companion o se cambió el nombre del teléfono. Abra las opciones de {person} en Rituals y elija el servicio `notify.mobile_app_…` actual."
+    },
+    "legacy_resource": {
+      "title": "Rituals: recurso de panel obsoleto",
+      "description": "Un recurso de panel todavía carga Rituals desde {url}. Esta dirección ya no existe y la tarjeta se carga ahora automáticamente. Elimine este recurso en Ajustes → Paneles → Recursos (menú arriba a la derecha)."
     }
   }
 }

@@ -8,6 +8,77 @@ export const esc = (value) =>
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[c]);
 
+/** Markdown slot: the text waits in an attribute, never parsed as HTML. */
+export const mdSlot = (text, cls = "block") =>
+  text ? `<div class="${cls} md" data-md="${esc(text)}"></div>` : "";
+
+let markdownLoading = null;
+
+/** True once <ha-markdown> exists (it is loaded lazily by the frontend). */
+function markdownReady() {
+  if (customElements.get("ha-markdown")) return Promise.resolve(true);
+  if (!markdownLoading) {
+    markdownLoading = new Promise((resolve) => {
+      customElements.whenDefined("ha-markdown").then(() => resolve(true));
+      // Dashboards load it with the Markdown card: ask for one.
+      Promise.resolve(window.loadCardHelpers && window.loadCardHelpers())
+        .then((helpers) => helpers && helpers.createCardElement({ type: "markdown", content: "" }))
+        .catch(() => {});
+      setTimeout(() => resolve(false), 3000);
+    }).then((ok) => {
+      if (!ok) markdownLoading = null; // try again next time
+      return ok;
+    });
+  }
+  return markdownLoading;
+}
+
+/** Fill the Markdown slots of ``root``: plain text first, then <ha-markdown>. */
+export function renderMarkdown(root) {
+  root.querySelectorAll("[data-md]").forEach((slot) => {
+    const text = slot.dataset.md;
+    slot.removeAttribute("data-md");
+    slot.classList.add("pre");
+    slot.textContent = text;
+    markdownReady().then((ok) => {
+      if (!ok || !slot.isConnected) return;
+      const element = document.createElement("ha-markdown");
+      element.breaks = true;
+      element.content = text;
+      slot.classList.remove("pre");
+      slot.replaceChildren(element);
+    });
+  });
+}
+
+/** Version of the files this page runs (``/rituals_static/<version>/``). */
+export const LOADED_VERSION = (import.meta.url.match(/\/rituals_static\/([0-9a-f]{12})\//) || [])[1] || null;
+
+/** Show a "reload" banner in ``host`` when the server serves newer files. */
+export async function checkVersion(api, host, t) {
+  if (!LOADED_VERSION || !host || host.querySelector(".update")) return;
+  let served;
+  try {
+    served = (await api.persons()).version;
+  } catch (_err) {
+    return;
+  }
+  if (!served || served === LOADED_VERSION) return;
+  const banner = document.createElement("div");
+  banner.className = "update";
+  banner.innerHTML = `<span>${t("update_available")}</span><button class="primary" data-reload>${t("reload")}</button>`;
+  banner.querySelector("[data-reload]").addEventListener("click", () => location.reload());
+  host.prepend(banner);
+}
+
+/** Call ``check`` each time the websocket connection comes back. */
+export function onReconnect(hass, check) {
+  const connection = hass && hass.connection;
+  if (!connection || !connection.addEventListener) return () => {};
+  connection.addEventListener("ready", check);
+  return () => connection.removeEventListener("ready", check);
+}
+
 const stringsCache = new Map();
 
 export async function loadStrings(hass) {
@@ -41,6 +112,12 @@ export class RitualsApi {
   }
   importProgram(entry_id, ritual_id, program) {
     return this.ws("import_program", { entry_id, ritual_id, program });
+  }
+  validateProgram(entry_id, ritual_id, program) {
+    return this.ws("validate_program", { entry_id, ritual_id, program });
+  }
+  setLoad(entry_id, ritual_id, exercise, load) {
+    return this.ws("set_load", { entry_id, ritual_id, exercise, load });
   }
   exportData(entry_id) { return this.ws("export", { entry_id }); }
   subscribe(entry_id, callback) {
@@ -117,6 +194,10 @@ export const STYLES = `
     background: var(--secondary-background-color); color: var(--primary-text-color);
     border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; }
   svg.spark { width: 100%; height: 48px; }
+  .md ha-markdown { display: block; }
+  .update { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin: 8px 0;
+    border-radius: 12px; background: rgba(var(--rgb-primary-color, 3,169,244), .12); }
+  .update span { flex: 1; }
 `;
 
 const fmtTime = (iso) => iso.slice(11, 16);
@@ -163,7 +244,7 @@ export function itemRow(item, t, { compact = false } = {}) {
   </div>`;
 }
 
-function makeDialog(root, title) {
+export function makeDialog(root, title) {
   const dialog = document.createElement("dialog");
   dialog.innerHTML = `<div class="head"><h2>${esc(title)}</h2>
     <button class="icon" data-close><ha-icon icon="mdi:close"></ha-icon></button></div>
@@ -188,11 +269,12 @@ export function openItemDialog(root, { api, entryId, item, t, onChange }) {
   const parts = [`<div class="muted">${t(`kind_${item.kind}`)}${item.timed ? ` · ${fmtTime(item.due)}` : item.hint ? ` · ${t("around", { time: item.hint })}` : ""}</div>`];
   if (item.quota) parts.push(`<div class="block">${t(`quota_${item.quota}`, { count: item.count, target: item.target })}</div>`);
   if (item.dose) parts.push(`<div class="block"><h3>${esc(item.dose)}</h3></div>`);
-  if (item.instructions) parts.push(`<div class="block pre">${esc(item.instructions)}</div>`);
+  if (item.instructions) parts.push(mdSlot(item.instructions));
   if (item.link) parts.push(`<div class="block"><a href="${esc(item.link)}" target="_blank" rel="noopener">${t("open_link")}</a></div>`);
   if (item.duration) parts.push(`<div class="timer" data-timer>${String(item.duration).padStart(2, "0")}:00</div>
     <div class="actions" style="justify-content:center"><button data-timer-btn>${t("timer_start", { minutes: item.duration })}</button></div>`);
   body.innerHTML = parts.join("");
+  renderMarkdown(body);
   if (item.duration) countdown(dialog, item.duration * 60, t);
   const foot = dialog.querySelector(".foot");
   const open = item.state === "pending" || item.state === "snoozed";
@@ -295,7 +377,13 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   }
   dialog.querySelector("h2").textContent = data.name;
   if (!data.program) {
-    renderImport(dialog, { api, entryId, ritualId, t, onChange, intro: t("no_program") });
+    body.innerHTML = `<p>${t("no_program_short")}</p>`;
+    foot.innerHTML = `<button class="primary" data-create>${t("create_program")}</button>`;
+    foot.querySelector("[data-create]").addEventListener("click", async () => {
+      dialog.close();
+      const { openProgramEditor } = await import("./rituals-editor.js");
+      openProgramEditor(root, { api, entryId, ritualId, t, onChange });
+    });
     return dialog;
   }
   const exercises = data.program.blocks.flatMap((b) => b.exercises);
@@ -330,7 +418,7 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
       ${proposal ? `<div class="proposal block">${t("progression", { from: proposal.from, to: proposal.to, reps: proposal.reps })}
         <div class="actions" style="margin-top:8px"><button data-decide="0">${t("refuse")}</button>
         <button class="primary" data-decide="1">${t("accept")}</button></div></div>` : ""}
-      ${ex.instructions ? `<div class="block pre">${esc(ex.instructions)}</div>` : ""}
+      ${mdSlot(ex.instructions)}
       ${ex.media ? `<div class="block"><a href="${esc(ex.media)}" target="_blank" rel="noopener">${t("media")}</a></div>` : ""}
       <div class="muted">${ex.reps.min === ex.reps.max ? ex.reps.min : `${ex.reps.min}–${ex.reps.max}`} ${unit}${ex.per_side ? ` ${t("per_side")}` : ""}</div>
       <div class="sets">${logged[ex.id].map((value, i) => ex.per_side
@@ -344,6 +432,7 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
            <div class="actions" style="justify-content:center"><button data-rest-btn>${t("rest", { seconds: restOf(ex) })}</button></div>`
         : `<p class="muted" style="text-align:center">${t("chained")}</p>`}
       ${sparkline(history)}`;
+    renderMarkdown(body);
     if (restOf(ex) > 0) countdown(dialog, restOf(ex), t, "[data-rest]", "[data-rest-btn]");
     foot.innerHTML = `<button data-nav="-1" ${index === 0 ? "disabled" : ""}>${t("previous")}</button>
       ${index < exercises.length - 1
@@ -408,36 +497,4 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
   });
   render();
   return dialog;
-}
-
-/** Program import: paste, load a file, or download the current one. */
-export function renderImport(dialog, { api, entryId, ritualId, t, onChange, intro, current }) {
-  const body = dialog.querySelector(".body");
-  const foot = dialog.querySelector(".foot");
-  body.innerHTML = `${intro ? `<p>${intro}</p>` : ""}
-    <textarea data-json spellcheck="false">${current ? esc(JSON.stringify(current, null, 2)) : ""}</textarea>
-    <p class="error" data-msg></p>`;
-  foot.innerHTML = `${current ? `<button data-dl>${t("export_program")}</button>` : ""}
-    <label><input type="file" accept="application/json,.json" data-file hidden><button data-pick>${t("import_file")}</button></label>
-    <button class="primary" data-import>${t("import")}</button>`;
-  const area = body.querySelector("[data-json]");
-  const file = foot.querySelector("[data-file]");
-  foot.querySelector("[data-pick]").addEventListener("click", () => file.click());
-  file.addEventListener("change", async () => {
-    if (file.files[0]) area.value = await file.files[0].text();
-  });
-  foot.querySelector("[data-dl]")?.addEventListener("click", () => download(`${current.name || "program"}.json`, current));
-  foot.querySelector("[data-import]").addEventListener("click", async () => {
-    const msg = body.querySelector("[data-msg]");
-    msg.textContent = "";
-    try {
-      await api.importProgram(entryId, ritualId, area.value);
-      msg.className = "muted";
-      msg.textContent = t("imported");
-      onChange && onChange();
-    } catch (err) {
-      msg.className = "error";
-      msg.textContent = err.message || String(err.code);
-    }
-  });
 }

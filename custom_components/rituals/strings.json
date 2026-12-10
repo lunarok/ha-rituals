@@ -93,6 +93,9 @@
             "instructions": "Instructions",
             "duration": "Duration",
             "link": "Link (guided audio, video…)"
+          },
+          "data_description": {
+            "instructions": "Markdown accepted: **bold**, *italic*, lists, links, ### headings, > quotes."
           }
         }
       },
@@ -414,6 +417,16 @@
           "description": "JSON (everything) or CSV (one row per session and occurrence)."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_service_missing": {
+      "title": "Rituals: notification service not found for {person}",
+      "description": "The service `{service}` chosen for {person} does not exist, so no reminder reaches the phone. It happens when the companion app was removed or the phone renamed. Open the options of {person} in Rituals and choose the current `notify.mobile_app_…` service."
+    },
+    "legacy_resource": {
+      "title": "Rituals: outdated dashboard resource",
+      "description": "A dashboard resource still loads Rituals from {url}. This address no longer exists and the card is now loaded automatically. Remove this resource in Settings → Dashboards → Resources (top-right menu)."
     }
   }
 }

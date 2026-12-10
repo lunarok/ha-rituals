@@ -37,6 +37,21 @@ Pada entri orang tersebut, *Tambah ritual*. Tiga langkah:
 Setiap ritual adalah perangkat dengan entitasnya sendiri. *Ubah ritual*
 mengubahnya kapan saja.
 
+### Petunjuk dalam Markdown
+
+Petunjuk sebuah ritual, dan petunjuk latihan dalam program, mendukung
+**Markdown**: tampil terformat di panel, kartu, dan sesi terpandu, serta
+sebagai teks biasa di kalender (yang juga dibaca Assist).
+
+- paragraf dan baris baru tunggal;
+- `**tebal**` dan `*miring*`;
+- daftar `- item` dan `1. item`;
+- tautan `[teks](https://…)`;
+- judul `### Judul`;
+- kutipan `> Hati-hati…` untuk peringatan.
+
+Gambar dan HTML mentah tidak didukung.
+
 ## Jenis dan ritme
 
 Sebuah ritual menggabungkan **jenis** (apa) dan **ritme** (kapan).
@@ -160,6 +175,37 @@ latihan satu sisi: mode terpandu meminta kiri dan kanan, dan progresi
 mengikuti sisi yang lebih lemah. Repetisi tetap (`"reps": {"min": 12,
 "max": 12}`) diterima.
 
+### Mengubah program
+
+Di panel, tab **Sesi**, *Program* membuka editor (*Buat program* untuk sesi
+yang belum punya program). Editor punya dua tab:
+
+- **Editor**: nama program dan istirahat bawaan, lalu satu kartu per blok
+  (pengenal, jenis *tunggal* / *superset* / *sirkuit*, istirahat opsional
+  setelah latihan terakhir dalam satu putaran) beserta latihannya. Saat
+  terlipat, latihan terbaca seperti `A1 · Squat · 3 × 12–15 · 10 kg`; buka
+  untuk mengubah set, repetisi (*Tetap* menyamakan maks dengan min), *per
+  sisi*, beban (berat: satuan, langkah, awal; tingkat: daftar yang bisa
+  diubah dan tingkat awal; waktu: langkah dalam detik; berat badan),
+  progresi, istirahat, petunjuk (*Tulis* / *Pratinjau*) dan media. Panah
+  memindahkan blok dan latihan; latihan bisa diduplikasi.
+- **JSON**: program sebagai teks, untuk ditempel, diunduh, atau dimuat dari
+  berkas. Editor hanya dimuat ulang dari JSON yang valid.
+
+Setiap perubahan diperiksa oleh Home Assistant: kesalahan tampil di bawah
+kolomnya dan *Simpan* tetap nonaktif sampai diperbaiki. Sebelum menyimpan,
+editor mencantumkan dampak perubahan pada riwayat:
+
+- latihan yang punya riwayat dihapus: riwayat disimpan tetapi tidak
+  ditampilkan lagi;
+- pengenal baru untuk latihan yang sama: riwayat tidak ikut;
+- beban awal diubah padahal latihan sudah punya beban saat ini: beban saat
+  ini dipertahankan, kecuali Anda mencentang *Atur beban ke…*;
+- tingkat saat ini dihapus dari daftar.
+
+**Pengenal** latihan dibuat dari namanya saat dibuat. Begitu latihan punya
+riwayat, pengenal dikunci: riwayat dan beban terikat padanya.
+
 ### Mencatat sesi
 
 `rituals.log_session` mencatat repetisi setiap set (dan beban, jika berubah)
@@ -194,8 +240,7 @@ dan administrator dapat berpindah antarorang. Panel ini punya empat tab:
   sesi juga membukanya). Atur repetisi setiap
   set dengan − / +, mulai pengatur waktu istirahat, lewati latihan, terima
   atau tolak progresi yang diusulkan dan lihat perkembangan beban. *Selesaikan
-  sesi* mencatatnya. *Program* menampilkan, mengimpor atau mengunduh program
-  JSON.
+  sesi* mencatatnya. *Program* membuka editor program.
 - **Riwayat**: hari-hari terakhir (7 hingga 365) dan ekspor JSON.
 
 Semuanya diperbarui langsung saat ritual dicentang di tempat lain
@@ -261,6 +306,18 @@ instruksinya. Ritual *N kali seminggu* tampil sebagai satu acara per hari
 pada waktu pengingatnya: hari-hari saat ritual dikerjakan, lalu hari ini dan
 sisa hari selama target belum tercapai.
 
-**Panel atau kartu kosong setelah pembaruan.** Muat ulang halaman (di aplikasi
-pendamping, kosongkan cache-nya). Mulai 0.1.0-beta.6 hal ini tidak perlu
-lagi: setiap versi menyajikan berkasnya di alamat baru.
+**Panel atau kartu kosong setelah pembaruan.** Setiap versi menyajikan
+berkasnya di alamat baru, dan halaman yang tetap terbuka selama pembaruan
+menampilkan *Rituals telah diperbarui* dengan tombol *Muat ulang*. Sumber
+dasbor yang ditambahkan manual di `/rituals_static/` tidak lagi berfungsi
+(alamat ini dihapus di 0.12.0): sebuah perbaikan di *Pengaturan → Sistem →
+Perbaikan* memberitahukannya; hapus sumber tersebut, kartu dimuat otomatis.
+
+**Tidak ada pengingat yang sampai ke ponsel.** Jika layanan notifikasi yang
+dipilih untuk seseorang sudah tidak ada (aplikasi pendamping dihapus, ponsel
+diganti nama), sebuah perbaikan memberitahukannya: pilih layanan
+`notify.mobile_app_…` yang sekarang di opsi orang tersebut.
+
+**Apa yang dilampirkan pada laporan bug?** Diagnostik orang tersebut
+(*Pengaturan → Perangkat & layanan → Rituals → ⋮ → Unduh diagnostik*). Nama,
+dosis, petunjuk, dan tautan disamarkan.

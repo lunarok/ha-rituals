@@ -4,7 +4,8 @@
 //   title: My rituals          # optional
 //   hide_closed: false         # optional: hide what is done, skipped or missed
 import {
-  RitualsApi, STYLES, esc, itemRow, loadStrings, openItemDialog, pickPerson,
+  RitualsApi, STYLES, checkVersion, esc, itemRow, loadStrings, onReconnect, openItemDialog,
+  pickPerson,
 } from "./rituals-common.js";
 
 const CARD_STYLES = `
@@ -53,6 +54,8 @@ class RitualsCard extends HTMLElement {
 
   _stop() {
     this._started = false;
+    if (this._offReconnect) this._offReconnect();
+    this._offReconnect = null;
     if (this._unsub) {
       this._unsub.then((unsub) => unsub()).catch(() => {});
       this._unsub = null;
@@ -73,9 +76,15 @@ class RitualsCard extends HTMLElement {
       }
       this._unsub = this._api.subscribe(this._person.entry_id, () => this._refreshSoon());
       await this._load();
+      this._checkVersion();
+      this._offReconnect = onReconnect(this._hass, () => this._checkVersion());
     } catch (err) {
       this._frame(`<p class="error">${esc(err.message || err.code || err)}</p>`);
     }
+  }
+
+  _checkVersion() {
+    if (this._card) checkVersion(this._api, this._banner, this._t);
   }
 
   _refreshSoon() {
@@ -94,8 +103,9 @@ class RitualsCard extends HTMLElement {
     // Only the card's content is replaced: an open dialog (and its timer)
     // lives next to it and survives live refreshes.
     if (!this._card) {
-      this.shadowRoot.innerHTML = `<style>${STYLES}${CARD_STYLES}</style><ha-card></ha-card>`;
-      this._card = this.shadowRoot.querySelector("ha-card");
+      this.shadowRoot.innerHTML = `<style>${STYLES}${CARD_STYLES}</style><ha-card><div class="banner"></div><div class="content"></div></ha-card>`;
+      this._card = this.shadowRoot.querySelector("ha-card .content");
+      this._banner = this.shadowRoot.querySelector("ha-card .banner");
       this._card.addEventListener("click", (ev) => this._click(ev));
     }
     this._card.innerHTML = `

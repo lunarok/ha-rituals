@@ -93,6 +93,9 @@
             "instructions": "Consigne",
             "duration": "Durée",
             "link": "Lien (audio guidé, vidéo…)"
+          },
+          "data_description": {
+            "instructions": "Markdown accepté : **gras**, *italique*, listes, liens, ### titres, > citations."
           }
         }
       },
@@ -414,6 +417,16 @@
           "description": "JSON (tout) ou CSV (une ligne par séance et par occurrence)."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_service_missing": {
+      "title": "Rituals : service de notification introuvable pour {person}",
+      "description": "Le service `{service}` choisi pour {person} n'existe pas : aucun rappel n'arrive sur le téléphone. Cela arrive quand l'application Companion a été supprimée ou le téléphone renommé. Ouvrez les options de {person} dans Rituals et choisissez le service `notify.mobile_app_…` actuel."
+    },
+    "legacy_resource": {
+      "title": "Rituals : ressource de tableau de bord obsolète",
+      "description": "Une ressource de tableau de bord charge encore Rituals depuis {url}. Cette adresse n'existe plus et la carte est désormais chargée automatiquement. Supprimez cette ressource dans Paramètres → Tableaux de bord → Ressources (menu en haut à droite)."
     }
   }
 }

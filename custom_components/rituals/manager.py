@@ -635,6 +635,25 @@ class RitualsManager:
         self._notify_listeners()
 
     @callback
+    def check_program(self, ritual_id: str, data: Any) -> dict[str, Any]:
+        """Validate a program against the stored one, without saving anything.
+
+        Errors carry the path of the field; warnings tell what the change does
+        to the history and the current loads (see ``program.change_warnings``).
+        """
+        self._session_ritual(ritual_id)
+        try:
+            program = prog.validate_program(data)
+        except prog.ProgramError as err:
+            return {"valid": False, "errors": [e.as_dict() for e in err.errors],
+                    "warnings": []}
+        states = self._programs["exercises"].get(ritual_id, {})
+        return {
+            "valid": True,
+            "errors": [],
+            "warnings": prog.change_warnings(self.program(ritual_id), program, states),
+        }
+
     def async_import_program(self, ritual_id: str, data: Any) -> dict[str, Any]:
         """Validate and store a program; keep the state of known exercises."""
         self._session_ritual(ritual_id)

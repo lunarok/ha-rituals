@@ -4,8 +4,8 @@
 of the files: the entry points *and* the modules they import relatively
 (``./rituals-common.js``) change URL with every release, so a browser cache
 can never mix two versions, and the files can be cached for long.
-``/rituals_static/`` (no version, no cache) is kept for a while for a
-Lovelace resource added by hand: deprecated. The panel (``/rituals``) is
+The unversioned ``/rituals_static/`` path is gone since 0.12.0: a dashboard
+resource still pointing there raises a repair issue. The panel (``/rituals``) is
 registered while at least one person is set up; the card module is added to
 every frontend page so ``custom:rituals-card`` works without a resource.
 Both are plain ES modules: no build step.
@@ -18,7 +18,8 @@ import json
 from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN
 
@@ -35,6 +36,13 @@ def _version() -> str:
         if path.is_file():
             digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
+
+
+@callback
+def _check_resources(hass: HomeAssistant) -> None:
+    from .repairs import async_check_legacy_resources
+
+    hass.async_create_task(async_check_legacy_resources(hass), eager_start=False)
 
 
 def versioned_url(hass: HomeAssistant) -> str:
@@ -57,12 +65,9 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
     if not state["static"]:
         state["version"] = await hass.async_add_executor_job(_version)
         await hass.http.async_register_static_paths(
-            [
-                StaticPathConfig(versioned_url(hass), str(WWW), cache_headers=True),
-                # Deprecated, for resources added by hand before 0.1.0-beta.6.
-                StaticPathConfig(STATIC_URL, str(WWW), cache_headers=False),
-            ]
+            [StaticPathConfig(versioned_url(hass), str(WWW), cache_headers=True)]
         )
+        async_at_started(hass, _check_resources)
         if "frontend" in hass.config.components:
             from homeassistant.components.frontend import add_extra_js_url
 

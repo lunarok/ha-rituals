@@ -14,7 +14,7 @@ from .const import DEFAULT_EVENT_MINUTES
 from .engine import program as prog
 from .engine import schedule
 from .engine.model import Occurrence, OccurrenceState, QuotaPeriod, RitualKind
-from .engine.texts import calendar_texts
+from .engine.texts import calendar_texts, plain_text
 from .entity import PersonEntity, person_slug
 from .manager import RitualsManager
 
@@ -49,7 +49,7 @@ class RitualsCalendar(PersonEntity, CalendarEntity):
         """
         cfg = self.manager.rituals[occ.ritual_id]
         texts = calendar_texts(self.hass.config.language if self.hass else "en")
-        lines = [cfg.dose, cfg.instructions]
+        lines = [cfg.dose, plain_text(cfg.instructions)]
         if cfg.kind is RitualKind.SESSION and (program := self.manager.program(occ.ritual_id)):
             lines.append(texts["session"].format(
                 blocks=len(program.get("blocks", [])),

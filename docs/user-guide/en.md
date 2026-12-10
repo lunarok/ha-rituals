@@ -36,6 +36,21 @@ On the person's entry, *Add ritual*. Three steps:
 Each ritual is a device with its own entities. *Edit ritual* changes it at
 any time.
 
+### Instructions in Markdown
+
+The instructions of a ritual, and those of an exercise in a program, accept
+**Markdown**: they show formatted in the panel, the card and the guided
+session, and as plain text in the calendar (Assist reads it too).
+
+- paragraphs and single line breaks;
+- `**bold**` and `*italic*`;
+- lists `- item` and `1. item`;
+- links `[text](https://…)`;
+- headings `### Title`;
+- quotes `> Careful…` for a warning.
+
+Pictures and raw HTML are not supported.
+
 ## Types and rhythms
 
 A ritual combines a **type** (what) and a **rhythm** (when).
@@ -155,6 +170,37 @@ unilateral exercise: the guided mode asks for left and right, and the
 progression follows the weaker side. Fixed reps (`"reps": {"min": 12,
 "max": 12}`) are allowed.
 
+### Editing the program
+
+In the panel, **Sessions** tab, *Program* opens the editor (*Create the
+program* for a session without one). It has two tabs:
+
+- **Editor**: the program name and default rest, then one card per block
+  (id, type *single* / *superset* / *circuit*, optional rest after the last
+  exercise of the round) with its exercises. Collapsed, an exercise reads
+  like `A1 · Squat · 3 × 12–15 · 10 kg`; open it to change its sets, reps
+  (*Fixed* aligns max on min), *per side*, load (weight: unit, step, start;
+  levels: editable list and starting level; time: step in seconds;
+  bodyweight), progression, rest, instructions (*Write* / *Preview*) and
+  media. Arrows move blocks and exercises; exercises can be duplicated.
+- **JSON**: the program as text, to paste, download or load a file. The
+  editor reloads from valid JSON only.
+
+Every change is checked by Home Assistant: an error shows under its field and
+*Save* stays disabled until it is fixed. Before saving, the editor lists what
+the change does to the history:
+
+- an exercise with a history removed: the history is kept but no longer
+  shown;
+- a new identifier for the same exercise: the history does not follow;
+- a changed start load while the exercise already has a current load: the
+  current load is kept, unless you tick *Set the load to …*;
+- the current level removed from the list.
+
+The **identifier** of an exercise is made from its name when it is created.
+Once the exercise has a history it is locked: history and load are attached
+to it.
+
 ### Logging a session
 
 `rituals.log_session` records the reps of each set (and the load, if it
@@ -188,7 +234,7 @@ administrators can switch between all people. It has four tabs:
   session's line opens it too). Adjust the reps of
   each set with − / +, start the rest timer, skip an exercise, accept or
   refuse a proposed progression and see the trend of the load. *Finish the
-  session* logs it. *Program* shows, imports or downloads the JSON program.
+  session* logs it. *Program* opens the program editor.
 - **History**: the last days (7 to 365) and the JSON export.
 
 Everything updates live when a ritual is ticked elsewhere (notification,
@@ -254,6 +300,18 @@ A *N times a week* ritual shows as one event per day at its reminder time:
 the days it was done, then today and the days left while the target is not
 reached.
 
-**The panel or the card stays blank after an update.** Reload the page (on
-the companion app, clear its cache). From 0.1.0-beta.6 on, this is no longer
-needed: every release serves its files under a new address.
+**The panel or the card stays blank after an update.** Every release
+serves its files under a new address, and a page left open across an update
+shows *Rituals has been updated* with a *Reload* button. A dashboard
+resource added by hand under `/rituals_static/` no longer works (the address
+was removed in 0.12.0): a repair in *Settings → System → Repairs* says so;
+remove the resource, the card is loaded automatically.
+
+**No reminder reaches the phone.** If the notification service chosen for a
+person no longer exists (companion app removed, phone renamed), a repair
+says so: choose the current `notify.mobile_app_…` service in the person's
+options.
+
+**What to attach to a bug report?** The diagnostics of the person
+(*Settings → Devices & services → Rituals → ⋮ → Download diagnostics*).
+Names, doses, instructions and links are redacted.

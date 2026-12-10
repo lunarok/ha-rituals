@@ -93,6 +93,9 @@
             "instructions": "Petunjuk",
             "duration": "Durasi",
             "link": "Tautan (audio terpandu, video…)"
+          },
+          "data_description": {
+            "instructions": "Markdown didukung: **tebal**, *miring*, daftar, tautan, ### judul, > kutipan."
           }
         }
       },
@@ -414,6 +417,16 @@
           "description": "JSON (semua) atau CSV (satu baris per sesi dan kejadian)."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_service_missing": {
+      "title": "Rituals: layanan notifikasi untuk {person} tidak ditemukan",
+      "description": "Layanan `{service}` yang dipilih untuk {person} tidak ada, sehingga tidak ada pengingat yang sampai ke ponsel. Ini terjadi jika aplikasi Companion dihapus atau ponsel diganti namanya. Buka opsi {person} di Rituals dan pilih layanan `notify.mobile_app_…` yang sekarang."
+    },
+    "legacy_resource": {
+      "title": "Rituals: sumber dasbor usang",
+      "description": "Sebuah sumber dasbor masih memuat Rituals dari {url}. Alamat ini sudah tidak ada dan kartu kini dimuat otomatis. Hapus sumber ini di Pengaturan → Dasbor → Sumber (menu kanan atas)."
     }
   }
 }

@@ -38,6 +38,21 @@ En la entrada de la persona, *Añadir un ritual*. Tres pasos:
 Cada ritual es un dispositivo con sus propias entidades. *Editar el ritual*
 lo cambia en cualquier momento.
 
+### Instrucciones en Markdown
+
+Las instrucciones de un ritual, y las de un ejercicio de un programa, admiten
+**Markdown**: se muestran con formato en el panel, la tarjeta y la sesión
+guiada, y como texto simple en el calendario (que Assist también lee).
+
+- párrafos y saltos de línea simples;
+- `**negrita**` y `*cursiva*`;
+- listas `- elemento` y `1. elemento`;
+- enlaces `[texto](https://…)`;
+- títulos `### Título`;
+- citas `> Cuidado…` para una advertencia.
+
+Las imágenes y el HTML sin procesar no se admiten.
+
 ## Tipos y ritmos
 
 Un ritual combina un **tipo** (qué) y un **ritmo** (cuándo).
@@ -165,6 +180,39 @@ circuito, el descanso llega tras el último ejercicio de la ronda), y
 izquierda y derecha, y la progresión sigue el lado más débil. Se aceptan
 repeticiones fijas (`"reps": {"min": 12, "max": 12}`).
 
+### Editar el programa
+
+En el panel, pestaña **Sesiones**, *Programa* abre el editor (*Crear el
+programa* para una sesión sin programa). Tiene dos pestañas:
+
+- **Editor**: el nombre del programa y el descanso por defecto, luego una
+  tarjeta por bloque (identificador, tipo *simple* / *superserie* /
+  *circuito*, descanso opcional tras el último ejercicio de la vuelta) con
+  sus ejercicios. Plegado, un ejercicio se lee `A1 · Squat · 3 × 12–15 ·
+  10 kg`; despliéguelo para cambiar series, repeticiones (*Fijo* iguala el
+  máximo al mínimo), *por lado*, carga (peso: unidad, paso, inicio; niveles:
+  lista editable y nivel inicial; tiempo: paso en segundos; peso corporal),
+  progresión, descanso, instrucciones (*Escribir* / *Vista previa*) y
+  medio. Las flechas mueven bloques y ejercicios; un ejercicio se puede
+  duplicar.
+- **JSON**: el programa como texto, para pegar, descargar o cargar desde un
+  archivo. El editor solo se recarga desde un JSON válido.
+
+Home Assistant comprueba cada cambio: un error aparece bajo su campo y
+*Guardar* queda desactivado hasta corregirlo. Antes de guardar, el editor
+indica el efecto del cambio en el historial:
+
+- ejercicio con historial eliminado: el historial se conserva pero ya no se
+  muestra;
+- nuevo identificador para el mismo ejercicio: el historial no lo sigue;
+- carga inicial cambiada cuando el ejercicio ya tiene una carga actual: se
+  conserva la carga actual, salvo si marca *Fijar la carga en…*;
+- nivel actual retirado de la lista.
+
+El **identificador** de un ejercicio se crea a partir de su nombre. En cuanto
+el ejercicio tiene historial, queda bloqueado: el historial y la carga están
+ligados a él.
+
 ### Registrar una sesión
 
 `rituals.log_session` registra las repeticiones de cada serie (y la carga, si
@@ -201,7 +249,7 @@ Tiene cuatro pestañas:
   repeticiones de cada serie con − / +, inicia el temporizador de descanso,
   salta un ejercicio, acepta o rechaza una progresión propuesta y mira la
   evolución de la carga. *Terminar la sesión* la registra. *Programa*
-  muestra, importa o descarga el programa JSON.
+  abre el editor de programa.
 - **Historial**: los últimos días (de 7 a 365) y la exportación JSON.
 
 Todo se actualiza al instante cuando un ritual se marca en otro lugar
@@ -266,6 +314,19 @@ referencias solo llevan sus instrucciones. Un ritual *N veces por semana*
 aparece como un evento por día a su hora de recordatorio: los días en que se
 hizo, y luego hoy y los días restantes mientras no se alcance el objetivo.
 
-**El panel o la tarjeta se quedan en blanco tras una actualización.** Recarga
-la página (en la app complementaria, vacía su caché). Desde la 0.1.0-beta.6
-ya no hace falta: cada versión sirve sus archivos en una dirección nueva.
+**El panel o la tarjeta se quedan en blanco tras una actualización.** Cada
+versión sirve sus archivos en una dirección nueva, y una página abierta
+durante una actualización muestra *Rituals se ha actualizado* con un botón
+*Recargar*. Un recurso de panel añadido a mano en `/rituals_static/` ya no
+funciona (la dirección se retiró en la 0.12.0): una reparación en *Ajustes →
+Sistema → Reparaciones* lo indica; elimine el recurso, la tarjeta se carga
+automáticamente.
+
+**No llega ningún recordatorio al teléfono.** Si el servicio de notificación
+elegido para una persona ya no existe (app complementaria eliminada,
+teléfono renombrado), una reparación lo indica: elija el servicio
+`notify.mobile_app_…` actual en las opciones de la persona.
+
+**¿Qué adjuntar a un informe de error?** Los diagnósticos de la persona
+(*Ajustes → Dispositivos y servicios → Rituals → ⋮ → Descargar
+diagnósticos*). Los nombres, dosis, instrucciones y enlaces se ocultan.

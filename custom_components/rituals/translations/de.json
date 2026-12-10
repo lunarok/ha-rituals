@@ -93,6 +93,9 @@
             "instructions": "Hinweise",
             "duration": "Dauer",
             "link": "Link (geführtes Audio, Video…)"
+          },
+          "data_description": {
+            "instructions": "Markdown möglich: **fett**, *kursiv*, Listen, Links, ### Überschriften, > Zitate."
           }
         }
       },
@@ -414,6 +417,16 @@
           "description": "JSON (alles) oder CSV (eine Zeile pro Einheit und Vorkommen)."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_service_missing": {
+      "title": "Rituals: Benachrichtigungsdienst für {person} nicht gefunden",
+      "description": "Der für {person} gewählte Dienst `{service}` existiert nicht, daher erreicht keine Erinnerung das Telefon. Das passiert, wenn die Companion-App entfernt oder das Telefon umbenannt wurde. Öffnen Sie die Optionen von {person} in Rituals und wählen Sie den aktuellen Dienst `notify.mobile_app_…`."
+    },
+    "legacy_resource": {
+      "title": "Rituals: veraltete Dashboard-Ressource",
+      "description": "Eine Dashboard-Ressource lädt Rituals noch von {url}. Diese Adresse gibt es nicht mehr, und die Karte wird jetzt automatisch geladen. Entfernen Sie diese Ressource unter Einstellungen → Dashboards → Ressourcen (Menü oben rechts)."
     }
   }
 }
