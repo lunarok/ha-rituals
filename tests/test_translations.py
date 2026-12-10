@@ -98,3 +98,42 @@ def test_braces_are_only_placeholders(language: str) -> None:
     for key, value in flatten(load(language)).items():
         rest = PLACEHOLDER.sub("", value)
         assert "{" not in rest and "}" not in rest, f"{language}: stray brace in {key}"
+
+
+# -- panel and card texts (www/i18n) -----------------------------------------
+
+PANEL_I18N = INTEGRATION / "www" / "i18n"
+
+
+def load_panel(language: str) -> dict:
+    return json.loads((PANEL_I18N / f"{language}.json").read_text(encoding="utf-8"))
+
+
+def test_panel_languages() -> None:
+    assert {p.stem for p in PANEL_I18N.glob("*.json")} == set(LANGUAGES)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_panel_texts(language: str) -> None:
+    reference = load_panel(REFERENCE)
+    texts = load_panel(language)
+    assert set(texts) == set(reference)
+    for key, value in texts.items():
+        assert isinstance(value, str), key
+        assert value.strip(), key
+        assert set(PLACEHOLDER.findall(value)) == set(PLACEHOLDER.findall(reference[key])), key
+
+
+def test_panel_keys_used_by_the_scripts_exist() -> None:
+    reference = load_panel(REFERENCE)
+    used = set()
+    for script in (INTEGRATION / "www").glob("*.js"):
+        used |= set(re.findall(r"\bt\(\"([a-z_]+)\"", script.read_text(encoding="utf-8")))
+        used |= {f"{prefix}_{value}" for prefix, values in (
+            ("tab", ["today", "week", "sessions", "history"]),
+            ("state", ["pending", "done", "partial", "snoozed", "skipped", "missed"]),
+            ("kind", [k.value for k in RitualKind]),
+            ("quota", ["day", "week"]),
+        ) for value in values if f"`{prefix}_${{" in script.read_text(encoding="utf-8")}
+    assert used, "no text found in the scripts"
+    assert used <= set(reference), used - set(reference)

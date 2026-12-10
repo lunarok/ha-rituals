@@ -1,8 +1,6 @@
 # Rituals: user guide
 
-> **Status:** version 0.1 (beta). The sidebar panel and the dashboard card
-> come in later versions; until then, sessions are logged with services. This
-> guide is updated with every release.
+> **Status:** version 0.1 (beta). This guide is updated with every release.
 
 ## What the integration does
 
@@ -86,7 +84,8 @@ sound**, or removes it when nothing is left.
 - One item: *Done*, *Snooze*, *Skip*.
 
 The snooze duration is set in the person's options (30 min by default).
-*Open* shows the person's list of the day.
+*Open* leads to the **Rituals panel**, straight on the ritual when
+the notification shows only one (a session opens on its guided mode).
 
 ### Quiet hours and privacy
 
@@ -134,6 +133,41 @@ next step (load + step or next level) and to start again from min. It is
 never applied on its own: answer with `rituals.accept_progression`. A
 refused proposal comes back after the same number of sessions.
 `rituals.set_load` sets a load by hand. History is never purged.
+
+## Panel and card
+
+### Sidebar panel
+
+The **Rituals** entry in the sidebar is open to every user: each one sees
+their own person (the person linked to their Home Assistant user), and
+administrators can switch between all people. It has four tabs:
+
+- **Today**: the day's list with *Done*, *Skip*, *Snooze* and *Undo*. Tap
+  a ritual for its details: dose, instructions, link and a timer for
+  activities with a duration.
+- **Week**: a grid ritual × day with the state of each occurrence and the
+  progress of weekly quotas; browse past weeks.
+- **Sessions**: the guided mode, one exercise at a time. Adjust the reps of
+  each set with − / +, start the rest timer, skip an exercise, accept or
+  refuse a proposed progression and see the trend of the load. *Finish the
+  session* logs it. *Program* shows, imports or downloads the JSON program.
+- **History**: the last days (7 to 365) and the JSON export.
+
+Everything updates live when a ritual is ticked elsewhere (notification,
+to-do list, automation).
+
+### Dashboard card
+
+The card shows the rituals of the day with their buttons, and a shortcut to
+the panel. It needs no resource to add: search *Rituals* in the card picker,
+or use YAML:
+
+```yaml
+type: custom:rituals-card
+title: Rituals          # optional
+entry_id: 0123abcd...   # optional: the viewer's own person by default
+hide_closed: false      # optional
+```
 
 ## Entities
 

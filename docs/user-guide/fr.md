@@ -1,8 +1,6 @@
 # Rituals : guide d'utilisation
 
-> **État :** version 0.1 (bêta). Le panneau latéral et la carte de tableau
-> de bord arrivent dans les versions suivantes ; d'ici là, les séances
-> s'enregistrent par les services. Ce guide est mis à jour à chaque version.
+> **État :** version 0.1 (bêta). Ce guide est mis à jour à chaque version.
 
 ## Ce que fait l'intégration
 
@@ -90,7 +88,8 @@ rien.
 - Un seul élément : *Fait*, *Reporter*, *Sauter*.
 
 La durée du report se règle dans les options de la personne (30 min par
-défaut). *Ouvrir* affiche la liste du jour de la personne.
+défaut). *Ouvrir* mène au **panneau Rituels**, directement sur le rituel quand
+la notification n'en montre qu'un (une séance s'ouvre en mode guidé).
 
 ### Horaires calmes et confidentialité
 
@@ -139,6 +138,43 @@ suivant) et de repartir de min. Ce n'est jamais appliqué tout seul :
 répondez avec `rituals.accept_progression`. Une proposition refusée revient
 après le même nombre de séances. `rituals.set_load` fixe une charge à la
 main. L'historique n'est jamais purgé.
+
+## Panneau et carte
+
+### Panneau latéral
+
+L'entrée **Rituels** de la barre latérale est ouverte à tous les
+utilisateurs : chacun voit sa propre personne (celle liée à son utilisateur
+Home Assistant), et les administrateurs peuvent passer d'une personne à
+l'autre. Il a quatre onglets :
+
+- **Aujourd'hui** : la liste du jour avec *Fait*, *Sauter*, *Reporter* et
+  *Annuler*. Touchez un rituel pour son détail : dose, consignes, lien et
+  minuteur pour les activités qui ont une durée.
+- **Semaine** : une grille rituel × jour avec l'état de chaque occurrence et
+  l'avancement des quotas hebdomadaires ; naviguez dans les semaines passées.
+- **Séances** : le mode guidé, un exercice à la fois. Ajustez les
+  répétitions de chaque série avec − / +, lancez le minuteur de repos,
+  passez un exercice, acceptez ou refusez une progression proposée et voyez
+  l'évolution de la charge. *Terminer la séance* l'enregistre. *Programme*
+  affiche, importe ou télécharge le programme JSON.
+- **Historique** : les derniers jours (7 à 365) et l'export JSON.
+
+Tout se met à jour en direct quand un rituel est coché ailleurs
+(notification, liste de tâches, automatisation).
+
+### Carte de tableau de bord
+
+La carte affiche les rituels du jour avec leurs boutons, et un raccourci vers
+le panneau. Aucune ressource à ajouter : cherchez *Rituals* dans le
+sélecteur de cartes, ou utilisez le YAML :
+
+```yaml
+type: custom:rituals-card
+title: Rituals          # optional
+entry_id: 0123abcd...   # optional: the viewer's own person by default
+hide_closed: false      # optional
+```
 
 ## Entités
 

@@ -1,8 +1,6 @@
 # Rituals: panduan pengguna
 
-> **Status:** versi 0.1 (beta). Panel samping dan kartu dasbor hadir di
-> versi berikutnya; sementara itu, sesi dicatat lewat layanan. Panduan ini
-> diperbarui di setiap rilis.
+> **Status:** versi 0.1 (beta). Panduan ini diperbarui di setiap rilis.
 
 ## Apa yang dilakukan integrasi ini
 
@@ -89,7 +87,8 @@ ada yang tersisa.
 - Satu item: *Selesai*, *Tunda*, *Lewati*.
 
 Durasi penundaan diatur di opsi orang tersebut (bawaan 30 menit). *Buka*
-menampilkan daftar hari ini milik orang tersebut.
+membuka **panel Ritual**, langsung ke ritualnya bila notifikasi hanya
+menampilkan satu (sesi latihan terbuka dalam mode terpandu).
 
 ### Jam tenang dan privasi
 
@@ -137,6 +136,42 @@ dan memulai lagi dari min. Usulan tidak pernah diterapkan sendiri: jawab
 dengan `rituals.accept_progression`. Usulan yang ditolak akan muncul lagi
 setelah jumlah sesi yang sama. `rituals.set_load` mengatur beban secara
 manual. Riwayat tidak pernah dihapus.
+
+## Panel dan kartu
+
+### Panel samping
+
+Menu **Ritual** di bilah samping terbuka untuk semua pengguna: masing-masing
+melihat orangnya sendiri (orang yang terhubung ke pengguna Home Assistant-nya),
+dan administrator dapat berpindah antarorang. Panel ini punya empat tab:
+
+- **Hari ini**: daftar hari ini dengan *Selesai*, *Lewati*, *Tunda* dan
+  *Batalkan*. Ketuk ritual untuk detailnya: dosis, instruksi, tautan dan
+  pengatur waktu untuk aktivitas yang punya durasi.
+- **Minggu**: kisi ritual × hari dengan status setiap kejadian dan kemajuan
+  kuota mingguan; telusuri minggu-minggu sebelumnya.
+- **Sesi**: mode terpandu, satu latihan sekali waktu. Atur repetisi setiap
+  set dengan − / +, mulai pengatur waktu istirahat, lewati latihan, terima
+  atau tolak progresi yang diusulkan dan lihat perkembangan beban. *Selesaikan
+  sesi* mencatatnya. *Program* menampilkan, mengimpor atau mengunduh program
+  JSON.
+- **Riwayat**: hari-hari terakhir (7 hingga 365) dan ekspor JSON.
+
+Semuanya diperbarui langsung saat ritual dicentang di tempat lain
+(notifikasi, daftar tugas, otomasi).
+
+### Kartu dasbor
+
+Kartu ini menampilkan ritual hari ini beserta tombolnya, dan pintasan ke
+panel. Tidak perlu menambahkan sumber daya: cari *Rituals* di pemilih kartu,
+atau gunakan YAML:
+
+```yaml
+type: custom:rituals-card
+title: Rituals          # optional
+entry_id: 0123abcd...   # optional: the viewer's own person by default
+hide_closed: false      # optional
+```
 
 ## Entitas
 

@@ -1,8 +1,6 @@
 # Rituals: guía de uso
 
-> **Estado:** versión 0.1 (beta). El panel lateral y la tarjeta del panel
-> de control llegarán en versiones posteriores; mientras tanto, las sesiones
-> se registran con servicios. Esta guía se actualiza con cada versión.
+> **Estado:** versión 0.1 (beta). Esta guía se actualiza con cada versión.
 
 ## Qué hace la integración
 
@@ -91,7 +89,8 @@ nada.
 - Un elemento: *Hecho*, *Posponer*, *Omitir*.
 
 La duración del aplazamiento se ajusta en las opciones de la persona
-(30 min por defecto). *Abrir* muestra la lista del día de la persona.
+(30 min por defecto). *Abrir* lleva al **panel Rituales**, directamente al ritual cuando la
+notificación muestra solo uno (una sesión se abre en modo guiado).
 
 ### Horas de silencio y privacidad
 
@@ -141,6 +140,43 @@ siguiente) y volver a empezar desde min. Nunca se aplica solo: responde con
 `rituals.accept_progression`. Una propuesta rechazada vuelve tras el mismo
 número de sesiones. `rituals.set_load` fija una carga a mano. El historial
 nunca se borra.
+
+## Panel y tarjeta
+
+### Panel lateral
+
+La entrada **Rituales** de la barra lateral está abierta a todos los
+usuarios: cada uno ve su propia persona (la vinculada a su usuario de Home
+Assistant) y los administradores pueden cambiar entre todas las personas.
+Tiene cuatro pestañas:
+
+- **Hoy**: la lista del día con *Hecho*, *Omitir*, *Posponer* y *Deshacer*.
+  Toca un ritual para ver su detalle: dosis, instrucciones, enlace y un
+  temporizador para las actividades con duración.
+- **Semana**: una cuadrícula ritual × día con el estado de cada ocurrencia y
+  el avance de las cuotas semanales; recorre las semanas pasadas.
+- **Sesiones**: el modo guiado, un ejercicio a la vez. Ajusta las
+  repeticiones de cada serie con − / +, inicia el temporizador de descanso,
+  salta un ejercicio, acepta o rechaza una progresión propuesta y mira la
+  evolución de la carga. *Terminar la sesión* la registra. *Programa*
+  muestra, importa o descarga el programa JSON.
+- **Historial**: los últimos días (de 7 a 365) y la exportación JSON.
+
+Todo se actualiza al instante cuando un ritual se marca en otro lugar
+(notificación, lista de tareas, automatización).
+
+### Tarjeta del panel de control
+
+La tarjeta muestra los rituales del día con sus botones y un acceso directo
+al panel. No hace falta añadir ningún recurso: busca *Rituals* en el
+selector de tarjetas o usa YAML:
+
+```yaml
+type: custom:rituals-card
+title: Rituals          # optional
+entry_id: 0123abcd...   # optional: the viewer's own person by default
+hide_closed: false      # optional
+```
 
 ## Entidades
 
