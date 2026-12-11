@@ -267,6 +267,34 @@ lalu menandai sesi selesai; sesi menjadi *sebagian* jika ada set yang kurang.
 Setiap latihan memiliki sensor: beban saat ini, sejak kapan, sesi terakhir,
 dan apakah kenaikan diusulkan.
 
+### Superset dan sirkuit
+
+Sesi terpandu mengikuti **rencana** yang dihitung Home Assistant: satu
+layar per set, dengan satu penghitung (dua untuk `per_side`).
+
+- **Superset** atau **sirkuit** dilakukan **per putaran**: A1 set 1, A2
+  set 1, istirahat, A1 set 2, A2 set 2, istirahat… Jumlah putaran blok
+  sama dengan latihan yang set-nya paling banyak; latihan dengan set lebih
+  sedikit keluar dari putaran terakhir. Blok **single** dilakukan latihan
+  demi latihan, semua set berturut-turut.
+- **Istirahat** datang setelah latihan terakhir setiap putaran (istirahat
+  blok, jika tidak ada istirahat program), juga sebelum blok berikutnya;
+  di dalam putaran latihan disambung (*Lanjut: A2 …*) kecuali latihan
+  punya istirahat sendiri. Layar istirahat mulai sendiri, memberi tahu
+  langkah berikutnya, dan menawarkan *Lewati istirahat* dan *+15 dtk*;
+  ponsel bergetar atau berbunyi di akhir jika browser mengizinkan.
+- Penghitung **terisi otomatis** dengan set yang sama dari sesi
+  sebelumnya, jika tidak dengan set sebelumnya di sesi ini, jika tidak
+  dengan batas bawah rentang. Latihan `time` punya pengatur waktu usaha.
+- *Sebelumnya* menyimpan nilai yang dimasukkan. *Lewati set ini*
+  melewatkan satu set; *Lewati latihan ini* menghapus set yang tersisa.
+- **Ringkasan** menampilkan semua set sebelum *Simpan sesi*: nilai bisa
+  dikoreksi di sana. Riwayatnya sama seperti latihan demi latihan.
+- Layar pembuka menawarkan urutan (*Per putaran* atau *Latihan demi
+  latihan*), diingat di perangkat ini. Layar tetap menyala selama sesi;
+  menutupnya meminta konfirmasi sebelum set hilang, dan sesi yang belum
+  disimpan dapat dilanjutkan dalam satu jam.
+
 ### Progresi ganda
 
 Setiap latihan memiliki rentang repetisi [min, max]. Saat **semua set**
@@ -292,7 +320,7 @@ dan administrator dapat berpindah antarorang. Panel ini punya enam tab:
   akan datang (sesi menampilkan layar pembukanya).
 - **Minggu**: kisi ritual × hari dengan status setiap kejadian dan kemajuan
   kuota mingguan; telusuri minggu-minggu sebelumnya.
-- **Sesi**: mode terpandu, satu latihan sekali waktu (*Selesai* pada baris
+- **Sesi**: mode terpandu, satu set sekali waktu (*Selesai* pada baris
   sesi juga membukanya). Atur repetisi setiap
   set dengan − / +, mulai pengatur waktu istirahat, lewati latihan, terima
   atau tolak progresi yang diusulkan dan lihat perkembangan beban. *Selesaikan

@@ -275,6 +275,36 @@ cambió) y marca la sesión como hecha; es *parcial* si faltan series. Cada
 ejercicio tiene un sensor: carga actual, desde cuándo, última sesión y si hay
 una progresión propuesta.
 
+### Superseries y circuitos
+
+La sesión guiada sigue un **plan** calculado por Home Assistant: una
+pantalla por serie, con un solo contador (dos para `per_side`).
+
+- Una **superserie** o un **circuito** se hace **por rondas**: A1 serie 1,
+  A2 serie 1, descanso, A1 serie 2, A2 serie 2, descanso… Un bloque tiene
+  tantas rondas como su ejercicio con más series; el que tiene menos sale
+  de las últimas rondas. Un bloque **single** se hace ejercicio por
+  ejercicio, todas las series seguidas.
+- El **descanso** llega tras el último ejercicio de cada ronda (el del
+  bloque, si no el del programa), también antes del bloque siguiente;
+  dentro de una ronda los ejercicios se encadenan (*Encadena: A2 …*) salvo
+  si un ejercicio tiene su propio descanso. La pantalla de descanso empieza
+  sola, anuncia lo siguiente y ofrece *Saltar el descanso* y *+15 s*; el
+  teléfono vibra o suena al final si el navegador lo permite.
+- El contador viene **prerrellenado** con la misma serie de la sesión
+  anterior, si no la serie anterior de esta sesión, si no el mínimo del
+  rango. Un ejercicio `time` tiene un temporizador de esfuerzo.
+- *Anterior* conserva los valores introducidos. *Saltar esta serie* omite
+  una serie; *Saltar este ejercicio* quita sus series restantes.
+- Un **resumen** muestra todas las series antes de *Guardar la sesión*:
+  ahí se corrige cualquier valor. El historial es el mismo que ejercicio
+  por ejercicio.
+- La pantalla de introducción ofrece el desarrollo (*Por rondas* o
+  *Ejercicio por ejercicio*), recordado en este dispositivo. La pantalla
+  se mantiene encendida durante la sesión; cerrarla pide confirmación
+  antes de perder las series, y una sesión sin guardar se puede reanudar
+  durante una hora.
+
 ### Doble progresión
 
 Cada ejercicio tiene un rango de repeticiones [min, max]. Cuando **todas las
@@ -301,7 +331,7 @@ Tiene seis pestañas:
   viene (una sesión muestra su pantalla de introducción).
 - **Semana**: una cuadrícula ritual × día con el estado de cada ocurrencia y
   el avance de las cuotas semanales; recorre las semanas pasadas.
-- **Sesiones**: el modo guiado, un ejercicio a la vez (*Hecho* en la línea
+- **Sesiones**: el modo guiado, una serie a la vez (*Hecho* en la línea
   de una sesión también lo abre). Ajusta las
   repeticiones de cada serie con − / +, inicia el temporizador de descanso,
   salta un ejercicio, acepta o rechaza una progresión propuesta y mira la

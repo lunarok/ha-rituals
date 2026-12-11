@@ -279,6 +279,36 @@ falls sie sich geändert hat) und markiert die Einheit als erledigt; sie ist
 *teilweise*, wenn Sätze fehlen. Jede Übung erhält einen Sensor: aktuelle
 Last, seit wann, letzte Einheit und ob eine Steigerung vorgeschlagen ist.
 
+### Supersätze und Zirkel
+
+Die geführte Einheit folgt einem von Home Assistant berechneten **Plan**:
+ein Bildschirm pro Satz, mit einem Zähler (zwei bei `per_side`).
+
+- Ein **Superset** oder **Zirkel** läuft **in Runden**: A1 Satz 1, A2
+  Satz 1, Pause, A1 Satz 2, A2 Satz 2, Pause… Ein Block hat so viele
+  Runden wie seine Übung mit den meisten Sätzen; eine mit weniger Sätzen
+  fällt aus den letzten Runden heraus. Ein **single**-Block läuft Übung
+  für Übung, alle Sätze am Stück.
+- Die **Pause** kommt nach der letzten Übung jeder Runde (Pause des
+  Blocks, sonst des Programms), auch vor dem nächsten Block; innerhalb
+  einer Runde folgen die Übungen direkt (*Weiter: A2 …*), außer eine Übung
+  hat eine eigene Pause. Der Pausenbildschirm startet von selbst, zeigt
+  das Nächste und bietet *Pause überspringen* und *+15 s*; am Ende
+  vibriert oder piept das Telefon, wenn der Browser es erlaubt.
+- Der Zähler ist **vorausgefüllt** mit demselben Satz der letzten Einheit,
+  sonst dem vorigen Satz dieser Einheit, sonst dem unteren Ende des
+  Bereichs. Eine `time`-Übung hat einen Belastungs-Timer.
+- *Zurück* behält die eingegebenen Werte. *Diesen Satz überspringen*
+  lässt einen Satz aus; *Übung überspringen* entfernt ihre restlichen
+  Sätze.
+- Eine **Übersicht** zeigt alle Sätze vor *Einheit speichern*: dort lässt
+  sich jeder Wert korrigieren. Der Verlauf ist derselbe wie Übung für
+  Übung.
+- Der Einführungsbildschirm bietet den Ablauf (*In Runden* oder *Übung für
+  Übung*), auf diesem Gerät gespeichert. Der Bildschirm bleibt während der
+  Einheit an; Schließen fragt nach, bevor Sätze verloren gehen, und eine
+  nicht gespeicherte Einheit lässt sich innerhalb einer Stunde fortsetzen.
+
 ### Doppelte Progression
 
 Jede Übung hat einen Wiederholungsbereich [min, max]. Wenn **alle Sätze** max
@@ -305,7 +335,7 @@ Es hat sechs Reiter:
   was kommt (eine Einheit zeigt ihren Einführungsbildschirm).
 - **Woche**: ein Raster Ritual × Tag mit dem Zustand jedes Vorkommens und
   dem Fortschritt der Wochenquoten; frühere Wochen lassen sich durchblättern.
-- **Trainings**: der geführte Modus, eine Übung nach der anderen (*Erledigt*
+- **Trainings**: der geführte Modus, ein Satz nach dem anderen (*Erledigt*
   in der Zeile eines Trainings öffnet ihn ebenfalls). Passen Sie
   die Wiederholungen jedes Satzes mit − / + an, starten Sie den Pausentimer,
   überspringen Sie eine Übung, nehmen Sie eine vorgeschlagene Steigerung an

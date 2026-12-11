@@ -196,6 +196,31 @@ export const STYLES = `
     font-variant-numeric: tabular-nums; }
   .set button { width: 48px; height: 48px; border-radius: 50%; font-size: 1.4em; padding: 0; }
   .timer { font-size: 2em; font-variant-numeric: tabular-nums; text-align: center; margin: 8px 0; }
+  .counter { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 12px 0; }
+  .counter .value { font-size: 2.2em; min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  .counter button { width: 56px; height: 56px; border-radius: 50%; font-size: 1.5em; padding: 0; }
+  .sides { display: flex; gap: 8px; justify-content: space-around; flex-wrap: wrap; }
+  .sides .side { display: block; text-align: center; font-size: .85em; color: var(--secondary-text-color); }
+  .sides .counter { gap: 8px; margin: 4px 0; }
+  .sides .counter button { width: 48px; height: 48px; }
+  .dots { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0; font-size: .85em; }
+  .dots span { display: inline-flex; align-items: center; gap: 3px; }
+  .dots b { margin-right: 3px; font-weight: 500; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--primary-color); box-sizing: border-box; }
+  .dots i.done { background: var(--primary-color); }
+  .dots i.now { background: var(--primary-color); box-shadow: 0 0 0 3px rgba(var(--rgb-primary-color, 3,169,244), .3); }
+  .dots i.skip { border-color: var(--disabled-text-color, #999); border-style: dashed; }
+  .chain { text-align: center; padding: 6px; border-radius: 8px; margin-bottom: 6px; font-size: .9em;
+    background: rgba(var(--rgb-primary-color, 3,169,244), .12); }
+  .timer.big { font-size: 3.4em; margin: 16px 0; }
+  .target { text-align: center; margin-top: 12px; }
+  .row-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: .9em; }
+  label.radio { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+  table.recap { border-collapse: collapse; }
+  table.recap th { text-align: left; font-weight: 500; padding: 4px 8px 4px 0; white-space: nowrap; }
+  table.recap td { padding: 2px; }
+  table.recap input { width: 3.6em; font: inherit; padding: 6px; border-radius: 6px; border: 1px solid var(--divider-color);
+    background: var(--secondary-background-color); color: var(--primary-text-color); }
   .block-note { padding: 4px 12px; margin: 8px 0; border-left: 3px solid var(--primary-color);
     background: var(--secondary-background-color); border-radius: 0 8px 8px 0; font-size: .9em; }
   .block-note .block { margin: 4px 0; }
@@ -431,7 +456,59 @@ function download(name, data) {
 }
 export { download };
 
-/** Guided session: one exercise at a time, sets, rest timer, progression. */
+const MODE_KEY = "rituals.session_mode";
+const RESUME_MS = 3600 * 1000;
+const MULTI = ["superset", "circuit"];
+
+/** localStorage / sessionStorage that never throws (private mode, quotas). */
+const storage = {
+  get(area, key) { try { return JSON.parse(window[area].getItem(key)); } catch (err) { return null; } },
+  set(area, key, value) { try { window[area].setItem(key, JSON.stringify(value)); } catch (err) { /* ignore */ } },
+  del(area, key) { try { window[area].removeItem(key); } catch (err) { /* ignore */ } },
+};
+
+/** Short vibration and beep at the end of a rest, when the browser allows it. */
+function restEndSignal() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (err) { /* ignore */ }
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+    osc.onended = () => ctx.close();
+  } catch (err) { /* ignore */ }
+}
+
+/** Keeps the screen on while the dialog is open (Screen Wake Lock), if available. */
+function keepAwake(dialog) {
+  let lock = null;
+  let active = true;
+  const request = async () => {
+    try { if (active && navigator.wakeLock && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen"); } catch (err) { lock = null; }
+  };
+  const onVisible = () => { if (document.visibilityState === "visible" && (!lock || lock.released)) request(); };
+  document.addEventListener("visibilitychange", onVisible);
+  dialog.addEventListener("close", () => {
+    active = false;
+    document.removeEventListener("visibilitychange", onVisible);
+    try { lock && lock.release(); } catch (err) { /* ignore */ }
+  });
+  request();
+}
+
+const clock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+/**
+ * Guided session following the plan computed by Home Assistant: one screen
+ * per set; supersets and circuits round by round (or exercise by exercise),
+ * rest screens, a recap to correct the values, then log_session.
+ */
 export async function openSessionDialog(root, { api, entryId, ritualId, item, exerciseId, t, onChange, preview = false }) {
   const dialog = makeDialog(root, item ? item.name : "…");
   const body = dialog.querySelector(".body");
@@ -456,146 +533,370 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
     });
     return dialog;
   }
-  const exercises = data.program.blocks.flatMap((b) => b.exercises);
-  // Block note shown on the first exercise of its block.
-  const blockNotes = {};
-  for (const block of data.program.blocks) if (block.note && block.exercises.length) blockNotes[block.exercises[0].id] = block.note;
+  const blocks = data.program.blocks;
+  const exercises = blocks.flatMap((b) => b.exercises);
+  const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));
+  const blockOf = {};
+  for (const block of blocks) for (const e of block.exercises) blockOf[e.id] = block;
+  const hasRounds = blocks.some((b) => MULTI.includes(b.type) && b.exercises.length > 1);
   const notes = data.program.notes;
   const instructions = data.instructions && data.instructions.trim() !== (notes || "").trim() ? data.instructions : "";
-  // Intro screen first (not when the link asks for a given exercise).
-  let intro = !exerciseId || preview;
-  let started = !intro;
+  const saveKey = `rituals.session.${entryId}.${ritualId}`;
+  const fresh = () => ({
+    mode: storage.get("localStorage", MODE_KEY) === "exercise" ? "exercise" : "rounds",
+    pos: 0, values: {}, done: {}, skipped: {}, skippedEx: {}, started: false, since: Date.now(),
+  });
+  let st = fresh();
+  const saved = storage.get("sessionStorage", saveKey);
+  let pending = saved && saved.started && Date.now() - saved.ts < RESUME_MS ? saved : null;
+  let screen = exerciseId || preview ? (preview ? "intro" : "step") : "intro";
+  let chainNote = "";
+  let finished = false;
+
+  const key = (step) => `${step.exercise}|${step.set}`;
+  const steps = () => ((st.mode === "exercise" ? data.plan_by_exercise : data.plan) || [])
+    .filter((s) => !st.skippedEx[s.exercise] || st.done[key(s)]);
+  const persist = () => { if (st.started && !finished) storage.set("sessionStorage", saveKey, { ...st, ts: Date.now() }); };
+  const anyDone = () => Object.keys(st.done).length > 0;
+  if (exerciseId) {
+    st.started = true;
+    st.pos = Math.max(0, steps().findIndex((s) => s.exercise === exerciseId));
+  }
+  const stateOf = (id) => data.exercises[id] || {};
+  const exAt = (id) => atLevel(byId[id], stateOf(id).load);
+  // Last session's values, if done at the same level (a new level restarts at its min).
+  const lastOf = (id) => {
+    const state = stateOf(id);
+    return (state.history || []).slice(-1).filter((h) => byId[id].load?.type !== "level" || h.load === state.load)[0];
+  };
+  /** Pre-fill: same set last session, else previous set today, else the bottom of the range. */
+  const valueOf = (step) => {
+    const mine = (st.values[step.exercise] = st.values[step.exercise] || {});
+    if (mine[step.set] !== undefined) return mine[step.set];
+    const ex = exAt(step.exercise);
+    const last = lastOf(step.exercise);
+    const i = step.set - 1;
+    let value;
+    if (last && last.reps[i] !== undefined) {
+      value = ex.per_side ? (last.sides && last.sides[i] ? [...last.sides[i]] : [last.reps[i], last.reps[i]]) : last.reps[i];
+    } else if (mine[step.set - 1] !== undefined) {
+      value = Array.isArray(mine[step.set - 1]) ? [...mine[step.set - 1]] : mine[step.set - 1];
+    } else {
+      const base = ex.load?.type === "time" && typeof stateOf(step.exercise).load === "number" ? stateOf(step.exercise).load : ex.reps.min;
+      value = ex.per_side ? [base, base] : base;
+    }
+    mine[step.set] = value;
+    return value;
+  };
+
+  // Close: ask before losing the sets entered.
+  const oldClose = dialog.querySelector("[data-close]");
+  const closeButton = oldClose.cloneNode(true);
+  oldClose.replaceWith(closeButton);
+  const askClose = () => {
+    if (!st.started || finished || !anyDone()) { storage.del("sessionStorage", saveKey); dialog.close(); return; }
+    screen = "confirm";
+    render();
+  };
+  closeButton.addEventListener("click", askClose);
+  dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); askClose(); });
   if (notes || instructions) {
     const info = document.createElement("button");
     info.className = "icon";
     info.dataset.notes = "";
     info.title = t("program_notes");
     info.innerHTML = `<ha-icon icon="mdi:information-outline"></ha-icon>`;
-    dialog.querySelector("[data-close]").before(info);
-    info.addEventListener("click", () => { intro = true; render(); });
+    closeButton.before(info);
+    info.addEventListener("click", () => { screen = "intro"; render(); });
   }
-  const logged = {};
-  const skipped = new Set();
-  let index = Math.max(0, exercises.findIndex((e) => e.id === exerciseId));
-  for (const base of exercises) {
-    const state = data.exercises[base.id] || {};
-    const ex = atLevel(base, state.load);
-    // A new level is a new variant: start from its min, not from the last level's reps.
-    const last = (state.history || []).slice(-1)
-      .filter((h) => base.load?.type !== "level" || h.load === state.load)[0];
-    logged[ex.id] = Array.from({ length: ex.sets }, (_, i) => {
-      const value = (last && last.reps[i]) ?? ex.reps.min;
-      if (!ex.per_side) return value;
-      return (last && last.sides && last.sides[i]) ? [...last.sides[i]] : [value, value];
-    });
-  }
-  const restOf = (ex) => data.exercises[ex.id]?.rest ?? data.program.rest_seconds;
-  const stepper = (value, i, side) => `<button data-step="-1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>−</button>
-        <span class="value">${value}</span>
-        <button data-step="1" data-set="${i}" ${side !== undefined ? `data-side="${side}"` : ""}>+</button>`;
+
+  let timer = null;
+  const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
+  dialog.addEventListener("close", stopTimer);
+
+  const stepper = (value, side) => `<div class="counter"><button data-step="-1" ${side !== undefined ? `data-side="${side}"` : ""}>−</button>
+      <span class="value">${value}</span>
+      <button data-step="1" ${side !== undefined ? `data-side="${side}"` : ""}>+</button></div>`;
+  const where = (step) => (st.mode === "rounds" && MULTI.includes(blockOf[step.exercise].type) && blockOf[step.exercise].exercises.length > 1
+    ? t("round_of", { round: step.round, rounds: step.rounds })
+    : t("set_of", { set: step.set, sets: step.sets }));
+  const progress = (step) => {
+    const block = blockOf[step.exercise];
+    return `<div class="dots">${block.exercises.filter((e) => !st.skippedEx[e.id] || Object.keys(st.done).some((k) => k.startsWith(`${e.id}|`))).map((e) => {
+      const index = block.exercises.indexOf(e);
+      const dots = Array.from({ length: e.sets }, (_, i) => {
+        const k = `${e.id}|${i + 1}`;
+        const cls = k === key(step) ? "now" : st.done[k] ? "done" : st.skipped[k] ? "skip" : "";
+        return `<i class="${cls}"></i>`;
+      }).join("");
+      return `<span><b>${esc(block.id)}${index + 1}</b> ${dots}</span>`;
+    }).join("")}</div>`;
+  };
+  const nextLabel = (step) => {
+    const ex = byId[step.exercise];
+    return MULTI.includes(blockOf[step.exercise].type) && st.mode === "rounds" && blockOf[step.exercise].exercises.length > 1
+      ? t("next_up", { label: step.label, name: ex.name, round: step.round })
+      : t("next_up_set", { label: step.label, name: ex.name, set: step.set });
+  };
+
   const renderIntro = () => {
+    const resumable = pending && !st.started;
     body.innerHTML = `<h3 style="margin:4px 0">${esc(data.program.name)}</h3>
-      <div class="muted">${t("session_summary", { blocks: data.program.blocks.length, exercises: exercises.length, minutes: data.minutes ?? "?" })}</div>
-      ${mdSlot(notes)}${mdSlot(instructions)}`;
+      <div class="muted">${t("session_summary", { blocks: blocks.length, exercises: exercises.length, minutes: data.minutes ?? "?" })}</div>
+      ${mdSlot(notes)}${mdSlot(instructions)}
+      ${hasRounds && !preview ? `<div class="block"><div class="muted">${t("mode_label")}</div>
+        <label class="radio"><input type="radio" name="mode" value="rounds" ${st.mode === "rounds" ? "checked" : ""} ${st.started ? "disabled" : ""}> ${t("mode_rounds")}</label>
+        <label class="radio"><input type="radio" name="mode" value="exercise" ${st.mode === "exercise" ? "checked" : ""} ${st.started ? "disabled" : ""}> ${t("mode_exercise")}</label></div>` : ""}
+      ${resumable ? `<p class="proposal">${t("resume_found", { time: new Date(pending.since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</p>` : ""}`;
     renderMarkdown(body);
     foot.innerHTML = preview ? `<button data-close-foot>${t("close")}</button>`
-      : `<button class="primary" data-begin>${t(started ? "resume" : "begin")}</button>`;
+      : resumable ? `<button data-restart>${t("restart")}</button><button class="primary" data-resume>${t("resume")}</button>`
+        : `<button class="primary" data-begin>${t(st.started ? "resume" : "begin")}</button>`;
   };
-  const render = () => {
-    if (intro) { renderIntro(); return; }
-    const state = data.exercises[exercises[index].id] || {};
-    const ex = atLevel(exercises[index], state.load);
-    const history = state.history || [];
-    const last = history.slice(-1)[0];
+
+  const renderStep = () => {
+    const list = steps();
+    if (!list.length) { screen = "recap"; renderRecap(); return; }
+    st.pos = Math.min(st.pos, list.length - 1);
+    const step = list[st.pos];
+    const ex = exAt(step.exercise);
+    const state = stateOf(step.exercise);
+    const value = valueOf(step);
     const unit = ex.load?.type === "time" ? t("seconds") : t("reps");
-    const proposal = state.proposal;
-    body.innerHTML = `
-      <div class="muted">${t("exercise_of", { index: index + 1, total: exercises.length })}</div>
-      ${blockNotes[ex.id] ? `<div class="block-note">${mdSlot(blockNotes[ex.id])}</div>` : ""}
-      <h3 style="margin:4px 0">${esc(ex.name)}</h3>
+    const block = blockOf[step.exercise];
+    const firstOfExercise = list.findIndex((s) => s.exercise === step.exercise) === st.pos;
+    const note = step.first_in_block && block.note && !list.slice(0, st.pos).some((s) => s.block === step.block)
+      ? `<div class="block-note">${mdSlot(block.note)}</div>` : "";
+    const guide = ex.instructions
+      ? (step.round > 1 || step.set > 1 ? `<details class="block"><summary>${t("instructions")}</summary>${mdSlot(ex.instructions)}</details>` : mdSlot(ex.instructions))
+      : "";
+    const proposal = firstOfExercise && state.proposal ? `<div class="proposal block">${t("progression", { from: state.proposal.from, to: state.proposal.to, reps: state.proposal.reps })}
+        <div class="actions" style="margin-top:8px"><button data-decide="0">${t("refuse")}</button>
+        <button class="primary" data-decide="1">${t("accept")}</button></div></div>` : "";
+    const last = lastOf(step.exercise);
+    body.innerHTML = `${chainNote ? `<div class="chain">${esc(chainNote)}</div>` : ""}
+      <div class="muted">${t("block", { id: block.id })} · ${where(step)}</div>
+      ${progress(step)}${note}
+      <h3 style="margin:4px 0">${esc(step.label)} · ${esc(ex.name)}</h3>
       <div>${t("load")}: <b>${loadLabel(ex, state, t)}</b>
         ${state.since ? `<span class="muted">${t("since", { date: state.since })}</span>` : ""}</div>
       ${last ? `<div class="muted">${t("last_session", { date: last.date, reps: last.reps.join(" · ") })}</div>` : ""}
-      ${proposal ? `<div class="proposal block">${t("progression", { from: proposal.from, to: proposal.to, reps: proposal.reps })}
-        <div class="actions" style="margin-top:8px"><button data-decide="0">${t("refuse")}</button>
-        <button class="primary" data-decide="1">${t("accept")}</button></div></div>` : ""}
-      ${mdSlot(ex.instructions)}
+      ${proposal}${guide}
       ${ex.media ? `<div class="block"><a href="${esc(ex.media)}" target="_blank" rel="noopener">${t("media")}</a></div>` : ""}
-      <div class="muted">${ex.reps.min === ex.reps.max ? ex.reps.min : `${ex.reps.min}–${ex.reps.max}`} ${unit}${ex.per_side ? ` ${t("per_side")}` : ""}</div>
-      <div class="sets">${logged[ex.id].map((value, i) => ex.per_side
-        ? `<div class="set"><span class="label">${t("set", { index: i + 1 })}</span>
-            <span class="side">${t("left")}</span>${stepper(value[0], i, 0)}
-            <span class="side">${t("right")}</span>${stepper(value[1], i, 1)}</div>`
-        : `<div class="set"><span class="label">${t("set", { index: i + 1 })}</span>${stepper(value, i)}</div>`).join("")}</div>
-      <label><input type="checkbox" data-skip ${skipped.has(ex.id) ? "checked" : ""}> ${t("skip_exercise")}</label>
-      ${restOf(ex) > 0
-        ? `<div class="timer" data-rest>${restOf(ex)}</div>
-           <div class="actions" style="justify-content:center"><button data-rest-btn>${t("rest", { seconds: restOf(ex) })}</button></div>`
-        : `<p class="muted" style="text-align:center">${t("chained")}</p>`}
-      ${sparkline(history)}`;
+      <div class="muted target">${t("set", { index: step.set })} · ${ex.reps.min === ex.reps.max ? ex.reps.min : `${ex.reps.min}–${ex.reps.max}`} ${unit}${ex.per_side ? ` ${t("per_side")}` : ""}</div>
+      ${ex.per_side
+        ? `<div class="sides"><div><span class="side">${t("left")}</span>${stepper(value[0], 0)}</div><div><span class="side">${t("right")}</span>${stepper(value[1], 1)}</div></div>`
+        : stepper(value)}
+      ${step.timed ? `<div class="timer" data-effort>${clock(Number(ex.per_side ? value[0] : value))}</div>
+        <div class="actions" style="justify-content:center"><button data-effort-btn>${t("effort_start")}</button></div>` : ""}
+      <div class="row-actions"><button data-skip-set>${t("skip_set")}</button>
+        <label><input type="checkbox" data-skip-ex> ${t("skip_exercise")}</label></div>`;
+    chainNote = "";
     renderMarkdown(body);
-    if (restOf(ex) > 0) countdown(dialog, restOf(ex), t, "[data-rest]", "[data-rest-btn]");
-    foot.innerHTML = `<button data-nav="-1" ${index === 0 ? "disabled" : ""}>${t("previous")}</button>
-      ${index < exercises.length - 1
-        ? `<button class="primary" data-nav="1">${t("next")}</button>`
-        : `<button class="primary" data-finish>${t("finish")}</button>`}`;
+    foot.innerHTML = `<button data-prev ${st.pos === 0 ? "disabled" : ""}>${t("previous")}</button>
+      <button class="primary" data-set-done>${t("set_done")}</button>`;
   };
+
+  const renderRest = (seconds, next) => {
+    stopTimer();
+    let left = seconds;
+    body.innerHTML = `<div class="muted" style="text-align:center">${t("rest_title")}</div>
+      <div class="timer big" data-rest>${clock(left)}</div>
+      <p style="text-align:center">${esc(next ? nextLabel(next) : "")}</p>
+      <div class="actions" style="justify-content:center"><button data-plus>${t("plus15")}</button></div>`;
+    foot.innerHTML = `<button data-prev>${t("previous")}</button><button class="primary" data-skip-rest>${t("skip_rest")}</button>`;
+    const shown = body.querySelector("[data-rest]");
+    timer = setInterval(() => {
+      left -= 1;
+      shown.textContent = clock(Math.max(0, left));
+      if (left <= 0) {
+        stopTimer();
+        restEndSignal();
+        go(1);
+      }
+    }, 1000);
+    body.querySelector("[data-plus]").addEventListener("click", () => { left += 15; shown.textContent = clock(left); });
+  };
+
+  const renderRecap = () => {
+    const rows = exercises.map((e) => {
+      const sets = Array.from({ length: e.sets }, (_, i) => i + 1).filter((n) => st.done[`${e.id}|${n}`]);
+      if (!sets.length) return "";
+      const cells = sets.map((n) => {
+        const v = st.values[e.id][n];
+        return e.per_side
+          ? `<td><input type="number" min="0" inputmode="numeric" data-recap="${esc(e.id)}" data-set="${n}" data-side="0" value="${v[0]}">
+              <input type="number" min="0" inputmode="numeric" data-recap="${esc(e.id)}" data-set="${n}" data-side="1" value="${v[1]}"></td>`
+          : `<td><input type="number" min="0" inputmode="numeric" data-recap="${esc(e.id)}" data-set="${n}" value="${v}"></td>`;
+      }).join("");
+      return `<tr><th>${esc(e.name)}</th>${cells}</tr>`;
+    }).join("");
+    const most = Math.max(0, ...exercises.map((e) => e.sets));
+    const head = `<tr><th></th>${Array.from({ length: most }, (_, i) => `<td class="muted" style="text-align:center">${i + 1}</td>`).join("")}</tr>`;
+    body.innerHTML = `<h3 style="margin:4px 0">${t("recap_title")}</h3>
+      ${rows ? `<div class="scroll"><table class="recap">${head}${rows}</table></div>` : `<p class="muted">${t("recap_empty")}</p>`}`;
+    foot.innerHTML = `<button data-prev>${t("previous")}</button>
+      <button class="primary" data-save ${rows ? "" : "disabled"}>${t("save_session")}</button>`;
+  };
+
+  const renderConfirm = () => {
+    body.innerHTML = `<p>${t("abandon_title")}</p>`;
+    foot.innerHTML = `<button data-abandon>${t("abandon")}</button><button class="primary" data-keep>${t("keep_going")}</button>`;
+  };
+
+  let back = "step";
+  const render = () => {
+    stopTimer();
+    if (screen !== "confirm") back = screen === "rest" ? "step" : screen;
+    if (screen === "intro") renderIntro();
+    else if (screen === "recap") renderRecap();
+    else if (screen === "confirm") renderConfirm();
+    else renderStep();
+  };
+  const go = (delta) => {
+    const list = steps();
+    const pos = st.pos + delta;
+    if (pos >= list.length) { screen = "recap"; render(); persist(); return; }
+    st.pos = Math.max(0, pos);
+    screen = "step";
+    render();
+    persist();
+  };
+  const start = () => {
+    if (!st.started) {
+      st.started = true;
+      st.since = Date.now();
+      keepAwake(dialog);
+    }
+    screen = "step";
+    render();
+    persist();
+  };
+
   body.addEventListener("click", async (ev) => {
     const button = ev.target.closest("button");
     if (!button) return;
-    const ex = exercises[index];
-    if (button.dataset.step) {
-      const i = Number(button.dataset.set);
-      const step = Number(button.dataset.step);
+    const list = steps();
+    const step = list[st.pos];
+    if (button.dataset.step && step) {
+      const delta = Number(button.dataset.step);
+      const mine = st.values[step.exercise];
       let shown;
       if (button.dataset.side !== undefined) {
         const side = Number(button.dataset.side);
-        logged[ex.id][i][side] = Math.max(0, logged[ex.id][i][side] + step);
-        shown = logged[ex.id][i][side];
+        mine[step.set][side] = Math.max(0, mine[step.set][side] + delta);
+        shown = mine[step.set][side];
       } else {
-        logged[ex.id][i] = Math.max(0, logged[ex.id][i] + step);
-        shown = logged[ex.id][i];
+        mine[step.set] = Math.max(0, mine[step.set] + delta);
+        shown = mine[step.set];
       }
-      const value = step < 0 ? button.nextElementSibling : button.previousElementSibling;
-      value.textContent = shown;
-    } else if (button.dataset.decide) {
-      data = { ...data, ...(await api.decide(entryId, ritualId, ex.id, button.dataset.decide === "1")) };
+      button.parentElement.querySelector(".value").textContent = shown;
+      const effort = body.querySelector("[data-effort]");
+      if (effort && !timer) effort.textContent = clock(Number(Array.isArray(mine[step.set]) ? mine[step.set][0] : mine[step.set]));
+      persist();
+    } else if (button.dataset.decide && step) {
+      data = { ...data, ...(await api.decide(entryId, ritualId, step.exercise, button.dataset.decide === "1")) };
       render();
       onChange && onChange();
+    } else if (button.dataset.skipSet !== undefined && step) {
+      st.skipped[key(step)] = true;
+      delete st.done[key(step)];
+      go(1);
+    } else if (button.dataset.effortBtn !== undefined && step) {
+      if (timer) { stopTimer(); button.textContent = t("effort_start"); return; }
+      const value = st.values[step.exercise][step.set];
+      let left = Number(Array.isArray(value) ? value[0] : value);
+      const shown = body.querySelector("[data-effort]");
+      button.textContent = t("timer_pause");
+      timer = setInterval(() => {
+        left -= 1;
+        shown.textContent = clock(Math.max(0, left));
+        if (left <= 0) { stopTimer(); shown.textContent = t("timer_done"); button.textContent = t("effort_start"); restEndSignal(); }
+      }, 1000);
     }
   });
   body.addEventListener("change", (ev) => {
-    if (ev.target.matches("[data-skip]")) {
-      const id = exercises[index].id;
-      ev.target.checked ? skipped.add(id) : skipped.delete(id);
+    const el = ev.target;
+    if (el.matches("[name=mode]")) {
+      st.mode = el.value;
+      storage.set("localStorage", MODE_KEY, el.value);
+    } else if (el.matches("[data-skip-ex]") && el.checked) {
+      const step = steps()[st.pos];
+      st.skippedEx[step.exercise] = true;
+      // The remaining sets go; the ones done stay.
+      const list = steps();
+      const next = list.findIndex((s, i) => i >= st.pos && s.exercise !== step.exercise);
+      st.pos = next < 0 ? list.length : next;
+      if (st.pos >= list.length) { screen = "recap"; render(); } else render();
+      persist();
+    } else if (el.matches("[data-recap]")) {
+      const values = st.values[el.dataset.recap];
+      const n = Number(el.dataset.set);
+      const v = Math.max(0, Math.round(Number(el.value) || 0));
+      if (el.dataset.side !== undefined) values[n][Number(el.dataset.side)] = v;
+      else values[n] = v;
+      persist();
     }
   });
   foot.addEventListener("click", async (ev) => {
     const button = ev.target.closest("button");
     if (!button) return;
-    if (button.dataset.closeFoot !== undefined) { dialog.close(); return; }
-    if (button.dataset.begin !== undefined) {
-      intro = false;
-      started = true;
+    const d = button.dataset;
+    if (d.closeFoot !== undefined) { dialog.close(); return; }
+    if (d.begin !== undefined) { start(); return; }
+    if (d.resume !== undefined) {
+      st = { ...fresh(), ...pending };
+      pending = null;
+      st.started = false;
+      start();
+      return;
+    }
+    if (d.restart !== undefined) {
+      pending = null;
+      storage.del("sessionStorage", saveKey);
       render();
       return;
     }
-    if (button.dataset.nav) {
-      index += Number(button.dataset.nav);
-      render();
+    if (d.keep !== undefined) { screen = back; render(); return; }
+    if (d.abandon !== undefined) { finished = true; storage.del("sessionStorage", saveKey); dialog.close(); return; }
+    if (d.prev !== undefined) {
+      if (screen === "recap") { screen = "step"; st.pos = Math.max(0, steps().length - 1); render(); return; }
+      if (screen === "rest") { screen = "step"; render(); return; }
+      go(-1);
       return;
     }
-    if (button.dataset.finish !== undefined) {
+    if (d.skipRest !== undefined) { go(1); return; }
+    if (d.setDone !== undefined) {
+      const list = steps();
+      const step = list[st.pos];
+      st.done[key(step)] = true;
+      delete st.skipped[key(step)];
+      const next = list[st.pos + 1];
+      if (!next) { screen = "recap"; render(); persist(); return; }
+      if (step.rest_after > 0) {
+        screen = "rest";
+        persist();
+        renderRest(step.rest_after, next);
+        return;
+      }
+      chainNote = t("chain", { label: next.label, name: byId[next.exercise].name });
+      go(1);
+      return;
+    }
+    if (d.save !== undefined) {
       button.disabled = true;
-      const payload = exercises.filter((e) => !skipped.has(e.id))
-        .map((e) => ({ exercise: e.id, reps: logged[e.id] }));
+      const payload = exercises.map((e) => {
+        const sets = Array.from({ length: e.sets }, (_, i) => i + 1).filter((n) => st.done[`${e.id}|${n}`]);
+        return { exercise: e.id, reps: sets.map((n) => st.values[e.id][n]) };
+      }).filter((row) => row.reps.length);
       try {
         const result = await api.logSession(entryId, ritualId, payload, item && item.id);
+        finished = true;
+        storage.del("sessionStorage", saveKey);
         body.innerHTML = `<p>${t("session_saved")}</p>${result.proposals.length
           ? `<p>${t("proposals")}</p><ul>${result.proposals.map((p) => `<li>${esc(p.name)}: ${esc(p.from)} → ${esc(p.to)}</li>`).join("")}</ul>`
           : ""}`;
-        foot.innerHTML = `<button class="primary" data-close-end>${t("close")}</button>`;
-        foot.querySelector("[data-close-end]").addEventListener("click", () => dialog.close());
+        foot.innerHTML = `<button class="primary" data-close-foot>${t("close")}</button>`;
         onChange && onChange();
       } catch (err) {
         button.disabled = false;
@@ -603,6 +904,7 @@ export async function openSessionDialog(root, { api, entryId, ritualId, item, ex
       }
     }
   });
+  if (screen === "step") keepAwake(dialog);
   render();
   return dialog;
 }

@@ -30,7 +30,7 @@ Sample data, from the test environment.
 
 | Instructions (Markdown) | Guided session | Program editor | Dashboard card |
 | --- | --- | --- | --- |
-| ![A ritual with Markdown instructions and its timer](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/dialog-markdown.png) | ![Guided session: sets, rest timer, progression proposal](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/session-guided.png) | ![Visual program editor](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/program-editor.png) | ![Dashboard card](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/card.png) |
+| ![A ritual with Markdown instructions and its timer](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/dialog-markdown.png) | ![Guided session: one set per screen, superset round by round](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/session-guided.png) | ![Visual program editor](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/program-editor.png) | ![Dashboard card](https://raw.githubusercontent.com/lunarok/ha-rituals/main/docs/images/card.png) |
 
 ## Status
 
@@ -73,7 +73,8 @@ Stable since 0.12.0. Available now:
   push-ups); optional `notes` on the program and `note` on a block, shown in
   the guided session;
 - a **sidebar panel** for every user (Today, Tomorrow, Week, Sessions in
-  guided mode with an intro screen and program notes, Statistics by week or
+  guided mode, one set per screen, supersets and circuits round by round,
+  with an intro screen and program notes, Statistics by week or
   by day, History) and a **dashboard card** `custom:rituals-card` (rituals of the
   day), both shipped with the integration: no resource to add. A page left
   open across an update offers to reload;
