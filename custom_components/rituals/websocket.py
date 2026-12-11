@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES, DOMAIN
 from .engine import program as prog
 from .engine import schedule
+from .engine import session as session_engine
 from .engine import stats as stats_engine
 from .engine.levels import level_names
 from .engine.model import Occurrence, QuotaPeriod
@@ -345,6 +346,9 @@ def _session_dict(manager: RitualsManager, ritual_id: str) -> dict[str, Any]:
         "instructions": cfg.instructions,
         "program": program,
         "minutes": prog.estimated_minutes(program) if program else None,
+        # Steps of the guided session, by rounds (default) or exercise by exercise.
+        "plan": session_engine.build_plan(program, "rounds") if program else [],
+        "plan_by_exercise": session_engine.build_plan(program, "exercise") if program else [],
         "exercises": exercises,
     }
 

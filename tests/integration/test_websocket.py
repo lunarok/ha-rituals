@@ -375,6 +375,8 @@ async def test_tomorrow_and_session_intro(hass: HomeAssistant, entry, hass_ws_cl
     assert session["program"]["notes"] == "Breathe out on effort."
     assert session["program"]["blocks"][0]["note"] == "Alternate A1 and A2."
     assert session["minutes"] >= 5
+    assert [(s["exercise"], s["set"]) for s in session["plan"]] == [("squat", 1), ("squat", 2)]
+    assert session["plan_by_exercise"] == session["plan"]
     await client.send_json_auto_id({"type": "rituals/today", "entry_id": entry.entry_id})
     rituals = {r["name"]: r for r in (await client.receive_json())["result"]["rituals"]}
     assert rituals["Gym"]["notes"] == "Breathe out on effort."

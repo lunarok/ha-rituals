@@ -277,6 +277,35 @@ charge, si elle a changé) et marque la séance faite ; elle est *partielle*
 s'il manque des séries. Chaque exercice a un capteur : charge actuelle,
 depuis quand, dernière séance et progression proposée ou non.
 
+### Supersets et circuits
+
+La séance guidée suit un **plan** calculé par Home Assistant : un écran
+par série, avec un seul compteur (deux pour `per_side`).
+
+- Un **superset** ou un **circuit** se fait **par tours** : A1 série 1, A2
+  série 1, repos, A1 série 2, A2 série 2, repos… Un bloc compte autant de
+  tours que son exercice qui a le plus de séries ; celui qui en a moins
+  sort des derniers tours. Un bloc **single** se fait exercice par
+  exercice, toutes les séries à la suite.
+- Le **repos** tombe après le dernier exercice de chaque tour (le repos du
+  bloc, à défaut celui du programme), aussi avant le bloc suivant ; dans
+  un tour, les exercices s'enchaînent (*Enchaînez : A2 …*) sauf si un
+  exercice a son propre repos. L'écran de repos démarre tout seul, annonce
+  la suite et propose *Passer le repos* et *+15 s* ; le téléphone vibre ou
+  sonne à la fin si le navigateur le permet.
+- Le compteur est **pré-rempli** avec la même série de la séance
+  précédente, sinon la série précédente de cette séance, sinon le bas de
+  la plage. Un exercice `time` a un minuteur d'effort.
+- *Précédent* garde les valeurs saisies. *Passer cette série* retire une
+  série ; *Passer cet exercice* retire ses séries restantes.
+- Un **récapitulatif** montre toutes les séries avant *Enregistrer la
+  séance* : on y corrige une valeur. L'historique est le même qu'en mode
+  exercice par exercice.
+- L'écran d'introduction propose le déroulé (*Par tours* ou *Exercice par
+  exercice*), mémorisé sur cet appareil. L'écran reste allumé pendant la
+  séance ; le fermer demande confirmation avant de perdre les séries, et
+  une séance non enregistrée peut être reprise dans l'heure.
+
 ### Double progression
 
 Chaque exercice a une plage de répétitions [min, max]. Quand **toutes les
@@ -303,7 +332,7 @@ l'autre. Il a six onglets :
   ce qui arrive (une séance montre son écran d'introduction).
 - **Semaine** : une grille rituel × jour avec l'état de chaque occurrence et
   l'avancement des quotas hebdomadaires ; naviguez dans les semaines passées.
-- **Séances** : le mode guidé, un exercice à la fois (*Fait* sur la ligne
+- **Séances** : le mode guidé, une série à la fois (*Fait* sur la ligne
   d'une séance l'ouvre aussi). Ajustez les
   répétitions de chaque série avec − / +, lancez le minuteur de repos,
   passez un exercice, acceptez ou refusez une progression proposée et voyez

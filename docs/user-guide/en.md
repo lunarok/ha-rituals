@@ -261,6 +261,34 @@ changed) and marks the session done; it is *partial* when sets are missing.
 Each exercise gets a sensor: current load, since when, last session and
 whether a progression is proposed.
 
+### Supersets and circuits
+
+The guided session follows a **plan** computed by Home Assistant: one
+screen per set, with a single counter (two for `per_side`).
+
+- A **superset** or **circuit** is done **round by round**: A1 set 1, A2
+  set 1, rest, A1 set 2, A2 set 2, rest… A block has as many rounds as its
+  exercise with the most sets; one with fewer sets drops out of the last
+  rounds. A **single** block is done exercise by exercise, all sets in a
+  row.
+- **Rest** comes after the last exercise of each round (the block's rest,
+  else the program's), also before the next block; inside a round the
+  exercises are chained (*Chain: A2 …*) unless an exercise sets its own
+  rest. A rest screen starts by itself, says what comes next and offers
+  *Skip the rest* and *+15 s*; the phone vibrates or beeps at the end when
+  the browser allows it.
+- The counter is **pre-filled** with the same set of the last session, else
+  the previous set of this session, else the bottom of the range. A
+  `time` exercise has an effort timer.
+- *Previous* keeps the values entered. *Skip this set* leaves one set out;
+  *Skip this exercise* removes its remaining sets.
+- A **recap** shows every set before *Save the session*: correct any value
+  there. The history is the same as exercise by exercise.
+- The intro screen offers the order (*By rounds* or *Exercise by
+  exercise*), remembered on this device. The screen stays on during the
+  session; closing it asks before losing the sets, and a session left
+  unsaved can be resumed within the hour.
+
 ### Double progression
 
 Each exercise has a rep range [min, max]. When **every set** reaches max for
@@ -285,7 +313,7 @@ administrators can switch between all people. It has six tabs:
   (a session shows its intro screen).
 - **Week**: a grid ritual × day with the state of each occurrence and the
   progress of weekly quotas; browse past weeks.
-- **Sessions**: the guided mode, one exercise at a time (*Done* on a
+- **Sessions**: the guided mode, one set at a time (*Done* on a
   session's line opens it too). Adjust the reps of
   each set with − / +, start the rest timer, skip an exercise, accept or
   refuse a proposed progression and see the trend of the load. *Finish the
