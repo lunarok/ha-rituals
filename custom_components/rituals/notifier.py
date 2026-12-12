@@ -12,6 +12,7 @@ the same tag, so each update replaces the previous one.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 from typing import Any
@@ -90,6 +91,12 @@ class RitualsNotifier:
         self._due: list[str] = []  # what its "Done" button validates
         self._current: list[str] = []  # items due at the last audible update
         self._moment: datetime | None = None  # reminder moment in the title
+        # Times each late item rode along with other reminders (audible updates).
+        self._carried: dict[str, int] = {}
+        # One update at a time, in order: the phone must get them in sequence.
+        self._lock = asyncio.Lock()
+        # While a phone action closes several items, one update at the end.
+        self._batching = False
         self._unsub_timer: CALLBACK_TYPE | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
 
@@ -153,10 +160,16 @@ class RitualsNotifier:
 
     @callback
     def _handle_change(self) -> None:
+        if self._batching:
+            return
         self.hass.async_create_task(self.async_refresh(silent=True))
 
     async def async_refresh(self, *, silent: bool) -> None:
         """Recompute the notification and update the phone if needed."""
+        async with self._lock:
+            await self._async_refresh(silent=silent)
+
+    async def _async_refresh(self, *, silent: bool) -> None:
         now = dt_util.now()
         window = self.manager.group_window
         notification = build_notification(
@@ -170,6 +183,7 @@ class RitualsNotifier:
             silent=silent,
             shown=self._shown,
             current=self._current,
+            carried=self._carried,
         )
         if notification is not None:
             if silent:
@@ -181,6 +195,11 @@ class RitualsNotifier:
             else:
                 self._horizon = now + window
                 self._current = [i.occurrence.id for i in notification.items if i.current]
+                open_ids = {o.id for o in self._occurrences()}
+                self._carried = {k: v for k, v in self._carried.items() if k in open_ids}
+                for item in notification.items:
+                    if not item.current and not item.occurrence.quota:
+                        self._carried[item.occurrence.id] = self._carried.get(item.occurrence.id, 0) + 1
             await self._async_dispatch(notification, now)
         self._schedule()
 
@@ -335,18 +354,25 @@ class RitualsNotifier:
             targets = list(self._shown)
         else:
             targets = [target]
-        for occ_id in targets:
-            try:
-                occ = self.manager.find(occ_id)
-            except ServiceValidationError:
-                _LOGGER.debug("Ignoring action on unknown occurrence %s", occ_id)
-                continue
-            if not occ.is_open:
-                continue
-            if verb == "done":
-                self.manager.async_complete(occ_id)
-            elif verb == "skip":
-                self.manager.async_skip(occ_id)
-            elif verb == "snooze":
-                self.manager.async_snooze(occ_id, self.snooze_minutes)
+        # Close everything first, then one update: an update per item would
+        # bring the notification back for a moment with what is left.
+        self._batching = True
+        try:
+            for occ_id in targets:
+                try:
+                    occ = self.manager.find(occ_id)
+                except ServiceValidationError:
+                    _LOGGER.debug("Ignoring action on unknown occurrence %s", occ_id)
+                    continue
+                if not occ.is_open:
+                    continue
+                if verb == "done":
+                    self.manager.async_complete(occ_id)
+                elif verb == "skip":
+                    self.manager.async_skip(occ_id)
+                elif verb == "snooze":
+                    self.manager.async_snooze(occ_id, self.snooze_minutes)
+        finally:
+            self._batching = False
+        self.hass.async_create_task(self.async_refresh(silent=True))
 

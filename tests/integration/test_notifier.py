@@ -266,3 +266,42 @@ async def test_quota_alone_done_counts(hass: HomeAssistant,
     press(hass, actions[0]["action"])
     await hass.async_block_till_done()
     assert next(o for o in entry.runtime_data.today() if o.quota).count == 1
+
+
+async def test_late_items_leave_after_one_more_reminder(
+        hass: HomeAssistant, freezer: FrozenDateTimeFactory, paris) -> None:
+    """Ignored reminders do not pile up all day: a late item rides along once
+    with another ritual's reminder, then leaves the notification."""
+    entry, calls = await setup_with(hass, freezer, paris(6, 50), [
+        ritual("Vit", "07:00"), ritual("Walk", "08:00"), ritual("Tea", "10:00"),
+        ritual("Lunch", "12:00")])
+    await tick(hass, freezer, paris(7, 0))
+    assert lines(calls[-1]) == ["• Vit"]
+    await tick(hass, freezer, paris(8, 0))
+    assert lines(calls[-1]) == ["• Walk", "• Vit (since 07:00)"]
+    await tick(hass, freezer, paris(10, 0))
+    assert lines(calls[-1]) == ["• Tea", "• Walk (since 08:00)"]
+    await tick(hass, freezer, paris(12, 0))
+    assert lines(calls[-1]) == ["• Lunch", "• Tea (since 10:00)"]
+    # Still open in the panel and the to-do list.
+    states = {entry.runtime_data.rituals[o.ritual_id].name: o.state.value
+              for o in entry.runtime_data.today()}
+    assert states["Vit"] == "pending"
+
+
+async def test_done_on_several_items_updates_once(
+        hass: HomeAssistant, freezer: FrozenDateTimeFactory, paris) -> None:
+    """Done on several lines closes them all, then one update: the
+    notification does not come back for a moment with what was left."""
+    _entry, calls = await setup_with(hass, freezer, paris(6, 50), [
+        ritual("Wake", "07:00", "insistent"), ritual("Tea", "07:00", "insistent"),
+        ritual("Walk", "07:15")])
+    await tick(hass, freezer, paris(7, 0))
+    await tick(hass, freezer, paris(7, 15))
+    assert lines(calls[-1]) == ["• Walk", "• Tea (reminder)", "• Wake (reminder)"]
+    actions = calls[-1].data["data"]["actions"]
+    assert actions[0]["title"] == "All done"
+    count = len(calls)
+    press(hass, actions[0]["action"])
+    await hass.async_block_till_done()
+    assert [c.data["message"] for c in calls[count:]] == ["clear_notification"]

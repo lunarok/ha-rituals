@@ -1,6 +1,6 @@
 # Rituals: Benutzerhandbuch
 
-> **Stand:** Version 0.1 (Beta). Dieses Handbuch wird mit jeder Version aktualisiert.
+> **Stand:** Version 1.0 (stabil). Dieses Handbuch wird mit jeder Version aktualisiert.
 
 ## Was die Integration macht
 
@@ -139,6 +139,13 @@ einschließlich dessen, was innerhalb des **Gruppierungsfensters**
 erinnert wird. Jede neue Erinnerung **ersetzt** die Benachrichtigung, statt
 eine weitere hinzuzufügen. Ein abgehakter Eintrag, egal wo, aktualisiert sie
 **ohne Ton** oder entfernt sie, wenn nichts mehr übrig ist.
+
+Ein Eintrag, der nach seinen eigenen Erinnerungen (und Nachfassungen)
+unbeantwortet bleibt, erscheint noch einmal mit der Erinnerung des
+nächsten Rituals, mit seiner Uhrzeit (*seit 08:00*), und verlässt dann
+die Benachrichtigung: Erinnerungen häufen sich nicht mehr den ganzen Tag
+an. Er bleibt im Panel und in der Aufgabenliste bis zum Tagesende offen
+und zählt dann als verpasst.
 
 ### Schaltflächen
 

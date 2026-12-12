@@ -1,8 +1,11 @@
 name: Release
 
-# Actions > Release > Run workflow (on main):
+# Runs by itself when a merged pull request changes the version in
+# manifest.json (push on main touching that file), or by hand from
+# Actions > Release > Run workflow (on main). It:
 #   1. reads "version" from manifest.json (bumped beforehand in a pull request)
-#      and refuses a version that is already released,
+#      and refuses a version that is already released (on a push, a manifest
+#      change that keeps a released version is simply not released again),
 #   2. runs the full validation (hassfest, HACS, ruff, tests),
 #   3. tags vX.Y.Z and publishes a GitHub release with rituals.zip attached,
 #      which HACS installs. Notes come from docs/releases/vX.Y.Z/<lang>.md in
@@ -12,6 +15,9 @@ name: Release
 # The workflow never commits: main only changes through reviewed pull requests.
 
 on:
+  push:
+    branches: [main]
+    paths: [custom_components/rituals/manifest.json]
   workflow_dispatch:
     inputs:
       prerelease:
@@ -36,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.read.outputs.tag }}
+      release: ${{ steps.read.outputs.release }}
     steps:
       - name: Refuse to run outside main
         if: github.ref != 'refs/heads/main'
@@ -54,19 +61,27 @@ jobs:
             exit 1
           fi
           if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::notice::v$version is already released: nothing to do."
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::v$version is already released. Bump the version in manifest.json first."
             exit 1
           fi
           python3 scripts/release_notes.py "v$version" > /dev/null
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "release=true" >> "$GITHUB_OUTPUT"
 
   validate:
     needs: version
+    if: needs.version.outputs.release == 'true'
     uses: ./.github/workflows/validate.yml
 
   release:
     name: Tag and publish
     needs: [version, validate]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -15,6 +15,10 @@ from datetime import datetime, time, timedelta
 
 from .model import Occurrence
 
+# Times a late item rides along with other rituals' reminders before it
+# leaves the notification (it stays open everywhere else).
+MAX_CARRIED = 1
+
 
 @dataclass(frozen=True, slots=True)
 class Profile:
@@ -155,6 +159,8 @@ def build_notification(
     silent: bool = False,
     shown: Iterable[str] = (),
     current: Iterable[str] = (),
+    carried: Mapping[str, int] | None = None,
+    max_carried: int = MAX_CARRIED,
 ) -> Notification | None:
     """Compute the notification to display at ``now``.
 
@@ -167,8 +173,13 @@ def build_notification(
     its own reminder events; afterwards it is not brought back by other
     rituals' reminders. A silent update keeps it if it is ``shown``, and
     keeps the ``current`` items of the last audible update (and its moment).
+    An item with no reminder of its own any more (late, or past its last
+    follow-up) rides along with other rituals' reminders at most
+    ``max_carried`` times (``carried`` counts them), then leaves the
+    notification: it stays open in the panel and the to-do list.
     Returns None during quiet hours (leave the phone alone).
     """
+    carried = carried or {}
     if quiet and quiet.contains(now):
         return None
     horizon = now + window
@@ -185,6 +196,9 @@ def build_notification(
         is_current = occ.id in current_ids if silent else bool(events)
         if occ.quota and not is_current and not (silent and occ.id in shown):
             continue  # a quota rides only on its own reminders
+        if (not silent and not events and not occ.quota
+                and carried.get(occ.id, 0) >= max_carried):
+            continue  # reminded enough: no longer carried along
         if not occ.tracked and not any(since is None or b > since for b in bases):
             # A pure reminder is shown once, then dropped on the next update.
             continue
