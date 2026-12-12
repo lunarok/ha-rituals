@@ -1,6 +1,6 @@
 # Rituals : guide d'utilisation
 
-> **État :** version 1.0 (stable). Ce guide est mis à jour à chaque version.
+> **État :** version 1.1 (stable). Ce guide est mis à jour à chaque version.
 
 ## Ce que fait l'intégration
 
@@ -30,7 +30,7 @@ rappels.
 
 Sur l'entrée de la personne, *Ajouter un rituel*. Trois étapes :
 
-1. nom, type, rythme, profil de relance et *Suivre la réalisation* ;
+1. nom, type, rythme, profil de relance, *Suivre la réalisation* et *Assistants vocaux et agents IA* ;
 2. horaires : heures, jours ou nombre de fois, selon le rythme ;
 3. détails : dose et consigne pour une prise, durée et lien (audio guidé,
    vidéo) pour une activité.
@@ -405,6 +405,46 @@ hide_closed: false      # optional
 Chaque service cible une occurrence (`occurrence_id`, l'uid de l'élément de
 liste), un rituel (son appareil : l'occurrence en cours) ou une personne
 (tout ce qui est dû maintenant).
+
+## Assist et agents IA
+
+Rituals ajoute cinq intents à Home Assistant :
+
+| Intent | Effet |
+|---|---|
+| `RitualsComplete` | marque un rituel comme fait, par son nom |
+| `RitualsSkip` | le saute |
+| `RitualsSnooze` | reporte son rappel (minutes) |
+| `RitualsRestock` | ajoute une quantité au stock d'une prise |
+| `RitualsStatus` | ce qui reste aujourd'hui ou ce qui est prévu demain, l'avancement du jour et le taux de la semaine ; avec un nom, l'état, la série, le prochain horaire et le stock de ce rituel |
+
+**Les agents IA** (agents de conversation OpenAI, Anthropic, Ollama… avec
+l'API *Assist*, et le serveur MCP) les reçoivent comme outils dès que la
+liste de tâches Rituals d'une personne est exposée dans *Paramètres →
+Assistants vocaux → Exposer*. Rien d'autre à régler : « j'ai pris ma
+vitamine D », « qu'est-ce qu'il me reste ? ».
+
+**L'agent Assist intégré** ne comprend que ses propres phrases : copiez le
+fichier d'exemple de votre langue, `custom_sentences/<lang>/rituals.yaml`
+dans le dossier `docs` du dépôt, vers `<config>/custom_sentences/<lang>/`
+puis redémarrez Home Assistant. Adaptez les phrases à votre goût.
+
+Qui et quoi est accessible :
+
+- les rituels d'une personne seulement si sa liste de tâches est exposée à
+  l'assistant ;
+- sans personne dans la demande, la personne liée à l'utilisateur qui parle
+  passe en premier ;
+- un rituel seulement si son option *Assistants vocaux et agents IA* est
+  activée (par défaut). Désactivez-la pour un rituel que vous préférez
+  garder loin d'un agent dans le cloud, un médicament par exemple. L'option
+  ne couvre que les intents Rituals : la liste de tâches et le calendrier
+  suivent leur propre exposition ;
+- un simple rappel (non suivi) peut être reporté mais pas validé ; un repère
+  n'est jamais accessible.
+
+Le nom est reconnu sans tenir compte des majuscules ni des accents, et une
+partie suffit quand un seul rituel correspond.
 
 ## Questions
 

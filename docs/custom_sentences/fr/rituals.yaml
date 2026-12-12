@@ -1,0 +1,45 @@
+# Rituals : exemples de phrases pour l'agent Assist intégré.
+# Copiez ce fichier dans <config>/custom_sentences/fr/rituals.yaml puis
+# redémarrez Home Assistant. Les agents IA (LLM) n'en ont pas besoin.
+language: "fr"
+intents:
+  RitualsComplete:
+    data:
+      - sentences:
+          - "j'ai (fait|pris|terminé) [mon |ma |mes |le |la |les |l']{name}"
+          - "valide[r] [mon |ma |mes |le |la |les |l']{name}"
+  RitualsSkip:
+    data:
+      - sentences:
+          - "(saute|zappe) [mon |ma |mes |le |la |les |l']{name} [aujourd'hui]"
+  RitualsSnooze:
+    data:
+      - sentences:
+          - "(reporte|décale) [mon |ma |mes |le |la |les |l']{name} [de {minutes} minutes]"
+  RitualsRestock:
+    data:
+      - sentences:
+          - "j'ai (acheté|racheté) {quantity} (de |d')[plus de |d'autres ]{name}"
+  RitualsStatus:
+    data:
+      - sentences:
+          - "qu'est-ce qu'il (me|nous) reste [à faire] [aujourd'hui]"
+          - "qu'est-ce qui est prévu {day}"
+          - "où (en est|j'en suis avec) [mon |ma |mes |le |la |les |l']{name}"
+lists:
+  name:
+    wildcard: true
+  minutes:
+    range:
+      from: 1
+      to: 240
+  quantity:
+    range:
+      from: 1
+      to: 1000
+  day:
+    values:
+      - in: "aujourd'hui"
+        out: "today"
+      - in: "demain"
+        out: "tomorrow"

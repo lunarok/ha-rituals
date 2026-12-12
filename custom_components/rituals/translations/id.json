@@ -56,11 +56,13 @@
             "kind": "Jenis",
             "rhythm": "Ritme",
             "profile": "Profil pengingat",
-            "track": "Pantau penyelesaian"
+            "track": "Pantau penyelesaian",
+            "assist": "Asisten suara dan agen AI"
           },
           "data_description": {
             "profile": "Tidak ada: tanpa notifikasi. Tidak dilacak + Tidak ada: sekadar penanda di kalender dan panel. Malam: ditampilkan tanpa suara.",
-            "track": "Mati: hanya pengingat, tidak ada yang dicentang dan tidak dihitung. Nyala: kejadian yang dilewati dihitung tidak selesai."
+            "track": "Mati: hanya pengingat, tidak ada yang dicentang dan tidak dihitung. Nyala: kejadian yang dilewati dihitung tidak selesai.",
+            "assist": "Aktif: Assist dan agen AI dapat menandai, melewati, menunda, dan membaca ritual ini berdasarkan namanya. Nonaktif: dikecualikan dari intent Rituals (daftar dan kalender mengikuti pengaturan paparan masing-masing di Asisten suara)."
           }
         },
         "schedule": {

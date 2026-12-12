@@ -7,7 +7,14 @@ from pathlib import Path
 import pytest
 from engine.model import WEEKDAYS, RhythmKind, RitualKind
 from engine.notify import DEFAULT_PROFILES
-from engine.texts import CALENDAR_TEXTS, LANGUAGES, NOTIFICATION_TEXTS, calendar_texts
+from engine.texts import (
+    ASSIST_TEXTS,
+    CALENDAR_TEXTS,
+    LANGUAGES,
+    NOTIFICATION_TEXTS,
+    assist_texts,
+    calendar_texts,
+)
 
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / "rituals"
 TRANSLATIONS = INTEGRATION / "translations"
@@ -158,3 +165,16 @@ def test_calendar_texts(language: str) -> None:
         assert set(PLACEHOLDER.findall(value)) == set(PLACEHOLDER.findall(reference[key]))
     assert calendar_texts(f"{language}-XX") is texts
     assert calendar_texts("xx") is CALENDAR_TEXTS["en"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_assist_texts(language: str) -> None:
+    """Spoken answers of the intents."""
+    reference = ASSIST_TEXTS[REFERENCE]
+    texts = ASSIST_TEXTS[language]
+    assert set(texts) == set(reference)
+    for key, value in texts.items():
+        assert value.strip(), f"{language}: {key} is empty"
+        assert set(PLACEHOLDER.findall(value)) == set(PLACEHOLDER.findall(reference[key]))
+    assert assist_texts(f"{language}-XX") is texts
+    assert assist_texts("xx") is ASSIST_TEXTS["en"]

@@ -1,6 +1,6 @@
 # Rituals: Benutzerhandbuch
 
-> **Stand:** Version 1.0 (stabil). Dieses Handbuch wird mit jeder Version aktualisiert.
+> **Stand:** Version 1.1 (stabil). Dieses Handbuch wird mit jeder Version aktualisiert.
 
 ## Was die Integration macht
 
@@ -30,7 +30,7 @@ Erinnerungen zu wählen.
 
 Am Eintrag der Person *Ritual hinzufügen*. Drei Schritte:
 
-1. Name, Typ, Rhythmus, Erinnerungsprofil und *Erledigung verfolgen*;
+1. Name, Typ, Rhythmus, Erinnerungsprofil, *Erledigung verfolgen* und *Sprachassistenten und KI-Agenten*;
 2. Zeitplan: Uhrzeiten, Tage oder Anzahl, je nach Rhythmus;
 3. Details: Dosis und Hinweise für eine Einnahme, Dauer und Link
    (geführtes Audio, Video) für eine Aktivität.
@@ -410,6 +410,47 @@ hide_closed: false      # optional
 Jeder Dienst zielt auf ein Vorkommen (`occurrence_id`, die UID des
 Listeneintrags), ein Ritual (sein Gerät: das aktuelle Vorkommen) oder eine
 Person (alles, was jetzt fällig ist).
+
+## Assist und KI-Agenten
+
+Rituals fügt Home Assistant fünf Intents hinzu:
+
+| Intent | Wirkung |
+|---|---|
+| `RitualsComplete` | hakt ein Ritual per Name ab |
+| `RitualsSkip` | überspringt es |
+| `RitualsSnooze` | verschiebt seine Erinnerung (Minuten) |
+| `RitualsRestock` | fügt dem Vorrat einer Einnahme eine Menge hinzu |
+| `RitualsStatus` | was heute noch offen oder morgen geplant ist, der Fortschritt des Tages und die Quote der Woche; mit einem Namen Zustand, Serie, nächster Termin und Vorrat dieses Rituals |
+
+**KI-Agenten** (Konversationsagenten von OpenAI, Anthropic, Ollama… mit der
+*Assist*-API sowie der MCP-Server) erhalten sie als Werkzeuge, sobald die
+Rituals-Aufgabenliste einer Person unter *Einstellungen →
+Sprachassistenten → Freigeben* freigegeben ist. Sonst ist nichts
+einzurichten: „Ich habe mein Vitamin D genommen“, „Was ist heute noch zu
+tun?“.
+
+**Der eingebaute Assist-Agent** versteht nur seine eigenen Sätze: Kopieren
+Sie die Beispieldatei Ihrer Sprache, `custom_sentences/<lang>/rituals.yaml`
+im Ordner `docs` des Repositorys, nach `<config>/custom_sentences/<lang>/`
+und starten Sie Home Assistant neu. Passen Sie die Sätze nach Belieben an.
+
+Wer und was erreichbar ist:
+
+- die Rituale einer Person nur, wenn ihre Aufgabenliste für den Assistenten
+  freigegeben ist;
+- ohne Person in der Anfrage kommt die Person des sprechenden Benutzers
+  zuerst;
+- ein Ritual nur, wenn seine Option *Sprachassistenten und KI-Agenten* an
+  ist (Standard). Schalten Sie sie für ein Ritual aus, das Sie von einem
+  Cloud-Agenten fernhalten möchten, etwa ein Medikament. Die Option betrifft
+  nur die Rituals-Intents: Aufgabenliste und Kalender folgen ihrer eigenen
+  Freigabe;
+- eine reine Erinnerung (nicht verfolgt) kann verschoben, aber nicht
+  abgehakt werden; eine Markierung ist nie erreichbar.
+
+Der Name wird ohne Groß-/Kleinschreibung und Akzente erkannt, und ein Teil
+genügt, wenn nur ein Ritual passt.
 
 ## Fragen
 

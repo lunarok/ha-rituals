@@ -1,0 +1,45 @@
+# Rituals: frases de ejemplo para el agente Assist integrado.
+# Copie este archivo en <config>/custom_sentences/es/rituals.yaml y reinicie
+# Home Assistant. Los agentes de IA (LLM) no lo necesitan.
+language: "es"
+intents:
+  RitualsComplete:
+    data:
+      - sentences:
+          - "(he hecho|hice|he tomado|tomé|terminé) [mi |mis |el |la |los |las ]{name}"
+          - "marca [mi |mis |el |la |los |las ]{name} como hecho"
+  RitualsSkip:
+    data:
+      - sentences:
+          - "salta[r] [mi |mis |el |la |los |las ]{name} [hoy]"
+  RitualsSnooze:
+    data:
+      - sentences:
+          - "pospón [mi |mis |el |la |los |las ]{name} [(durante|por) {minutes} minutos]"
+  RitualsRestock:
+    data:
+      - sentences:
+          - "(he comprado|compré) {quantity} [más ]de {name}"
+  RitualsStatus:
+    data:
+      - sentences:
+          - "qué me queda [por hacer] [hoy]"
+          - "qué (hay|tengo) previsto {day}"
+          - "cómo va [mi |el |la ]{name}"
+lists:
+  name:
+    wildcard: true
+  minutes:
+    range:
+      from: 1
+      to: 240
+  quantity:
+    range:
+      from: 1
+      to: 1000
+  day:
+    values:
+      - in: "hoy"
+        out: "today"
+      - in: "mañana"
+        out: "tomorrow"

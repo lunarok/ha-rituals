@@ -56,11 +56,13 @@
             "kind": "Typ",
             "rhythm": "Rhythmus",
             "profile": "Erinnerungsprofil",
-            "track": "Erledigung verfolgen"
+            "track": "Erledigung verfolgen",
+            "assist": "Sprachassistenten und KI-Agenten"
           },
           "data_description": {
             "profile": "Keine: ohne Benachrichtigung. Nicht verfolgt + Keine: nur ein Orientierungspunkt im Kalender und im Panel. Nacht: ohne Ton aufgeführt.",
-            "track": "Aus: nur Erinnerung, nichts abzuhaken und nicht gezählt. Ein: ein übersprungenes Vorkommen zählt als nicht erledigt."
+            "track": "Aus: nur Erinnerung, nichts abzuhaken und nicht gezählt. Ein: ein übersprungenes Vorkommen zählt als nicht erledigt.",
+            "assist": "An: Assist und KI-Agenten können dieses Ritual per Name abhaken, überspringen, verschieben und abfragen. Aus: von den Rituals-Intents ausgenommen (Liste und Kalender folgen ihrer eigenen Freigabe unter Sprachassistenten)."
           }
         },
         "schedule": {

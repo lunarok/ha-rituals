@@ -23,6 +23,7 @@ from .const import (
     CONF_ANCHOR_ENTITY,
     CONF_ANCHOR_FALLBACK,
     CONF_ANCHOR_OFFSET,
+    CONF_ASSIST,
     CONF_CREATED_AT,
     CONF_DOSE,
     CONF_DURATION,
@@ -113,6 +114,7 @@ class RitualConfig:
     rhythm: Rhythm
     profile: str
     track: bool = True
+    assist: bool = True  # reachable by Assist and AI agents
     dose: str | None = None
     instructions: str | None = None
     duration: int | None = None  # minutes
@@ -155,6 +157,7 @@ class RitualConfig:
             ),
             profile=data.get(CONF_PROFILE, DEFAULT_PROFILE),
             track=data.get(CONF_TRACK, True),
+            assist=data.get(CONF_ASSIST, True),
             dose=data.get(CONF_DOSE) or None,
             instructions=data.get(CONF_INSTRUCTIONS) or None,
             duration=int(data[CONF_DURATION]) if data.get(CONF_DURATION) else None,

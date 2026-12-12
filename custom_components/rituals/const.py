@@ -38,6 +38,7 @@ CONF_TIMES: Final = "times"
 CONF_WEEKDAYS: Final = "weekdays"
 CONF_TARGET: Final = "target"
 CONF_TRACK: Final = "track"
+CONF_ASSIST: Final = "assist"  # reachable by voice assistants and AI agents
 CONF_HINT_TIME: Final = "hint_time"
 CONF_PROFILE: Final = "profile"
 CONF_DOSE: Final = "dose"

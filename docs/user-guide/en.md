@@ -1,6 +1,6 @@
 # Rituals: user guide
 
-> **Status:** version 1.0 (stable). This guide is updated with every release.
+> **Status:** version 1.1 (stable). This guide is updated with every release.
 
 ## What the integration does
 
@@ -28,7 +28,7 @@ service** (the person's Companion app) and the reminder settings.
 
 On the person's entry, *Add ritual*. Three steps:
 
-1. name, type, rhythm, reminder profile and *Track completion*;
+1. name, type, rhythm, reminder profile, *Track completion* and *Voice assistants and AI agents*;
 2. schedule: times, days or number of times, depending on the rhythm;
 3. details: dose and instructions for an intake, duration and link (guided
    audio, video) for an activity.
@@ -384,6 +384,44 @@ hide_closed: false      # optional
 Each service targets an occurrence (`occurrence_id`, the to-do item uid), a
 ritual (its device: the current occurrence) or a person (everything due
 now).
+
+## Assist and AI agents
+
+Rituals adds five intents to Home Assistant:
+
+| Intent | Effect |
+|---|---|
+| `RitualsComplete` | marks a ritual done, by its name |
+| `RitualsSkip` | skips it |
+| `RitualsSnooze` | postpones its reminder (minutes) |
+| `RitualsRestock` | adds a quantity to the stock of an intake |
+| `RitualsStatus` | what is left today or planned tomorrow, the progress of the day and the rate of the week; with a name, the state, streak, next time and stock of that ritual |
+
+**AI agents** (OpenAI, Anthropic, Ollama… conversation agents with the
+*Assist* API, and the MCP server) get them as tools as soon as a person's
+Rituals to-do list is exposed in *Settings → Voice assistants → Expose*.
+Nothing else to set up: "I took my vitamin D", "what's left for today?".
+
+**The built-in Assist agent** only understands its own sentences: copy the
+example file of your language, `custom_sentences/<lang>/rituals.yaml` in the
+`docs` folder of the repository, to `<config>/custom_sentences/<lang>/` and
+restart Home Assistant. Adapt the sentences as you like.
+
+Who and what can be reached:
+
+- a person's rituals only if that person's to-do list is exposed to the
+  assistant;
+- without a person in the request, the person linked to the speaking user
+  comes first;
+- a ritual only if its *Voice assistants and AI agents* option is on (on by
+  default). Turn it off for a ritual you prefer to keep out of a cloud
+  agent, such as a medication. The option only covers the Rituals intents:
+  the to-do list and the calendar follow their own exposure;
+- a reminder-only ritual (not tracked) can be snoozed but not ticked; a
+  landmark is never reached.
+
+The name is matched without case or accents, and a part of it is enough
+when only one ritual matches.
 
 ## Questions
 

@@ -34,7 +34,7 @@ Sample data, from the test environment.
 
 ## Status
 
-Version 1.0. Available now:
+Version 1.1. Available now:
 
 - one config entry per **person** (`person.*`), with options for reminders
   (notification service, quiet hours, grouping window, follow-up delays,
@@ -59,6 +59,11 @@ Version 1.0. Available now:
   `rituals.import_program`, `rituals.log_session`,
   `rituals.accept_progression`, `rituals.set_load`, `rituals.restock`,
   `rituals.export`;
+- **Assist and AI agents**: intents to tick, skip, snooze, restock and ask
+  what is left by the ritual's name, offered as tools to LLM conversation
+  agents once the person's to-do list is exposed; example sentences for the
+  built-in agent in `docs/custom_sentences/`; a per-ritual option keeps a
+  ritual out of reach;
 - **one grouped notification** per person (see below);
 - **stock of intakes** (optional): each take uses the stock, the days left
   follow the rhythm, and a low stock shows in the panel and the notification

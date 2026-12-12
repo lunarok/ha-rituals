@@ -56,11 +56,13 @@
             "kind": "Type",
             "rhythm": "Rythme",
             "profile": "Profil de relance",
-            "track": "Suivre la réalisation"
+            "track": "Suivre la réalisation",
+            "assist": "Assistants vocaux et agents IA"
           },
           "data_description": {
             "profile": "Aucun : sans notification. Non suivi + Aucun : simple repère dans le calendrier et le panneau. Nuit : listé sans son.",
-            "track": "Désactivé : simple rappel, rien à cocher et non compté. Activé : une occurrence sautée compte comme ratée."
+            "track": "Désactivé : simple rappel, rien à cocher et non compté. Activé : une occurrence sautée compte comme ratée.",
+            "assist": "Activé : Assist et les agents IA peuvent valider, sauter, reporter et lire ce rituel par son nom. Désactivé : exclu des intents Rituals (la liste et le calendrier suivent leur propre exposition dans Assistants vocaux)."
           }
         },
         "schedule": {
