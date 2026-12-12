@@ -34,7 +34,7 @@ Sample data, from the test environment.
 
 ## Status
 
-Stable since 0.12.0. Available now:
+Version 1.0. Available now:
 
 - one config entry per **person** (`person.*`), with options for reminders
   (notification service, quiet hours, grouping window, follow-up delays,
@@ -142,8 +142,10 @@ needed. The SVG sources and the script that writes them are in
    `custom_components/rituals/manifest.json` and write the notes in
    `docs/releases/vX.Y.Z/<lang>.md` for every language (`en`, `fr`, `de`,
    `es`, `id`), updating the user guides in `docs/user-guide/` as needed.
-2. Once merged: *Actions → Release → Run workflow* on `main`. The workflow
-   checks the version is new and its notes exist in every language, runs the
+2. Once merged, the **Release** workflow starts by itself (a change to
+   `manifest.json` on `main`; it can also be run by hand from *Actions →
+   Release → Run workflow*). A manifest change that keeps a released version
+   publishes nothing. The workflow checks the version is new and its notes exist in every language, runs the
    validation, tags `vX.Y.Z` and publishes the release with `rituals.zip`,
    which HACS installs. The notes show English first, the other languages
    folded, then the merged pull requests. A version with a suffix

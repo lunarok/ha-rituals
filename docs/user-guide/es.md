@@ -1,6 +1,6 @@
 # Rituals: guía de uso
 
-> **Estado:** versión 0.1 (beta). Esta guía se actualiza con cada versión.
+> **Estado:** versión 1.0 (estable). Esta guía se actualiza con cada versión.
 
 ## Qué hace la integración
 
@@ -134,6 +134,12 @@ por defecto) y lo que se está recordando de nuevo. Cada nuevo recordatorio
 **sustituye** la notificación en lugar de añadir otra. Marcar un elemento,
 desde cualquier lugar, la actualiza **sin sonido**, o la quita si no queda
 nada.
+
+Un elemento sin respuesta tras sus propios recordatorios (y repeticiones)
+se lista una vez más con el recordatorio del ritual siguiente, con su hora
+(*desde las 08:00*), y luego sale de la notificación: los recordatorios ya
+no se acumulan todo el día. Sigue abierto en el panel y la lista de
+tareas hasta el final del día, cuando cuenta como perdido.
 
 ### Botones
 

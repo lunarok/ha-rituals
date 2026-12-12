@@ -1,6 +1,6 @@
 # Rituals : guide d'utilisation
 
-> **État :** version 0.1 (bêta). Ce guide est mis à jour à chaque version.
+> **État :** version 1.0 (stable). Ce guide est mis à jour à chaque version.
 
 ## Ce que fait l'intégration
 
@@ -137,6 +137,12 @@ maintenant, y compris ce qui tombe dans la **fenêtre de regroupement**
 **remplace** la notification au lieu d'en ajouter une. Cocher un élément,
 où que ce soit, la met à jour **sans son**, ou la retire s'il ne reste
 rien.
+
+Un élément resté sans réponse après ses propres rappels (et relances) est
+listé une fois de plus avec le rappel du rituel suivant, avec son heure
+(*depuis 08:00*), puis sort de la notification : les rappels ne
+s'accumulent plus toute la journée. Il reste ouvert dans le panneau et la
+liste de tâches jusqu'à la fin de la journée, où il compte comme manqué.
 
 ### Boutons
 

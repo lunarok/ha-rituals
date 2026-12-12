@@ -1,6 +1,6 @@
 # Rituals: user guide
 
-> **Status:** version 0.1 (beta). This guide is updated with every release.
+> **Status:** version 1.0 (stable). This guide is updated with every release.
 
 ## What the integration does
 
@@ -127,6 +127,12 @@ items due within the **grouping window** (5 min by default) and pending
 items being followed up. Each new reminder **replaces** the notification
 instead of adding one. Ticking an item anywhere updates it **without
 sound**, or removes it when nothing is left.
+
+An item left unanswered after its own reminders (and follow-ups) is
+listed once more with the next ritual's reminder, with its time (*since
+08:00*), then leaves the notification: reminders no longer pile up all
+day. It stays open in the panel and the to-do list until the end of the
+day, when it counts as missed.
 
 ### Buttons
 

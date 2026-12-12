@@ -1,6 +1,6 @@
 # Rituals: panduan pengguna
 
-> **Status:** versi 0.1 (beta). Panduan ini diperbarui di setiap rilis.
+> **Status:** versi 1.0 (stabil). Panduan ini diperbarui di setiap rilis.
 
 ## Apa yang dilakukan integrasi ini
 
@@ -132,6 +132,12 @@ sekarang, termasuk yang jatuh tempo dalam **jendela pengelompokan** (bawaan
 **menggantikan** notifikasi alih-alih menambah yang baru. Mencentang item,
 dari mana pun, memperbaruinya **tanpa suara**, atau menghapusnya jika tidak
 ada yang tersisa.
+
+Item yang tidak dijawab setelah pengingatnya sendiri (dan tindak
+lanjutnya) ditampilkan sekali lagi bersama pengingat ritual berikutnya,
+dengan jamnya (*sejak 08:00*), lalu keluar dari notifikasi: pengingat
+tidak lagi menumpuk sepanjang hari. Item tetap terbuka di panel dan daftar
+tugas sampai akhir hari, lalu dihitung terlewat.
 
 ### Tombol
 
