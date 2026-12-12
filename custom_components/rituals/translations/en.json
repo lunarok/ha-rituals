@@ -56,11 +56,13 @@
             "kind": "Type",
             "rhythm": "Rhythm",
             "profile": "Reminder profile",
-            "track": "Track completion"
+            "track": "Track completion",
+            "assist": "Voice assistants and AI agents"
           },
           "data_description": {
             "profile": "None: no notification. Not tracked + None: a plain landmark in the calendar and the panel. Night: listed silently.",
-            "track": "Off: reminder only, nothing to tick and not counted. On: a skipped occurrence counts as not done."
+            "track": "Off: reminder only, nothing to tick and not counted. On: a skipped occurrence counts as not done.",
+            "assist": "On: Assist and AI agents can tick, skip, snooze and read this ritual by its name. Off: kept out of the Rituals intents (the to-do list and calendar follow their own exposure in Voice assistants)."
           }
         },
         "schedule": {

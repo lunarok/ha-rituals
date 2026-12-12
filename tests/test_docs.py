@@ -85,3 +85,22 @@ def test_release_notes_script_assembles_all_languages() -> None:
     version = json.loads(read(MANIFEST))["version"]
     body = module.assemble(f"v{version}")
     assert body.count("<details>") == len(LANGUAGES) - 1
+
+
+# -- Assist example sentences -------------------------------------------------
+
+SENTENCES = ROOT / "docs" / "custom_sentences"
+INTENTS = {"RitualsComplete", "RitualsSkip", "RitualsSnooze", "RitualsStatus",
+           "RitualsRestock"}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_custom_sentences(language: str) -> None:
+    """One example file per language, covering every intent of intent.py."""
+    yaml = pytest.importorskip("yaml")
+    data = yaml.safe_load(read(SENTENCES / language / "rituals.yaml"))
+    assert data["language"] == language
+    assert set(data["intents"]) == INTENTS
+    source = read(ROOT / "custom_components" / "rituals" / "intent.py")
+    for name in INTENTS:
+        assert f'"{name}"' in source

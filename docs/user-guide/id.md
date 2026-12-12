@@ -1,6 +1,6 @@
 # Rituals: panduan pengguna
 
-> **Status:** versi 1.0 (stabil). Panduan ini diperbarui di setiap rilis.
+> **Status:** versi 1.1 (stabil). Panduan ini diperbarui di setiap rilis.
 
 ## Apa yang dilakukan integrasi ini
 
@@ -29,7 +29,7 @@ notifikasi** (aplikasi Companion miliknya) dan pengaturan pengingat.
 
 Pada entri orang tersebut, *Tambah ritual*. Tiga langkah:
 
-1. nama, jenis, ritme, profil pengingat, dan *Pantau penyelesaian*;
+1. nama, jenis, ritme, profil pengingat, *Pantau penyelesaian*, dan *Asisten suara dan agen AI*;
 2. jadwal: waktu, hari, atau jumlah kali, sesuai ritme;
 3. detail: dosis dan petunjuk untuk asupan, durasi dan tautan (audio
    terpandu, video) untuk aktivitas.
@@ -391,6 +391,44 @@ hide_closed: false      # optional
 Setiap layanan menargetkan sebuah kejadian (`occurrence_id`, uid item
 daftar tugas), sebuah ritual (perangkatnya: kejadian saat ini), atau
 seseorang (semua yang jatuh tempo sekarang).
+
+## Assist dan agen AI
+
+Rituals menambahkan lima intent ke Home Assistant:
+
+| Intent | Efek |
+|---|---|
+| `RitualsComplete` | menandai ritual selesai, berdasarkan namanya |
+| `RitualsSkip` | melewatinya |
+| `RitualsSnooze` | menunda pengingatnya (menit) |
+| `RitualsRestock` | menambah jumlah ke stok sebuah asupan |
+| `RitualsStatus` | yang tersisa hari ini atau yang direncanakan besok, kemajuan hari ini, dan tingkat minggu ini; dengan nama, status, rentetan, waktu berikutnya, dan stok ritual itu |
+
+**Agen AI** (agen percakapan OpenAI, Anthropic, Ollama… dengan API
+*Assist*, serta server MCP) mendapatkannya sebagai alat begitu daftar tugas
+Rituals seseorang dipaparkan di *Pengaturan → Asisten suara → Paparkan*.
+Tidak ada lagi yang perlu diatur: "saya sudah minum vitamin D", "apa yang
+tersisa hari ini?".
+
+**Agen Assist bawaan** hanya memahami kalimatnya sendiri: salin berkas
+contoh bahasa Anda, `custom_sentences/<lang>/rituals.yaml` di folder `docs`
+repositori, ke `<config>/custom_sentences/<lang>/` lalu mulai ulang Home
+Assistant. Sesuaikan kalimatnya sesuka Anda.
+
+Siapa dan apa yang dapat dijangkau:
+
+- ritual seseorang hanya jika daftar tugasnya dipaparkan ke asisten;
+- tanpa nama orang dalam permintaan, orang yang terhubung dengan pengguna
+  yang berbicara didahulukan;
+- sebuah ritual hanya jika opsi *Asisten suara dan agen AI* aktif (bawaan).
+  Matikan untuk ritual yang ingin Anda jauhkan dari agen cloud, misalnya
+  obat. Opsi ini hanya mencakup intent Rituals: daftar tugas dan kalender
+  mengikuti pengaturan paparan masing-masing;
+- pengingat saja (tidak dipantau) dapat ditunda tetapi tidak ditandai;
+  penanda tidak pernah dapat dijangkau.
+
+Nama dikenali tanpa memperhatikan huruf besar atau aksen, dan sebagian nama
+cukup bila hanya satu ritual yang cocok.
 
 ## Pertanyaan
 

@@ -56,11 +56,13 @@
             "kind": "Tipo",
             "rhythm": "Ritmo",
             "profile": "Perfil de recordatorio",
-            "track": "Seguir la realización"
+            "track": "Seguir la realización",
+            "assist": "Asistentes de voz y agentes de IA"
           },
           "data_description": {
             "profile": "Ninguno: sin notificación. Sin seguimiento + Ninguno: una simple referencia en el calendario y el panel. Noche: listado sin sonido.",
-            "track": "Desactivado: solo recordatorio, nada que marcar y no se cuenta. Activado: una ocurrencia omitida cuenta como no hecha."
+            "track": "Desactivado: solo recordatorio, nada que marcar y no se cuenta. Activado: una ocurrencia omitida cuenta como no hecha.",
+            "assist": "Activado: Assist y los agentes de IA pueden marcar, saltar, posponer y consultar este ritual por su nombre. Desactivado: excluido de los intents de Rituals (la lista y el calendario siguen su propia exposición en Asistentes de voz)."
           }
         },
         "schedule": {

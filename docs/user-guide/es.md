@@ -1,6 +1,6 @@
 # Rituals: guía de uso
 
-> **Estado:** versión 1.0 (estable). Esta guía se actualiza con cada versión.
+> **Estado:** versión 1.1 (estable). Esta guía se actualiza con cada versión.
 
 ## Qué hace la integración
 
@@ -30,7 +30,7 @@ recordatorios.
 
 En la entrada de la persona, *Añadir un ritual*. Tres pasos:
 
-1. nombre, tipo, ritmo, perfil de recordatorio y *Seguir la realización*;
+1. nombre, tipo, ritmo, perfil de recordatorio, *Seguir la realización* y *Asistentes de voz y agentes de IA*;
 2. horario: horas, días o número de veces, según el ritmo;
 3. detalles: dosis e indicaciones para una toma, duración y enlace (audio
    guiado, vídeo) para una actividad.
@@ -404,6 +404,46 @@ hide_closed: false      # optional
 Cada servicio apunta a una ocurrencia (`occurrence_id`, el uid del elemento
 de la lista), a un ritual (su dispositivo: la ocurrencia actual) o a una
 persona (todo lo pendiente ahora).
+
+## Assist y agentes de IA
+
+Rituals añade cinco intents a Home Assistant:
+
+| Intent | Efecto |
+|---|---|
+| `RitualsComplete` | marca un ritual como hecho, por su nombre |
+| `RitualsSkip` | lo salta |
+| `RitualsSnooze` | pospone su recordatorio (minutos) |
+| `RitualsRestock` | añade una cantidad a las existencias de una toma |
+| `RitualsStatus` | lo que queda hoy o lo previsto mañana, el avance del día y la tasa de la semana; con un nombre, el estado, la racha, la próxima hora y las existencias de ese ritual |
+
+**Los agentes de IA** (agentes de conversación OpenAI, Anthropic, Ollama…
+con la API *Assist*, y el servidor MCP) los reciben como herramientas en
+cuanto la lista de tareas de Rituals de una persona está expuesta en
+*Ajustes → Asistentes de voz → Exponer*. Nada más que configurar: «he
+tomado mi vitamina D», «¿qué me queda por hacer?».
+
+**El agente Assist integrado** solo entiende sus propias frases: copie el
+archivo de ejemplo de su idioma, `custom_sentences/<lang>/rituals.yaml` en
+la carpeta `docs` del repositorio, a `<config>/custom_sentences/<lang>/` y
+reinicie Home Assistant. Adapte las frases a su gusto.
+
+Quién y qué es accesible:
+
+- los rituales de una persona solo si su lista de tareas está expuesta al
+  asistente;
+- sin persona en la petición, la persona vinculada al usuario que habla va
+  primero;
+- un ritual solo si su opción *Asistentes de voz y agentes de IA* está
+  activada (por defecto). Desactívela para un ritual que prefiera mantener
+  lejos de un agente en la nube, como un medicamento. La opción solo cubre
+  los intents de Rituals: la lista de tareas y el calendario siguen su
+  propia exposición;
+- un simple recordatorio (sin seguimiento) se puede posponer pero no
+  marcar; un hito nunca es accesible.
+
+El nombre se reconoce sin mayúsculas ni acentos, y basta una parte cuando
+solo coincide un ritual.
 
 ## Preguntas
 

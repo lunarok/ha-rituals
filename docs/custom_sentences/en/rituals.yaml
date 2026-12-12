@@ -1,0 +1,45 @@
+# Rituals: example sentences for the built-in Assist agent.
+# Copy this file to <config>/custom_sentences/en/rituals.yaml and restart
+# Home Assistant. AI agents (LLM) do not need it.
+language: "en"
+intents:
+  RitualsComplete:
+    data:
+      - sentences:
+          - "I (did|took|finished) [my |the ]{name}"
+          - "(mark|tick) [my |the ]{name} [as] done"
+  RitualsSkip:
+    data:
+      - sentences:
+          - "skip [my |the ]{name} [today]"
+  RitualsSnooze:
+    data:
+      - sentences:
+          - "(snooze|postpone) [my |the ]{name} [for {minutes} minutes]"
+  RitualsRestock:
+    data:
+      - sentences:
+          - "I (bought|got) {quantity} [more ](of|for) [my |the ]{name}"
+  RitualsStatus:
+    data:
+      - sentences:
+          - "(what is|what's) left [to do] [today]"
+          - "(what is|what's) (planned|on) {day}"
+          - "(how is|how's) [my |the ]{name} going"
+lists:
+  name:
+    wildcard: true
+  minutes:
+    range:
+      from: 1
+      to: 240
+  quantity:
+    range:
+      from: 1
+      to: 1000
+  day:
+    values:
+      - in: "today"
+        out: "today"
+      - in: "tomorrow"
+        out: "tomorrow"

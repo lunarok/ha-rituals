@@ -1,0 +1,45 @@
+# Rituals: contoh kalimat untuk agen Assist bawaan.
+# Salin berkas ini ke <config>/custom_sentences/id/rituals.yaml lalu mulai
+# ulang Home Assistant. Agen AI (LLM) tidak memerlukannya.
+language: "id"
+intents:
+  RitualsComplete:
+    data:
+      - sentences:
+          - "(aku|saya) sudah (mengerjakan|minum|selesai) {name}"
+          - "tandai {name} selesai"
+  RitualsSkip:
+    data:
+      - sentences:
+          - "lewati {name} [hari ini]"
+  RitualsSnooze:
+    data:
+      - sentences:
+          - "tunda {name} [selama {minutes} menit]"
+  RitualsRestock:
+    data:
+      - sentences:
+          - "(aku|saya) (beli|membeli) {quantity} {name}"
+  RitualsStatus:
+    data:
+      - sentences:
+          - "apa yang (tersisa|belum dikerjakan) [hari ini]"
+          - "apa rencana {day}"
+          - "bagaimana {name} (ku|saya)"
+lists:
+  name:
+    wildcard: true
+  minutes:
+    range:
+      from: 1
+      to: 240
+  quantity:
+    range:
+      from: 1
+      to: 1000
+  day:
+    values:
+      - in: "hari ini"
+        out: "today"
+      - in: "besok"
+        out: "tomorrow"

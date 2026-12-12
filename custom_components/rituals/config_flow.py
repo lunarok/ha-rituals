@@ -23,6 +23,7 @@ from .const import (
     CONF_ANCHOR_ENTITY,
     CONF_ANCHOR_FALLBACK,
     CONF_ANCHOR_OFFSET,
+    CONF_ASSIST,
     CONF_CREATED_AT,
     CONF_DOSE,
     CONF_DURATION,
@@ -248,6 +249,7 @@ class RitualSubentryFlow(ConfigSubentryFlow):
                     PROFILES, "profile"
                 ),
                 vol.Required(CONF_TRACK, default=True): selector.BooleanSelector(),
+                vol.Required(CONF_ASSIST, default=True): selector.BooleanSelector(),
             }
         )
         return self.async_show_form(

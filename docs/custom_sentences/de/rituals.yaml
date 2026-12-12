@@ -1,0 +1,45 @@
+# Rituals: Beispielsätze für den eingebauten Assist-Agenten.
+# Kopieren Sie diese Datei nach <config>/custom_sentences/de/rituals.yaml und
+# starten Sie Home Assistant neu. KI-Agenten (LLM) brauchen sie nicht.
+language: "de"
+intents:
+  RitualsComplete:
+    data:
+      - sentences:
+          - "{name} (ist erledigt|erledigt|gemacht|genommen)"
+          - "hake [mein |meine |meinen |das |die |den ]{name} ab"
+  RitualsSkip:
+    data:
+      - sentences:
+          - "überspring[e] [mein |meine |meinen |das |die |den ]{name} [heute]"
+  RitualsSnooze:
+    data:
+      - sentences:
+          - "verschieb[e] [mein |meine |meinen |das |die |den ]{name} [um {minutes} Minuten]"
+  RitualsRestock:
+    data:
+      - sentences:
+          - "ich habe {quantity} [mehr ](von|für) {name} gekauft"
+  RitualsStatus:
+    data:
+      - sentences:
+          - "was (ist|bleibt) [heute] noch zu tun"
+          - "was ist {day} geplant"
+          - "wie läuft [es mit ][mein |meine |meinem |das |die |dem ]{name}"
+lists:
+  name:
+    wildcard: true
+  minutes:
+    range:
+      from: 1
+      to: 240
+  quantity:
+    range:
+      from: 1
+      to: 1000
+  day:
+    values:
+      - in: "heute"
+        out: "today"
+      - in: "morgen"
+        out: "tomorrow"
